@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
 }
 
-group = "ru.lavafrai.svogame.shared"
+group = "ru.lavafrai.svogame.startup"
 version = "unspecified"
 
 repositories {
