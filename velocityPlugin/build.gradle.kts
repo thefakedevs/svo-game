@@ -17,6 +17,7 @@ dependencies {
     compileOnly(libs.velocity.api)
     kapt(libs.velocity.api)
     implementation(libs.kotlin.stdlib.jdk8)
+    implementation(projects.shared)
 
     implementation(libs.kotlinx.serialization.json)
 }

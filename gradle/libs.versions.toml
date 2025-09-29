@@ -60,7 +60,7 @@ runtimeSaveableAndroid = "1.8.3"
 foundationAndroid = "1.8.3"
 uiTextAndroid = "1.8.3"
 idea-ext = "1.1.9"
-velocity = "3.1.1"
+velocity = "3.4.0-SNAPSHOT"
 
 
 [libraries]
