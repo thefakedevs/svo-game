@@ -1,0 +1,24 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.ktor)
+    alias(libs.plugins.kotlinx.serialization)
+}
+
+group = "ru.lavafrai.svogame.shared"
+version = "unspecified"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+
+}
+
+application {
+    mainClass.set("ru.lavafrai.svogame.startup.MainKt")
+}
+
+kotlin {
+    jvmToolchain(libs.versions.java.target.get().toInt())
+}
