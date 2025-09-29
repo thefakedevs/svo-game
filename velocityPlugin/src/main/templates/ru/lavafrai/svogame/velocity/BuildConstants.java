@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.velosityPlugin;
+package ru.lavafrai.svogame.velocity;
 
 // The constants are replaced before compilation
 public class BuildConstants {

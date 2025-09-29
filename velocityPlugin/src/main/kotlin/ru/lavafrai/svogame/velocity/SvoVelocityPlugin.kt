@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.velosityPlugin
+package ru.lavafrai.svogame.velocity
 
 import com.google.inject.Inject
 import com.velocitypowered.api.event.Subscribe
