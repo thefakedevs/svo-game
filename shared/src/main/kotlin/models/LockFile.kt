@@ -1,0 +1,9 @@
+package models
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class LockFile(
+    @SerialName("map_to_load") val mapToLoad: MapId,
+)

@@ -4,16 +4,21 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
 }
 
-group = "ru.lavafrai.svogame.startup"
+group = "ru.lavafrai.svogame.shared"
 version = "unspecified"
 
 repositories {
     mavenCentral()
 }
 dependencies {
+    implementation(libs.kotlinx.serialization.json)
 
 }
 
 kotlin {
     jvmToolchain(libs.versions.java.target.get().toInt())
+
+    compilerOptions {
+        optIn.add("kotlin.uuid.ExperimentalUuidApi")
+    }
 }

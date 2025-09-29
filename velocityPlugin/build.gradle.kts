@@ -17,6 +17,8 @@ dependencies {
     compileOnly(libs.velocity.api)
     kapt(libs.velocity.api)
     implementation(libs.kotlin.stdlib.jdk8)
+
+    implementation(libs.kotlinx.serialization.json)
 }
 
 tasks {
@@ -28,6 +30,10 @@ tasks {
 val targetJavaVersion = libs.versions.java.target.get().toInt()
 kotlin {
     jvmToolchain(targetJavaVersion)
+
+    compilerOptions {
+        optIn.add("kotlin.uuid.ExperimentalUuidApi")
+    }
 }
 
 val templateSource = file("src/main/templates")
