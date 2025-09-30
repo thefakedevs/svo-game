@@ -12,7 +12,8 @@ repositories {
 }
 
 dependencies {
-
+    implementation(project(":shared"))
+    implementation(libs.kotlinx.serialization.json)
 }
 
 application {
