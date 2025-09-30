@@ -1,0 +1,70 @@
+package ru.lavafrai.svogame.velocity
+
+import models.PlayerId
+import models.SvoTeam
+
+class TeamManager() {
+    var attackTeam = mutableListOf<PlayerId>()
+    var defenseTeam = mutableListOf<PlayerId>()
+    var spectatorsTeam = mutableListOf<PlayerId>()
+    val teams = setOf(attackTeam, defenseTeam, spectatorsTeam)
+
+    private fun getListByTeam(team: SvoTeam): MutableList<PlayerId> {
+        return when(team) {
+            SvoTeam.Attack -> attackTeam
+            SvoTeam.Defense -> defenseTeam
+            SvoTeam.Spectators -> spectatorsTeam
+        }
+    }
+
+    /**
+     * Adds a player to the specified team, removing them from any other team they may be on.
+     * @param player The player to add to the team.
+     * @param team The team to add the player to.
+     * @return True if the player was moved from another team, false if they were not on any other team.
+     */
+    fun addToTeam(player: PlayerId, team: SvoTeam): Boolean {
+        var moved = false
+        teams.forEach { teamList ->
+            if (teamList === getListByTeam(team)) return@forEach
+            if (teamList.any { it.uuid == player.uuid }) {
+                teamList.removeIf { it.uuid == player.uuid }
+                moved = true
+            }
+        }
+        getListByTeam(team).add(player)
+        return moved
+    }
+
+    fun addToAttack(player: PlayerId) = addToTeam(player, SvoTeam.Attack)
+    fun addToDefense(player: PlayerId) = addToTeam(player, SvoTeam.Defense)
+    fun addToSpectators(player: PlayerId) = addToTeam(player, SvoTeam.Spectators)
+    fun removeFromTeams(player: PlayerId) {
+        teams.forEach { teamList ->
+            teamList.removeIf { it.uuid == player.uuid }
+        }
+    }
+
+    fun getPlayerTeam(player: PlayerId): SvoTeam? {
+        return when {
+            attackTeam.any { it.uuid == player.uuid } -> SvoTeam.Attack
+            defenseTeam.any { it.uuid == player.uuid } -> SvoTeam.Defense
+            spectatorsTeam.any { it.uuid == player.uuid } -> SvoTeam.Spectators
+            else -> null
+        }
+    }
+
+    fun getTeamIds() = listOf("attack", "defense", "spectators")
+    fun getTeamById(id: String) = when(id.lowercase()) {
+        "attack" -> SvoTeam.Attack
+        "defense" -> SvoTeam.Defense
+        "spectators" -> SvoTeam.Spectators
+        else -> error("Unknown team $id")
+    }
+
+    fun getIdByTeam(team: SvoTeam) = when(team) {
+        SvoTeam.Attack -> "attack"
+        SvoTeam.Defense -> "defense"
+        SvoTeam.Spectators -> "spectators"
+    }
+}

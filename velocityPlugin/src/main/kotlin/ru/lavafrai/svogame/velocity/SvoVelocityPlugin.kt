@@ -1,20 +1,19 @@
 package ru.lavafrai.svogame.velocity
 
-import com.google.common.eventbus.EventBus
-import com.google.inject.AbstractModule
 import com.google.inject.Inject
 import com.velocitypowered.api.event.Subscribe
-import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent
 import com.velocitypowered.api.plugin.Plugin
 import com.velocitypowered.api.proxy.Player
 import com.velocitypowered.api.proxy.ProxyServer
 import com.velocitypowered.api.proxy.server.RegisteredServer
-import models.PlayerId
-import net.kyori.adventure.text.Component
+import net.kyori.adventure.key.Key
+import net.kyori.adventure.translation.GlobalTranslator
+import net.kyori.adventure.translation.TranslationStore
+import net.kyori.adventure.util.UTF8ResourceBundleControl
 import org.slf4j.Logger
-import java.util.concurrent.TimeUnit
-import kotlin.enums.enumEntries
+import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
+import java.util.*
 
 @Plugin(
     id = "svo-velocity-plugin",
@@ -25,6 +24,9 @@ class SvoVelocityPlugin @Inject constructor(
     val server: ProxyServer,
     val logger: Logger,
 ) {
+    val teamManager = TeamManager()
+    val commands = SvoVelocityCommands(this)
+
     lateinit var lobbyServer: RegisteredServer
 
     @Subscribe
@@ -32,7 +34,27 @@ class SvoVelocityPlugin @Inject constructor(
         logger.info("Initializing SvoVelocityPlugin version ${BuildConstants.VERSION}")
         lobbyServer = findServerByName(LOBBY_SERVER_NAME)
 
+        initTranslations()
+
         server.eventManager.register(this, SvoVelocityPluginListener(this))
+        commands.register()
+    }
+
+    private fun initTranslations() {
+        val store = TranslationStore.messageFormat(Key.key("svogame:messages"))
+        val baseName = "messages"
+        val locales = listOf(Locale.forLanguageTag("en-US"), Locale.forLanguageTag("ru-RU"))
+        for (locale in locales) {
+            try {
+                val bundle = ResourceBundle.getBundle(baseName, locale, UTF8ResourceBundleControl.get())
+                store.registerAll(locale, bundle, true)
+                logger.info("Registered translations for locale ${locale.toLanguageTag()}")
+            } catch (_: MissingResourceException) {
+                logger.warn("No resource bundle found for locale ${locale.toLanguageTag()}")
+            }
+        }
+        GlobalTranslator.translator().addSource(store)
+        logger.info("GlobalTranslator messageFormat source registered")
     }
 
     private fun findServerByName(name: String): RegisteredServer {
@@ -51,14 +73,5 @@ class SvoVelocityPlugin @Inject constructor(
     companion object {
         const val LOBBY_SERVER_NAME = "lobby"
         const val GAME_SERVER_NAME = "game"
-    }
-}
-
-class SvoVelocityPluginListener(
-    val plugin: SvoVelocityPlugin,
-) {
-    @Subscribe
-    fun playerChooseInitialServerEvent(event: PlayerChooseInitialServerEvent) {
-        event.setInitialServer(plugin.selectPlayerInitialServer(event.player))
     }
 }
