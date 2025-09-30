@@ -67,4 +67,12 @@ class TeamManager() {
         SvoTeam.Defense -> "defense"
         SvoTeam.Spectators -> "spectators"
     }
+
+    fun swapAttackAndDefense() {
+        val temp = attackTeam.toList()
+        attackTeam.clear()
+        attackTeam.addAll(defenseTeam)
+        defenseTeam.clear()
+        defenseTeam.addAll(temp)
+    }
 }

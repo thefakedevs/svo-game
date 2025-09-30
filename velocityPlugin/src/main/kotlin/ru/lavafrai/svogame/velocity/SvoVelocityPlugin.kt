@@ -7,6 +7,7 @@ import com.velocitypowered.api.plugin.Plugin
 import com.velocitypowered.api.proxy.Player
 import com.velocitypowered.api.proxy.ProxyServer
 import com.velocitypowered.api.proxy.server.RegisteredServer
+import models.game.status.SvoGameStatus
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.translation.TranslationStore
@@ -24,15 +25,18 @@ class SvoVelocityPlugin @Inject constructor(
     val server: ProxyServer,
     val logger: Logger,
 ) {
+    private var gameStatus: SvoGameStatus = SvoGameStatus.Idle()
     val teamManager = TeamManager()
     val commands = SvoVelocityCommands(this)
 
     lateinit var lobbyServer: RegisteredServer
+    lateinit var gameServer: RegisteredServer
 
     @Subscribe
     fun onProxyInitialization(event: ProxyInitializeEvent) {
         logger.info("Initializing SvoVelocityPlugin version ${BuildConstants.VERSION}")
         lobbyServer = findServerByName(LOBBY_SERVER_NAME)
+        gameServer = findServerByName(GAME_SERVER_NAME)
 
         initTranslations()
 
@@ -69,6 +73,13 @@ class SvoVelocityPlugin @Inject constructor(
     fun selectPlayerInitialServer(player: Player): RegisteredServer {
         return lobbyServer
     }
+
+    fun getStatus(): SvoGameStatus {
+        return gameStatus
+    }
+
+    fun isIdle() = gameStatus is SvoGameStatus.Idle
+    fun isInGame() = gameStatus is SvoGameStatus.InGame
 
     companion object {
         const val LOBBY_SERVER_NAME = "lobby"

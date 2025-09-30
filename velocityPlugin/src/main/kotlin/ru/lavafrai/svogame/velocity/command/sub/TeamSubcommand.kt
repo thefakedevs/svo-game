@@ -8,10 +8,12 @@ import com.velocitypowered.api.command.CommandSource
 import com.velocitypowered.api.proxy.Player
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
+import ru.lavafrai.svogame.velocity.Permission
 import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
-import ru.lavafrai.svogame.velocity.command.suggestion.LobbyPlayerSuggestionProvider
 import ru.lavafrai.svogame.velocity.command.api.Subcommand
+import ru.lavafrai.svogame.velocity.command.suggestion.LobbyPlayerSuggestionProvider
 import ru.lavafrai.svogame.velocity.command.suggestion.TeamNameSuggestion
+import ru.lavafrai.svogame.velocity.hasAnyPermission
 import ru.lavafrai.svogame.velocity.util.toPlayerId
 import kotlin.jvm.optionals.getOrNull
 
@@ -35,10 +37,15 @@ class TeamSubcommand : Subcommand {
                 Command.SINGLE_SUCCESS
             }
             .then(BrigadierCommand.literalArgumentBuilder("join")
-                .requires { source -> source is Player }
+                .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE_SELF) && source is Player }
                 .then(BrigadierCommand.requiredArgumentBuilder("team", StringArgumentType.string())
                     .suggests(teamNameSuggestion)
                     .executes {
+                        if (!plugin.isIdle()) {
+                            val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
+                            it.source.sendMessage(message)
+                            return@executes 0
+                        }
                         val player = it.source as Player
                         val teamId = StringArgumentType.getString(it, "team")
                         val team = try {
@@ -57,8 +64,13 @@ class TeamSubcommand : Subcommand {
                 )
             )
             .then(BrigadierCommand.literalArgumentBuilder("leave")
-                .requires { source -> source is Player }
+                .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE_SELF) && source is Player }
                 .executes {
+                    if (!plugin.isIdle()) {
+                        val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
+                        it.source.sendMessage(message)
+                        return@executes 0
+                    }
                     val player = it.source as Player
                     plugin.teamManager.removeFromTeams(player.toPlayerId())
                     val message = Component.translatable("team.leave").color(NamedTextColor.YELLOW)
@@ -67,11 +79,17 @@ class TeamSubcommand : Subcommand {
                 }
             )
             .then(BrigadierCommand.literalArgumentBuilder("add")
+                .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
                 .then(BrigadierCommand.requiredArgumentBuilder("player", StringArgumentType.string())
                     .suggests(lobbyPlayerSuggestionProvider)
                     .then(BrigadierCommand.requiredArgumentBuilder("team", StringArgumentType.string())
                         .suggests(teamNameSuggestion)
                         .executes {
+                            if (!plugin.isIdle()) {
+                                val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
+                                it.source.sendMessage(message)
+                                return@executes 0
+                            }
                             val source = it.source
                             val playerName = StringArgumentType.getString(it, "player")
                             val teamId = StringArgumentType.getString(it, "team")
@@ -100,8 +118,92 @@ class TeamSubcommand : Subcommand {
                         }
                     )
                 )
-
             )
+            .then(BrigadierCommand.literalArgumentBuilder("remove")
+                .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
+                .then(BrigadierCommand.requiredArgumentBuilder("player", StringArgumentType.string())
+                    .suggests(lobbyPlayerSuggestionProvider)
+                    .executes {
+                        if (!plugin.isIdle()) {
+                            val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
+                            it.source.sendMessage(message)
+                            return@executes 0
+                        }
+                        val source = it.source
+                        val playerName = StringArgumentType.getString(it, "player")
+                        val player = plugin.server.getPlayer(playerName).getOrNull()
+                        if (player == null) {
+                            val message = Component.translatable("player.unknown", Component.text(playerName))
+                                .color(NamedTextColor.RED)
+                            source.sendMessage(message)
+                            return@executes 0
+                        }
+                        plugin.teamManager.removeFromTeams(player.toPlayerId())
+                        val message = Component.translatable("team.remove", Component.text(player.username))
+                        source.sendMessage(message)
+                        if (player != source) {
+                            val personalMessage = Component.translatable("team.removed")
+                            player.sendMessage(personalMessage)
+                        }
+                        Command.SINGLE_SUCCESS
+                    }
+                )
+            )
+            .then(BrigadierCommand.literalArgumentBuilder("swap")
+                .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
+                .executes {
+                    if (!plugin.isIdle()) {
+                        val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
+                        it.source.sendMessage(message)
+                        return@executes 0
+                    }
+                    plugin.teamManager.swapAttackAndDefense()
+                    it.source.sendMessage(
+                        Component.translatable("team.swap.success").color(NamedTextColor.YELLOW)
+                    )
+                    Command.SINGLE_SUCCESS
+                }
+            )
+            .then(BrigadierCommand.literalArgumentBuilder("list")
+            .executes {
+                val source = it.source
+                val attackTeam = plugin.teamManager.attackTeam
+                val defenseTeam = plugin.teamManager.defenseTeam
+                val spectatorsTeam = plugin.teamManager.spectatorsTeam
+
+                val attackTeamComponent = getTeamNameComponent("attack")
+                val defenseTeamComponent = getTeamNameComponent("defense")
+                val spectatorsTeamComponent = getTeamNameComponent("spectators")
+
+                val attackOnlinePlayers = attackTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
+                val defenseOnlinePlayers = defenseTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
+                val spectatorsOnlinePlayers = spectatorsTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
+
+                val component = Component.translatable("team.list.header").color(NamedTextColor.GOLD)
+                    .append(Component.newline())
+                    .append(buildOnlineTeamComponent(attackTeamComponent, attackOnlinePlayers))
+                    .append(buildOnlineTeamComponent(defenseTeamComponent, defenseOnlinePlayers))
+                    .append(buildOnlineTeamComponent(spectatorsTeamComponent, spectatorsOnlinePlayers))
+                source.sendMessage(component)
+
+                Command.SINGLE_SUCCESS
+            })
+    }
+
+    private fun buildOnlineTeamComponent(
+        teamNameComponent: Component,
+        onlinePlayers: List<Player>
+    ): Component {
+        val playersComponents = onlinePlayers.map { player ->
+            Component.text(player.username).color(NamedTextColor.GREEN)
+        }
+        val teamComponent = if (playersComponents.isEmpty()) {
+            teamNameComponent.append(Component.text(": ").append(Component.translatable("team.list.no_players").color(NamedTextColor.RED)))
+        } else {
+            teamNameComponent.append(Component.text(": "))
+                .append(playersComponents.reduce { acc, component -> acc.append(Component.text(", ")).append(component) })
+        }
+        return teamComponent.append(Component.newline())
     }
 
     private fun getTeamNameComponent(teamId: String): Component {
