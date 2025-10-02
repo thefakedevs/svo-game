@@ -8,14 +8,11 @@ import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 
 @Serializable
 data class MapInfo(
-    val id: MapId,
+    val id: MapId? = null,
     val archivePath: String,
-    val jarPath: String,
     val extractPath: String
 )
 
@@ -24,24 +21,18 @@ data class MapsConfig(
     val maps: List<MapInfo>
 )
 
-@Serializable
-data class StartupConfig(
-    val debug: Boolean = false,
-    val lockFilePath: String = "svo.json.lock",
-    val mapsConfigPath: String = "maps.json",
-    val extractBaseDir: String = "extracted"
-)
 
-class MapLoader(private val config: StartupConfig) {
-    private val json = Json { 
+class MapLoader {
+    private val json = Json {
         ignoreUnknownKeys = true
         prettyPrint = true
+        encodeDefaults = true
     }
     
     fun loadMapsConfig(configPath: String): MapsConfig {
         val configFile = File(configPath)
         if (!configFile.exists()) {
-            if (config.debug) println("Creating config")
+            println("Creating config")
             generateDefaultMapsConfig(configPath)
         }
         
@@ -55,19 +46,16 @@ class MapLoader(private val config: StartupConfig) {
                 MapInfo(
                     id = MapId("desert_map"),
                     archivePath = "maps/desert_map.zip",
-                    jarPath = "extracted/desert_map/game.jar",
                     extractPath = "extracted/desert_map"
                 ),
                 MapInfo(
                     id = MapId("forest_map"),
                     archivePath = "maps/forest_map.zip",
-                    jarPath = "extracted/forest_map/game.jar",
                     extractPath = "extracted/forest_map"
                 ),
                 MapInfo(
                     id = MapId("city_map"),
                     archivePath = "maps/city_map.zip",
-                    jarPath = "extracted/city_map/game.jar",
                     extractPath = "extracted/city_map"
                 )
             )
@@ -80,7 +68,7 @@ class MapLoader(private val config: StartupConfig) {
     fun loadLockFile(lockFilePath: String): LockFile {
         val lockFile = File(lockFilePath)
         if (!lockFile.exists()) {
-            if (config.debug) println("Creating lock file: $lockFilePath")
+            println("Creating lock file: $lockFilePath")
             generateDefaultLockFile(lockFilePath)
         }
         
@@ -90,7 +78,8 @@ class MapLoader(private val config: StartupConfig) {
     
     private fun generateDefaultLockFile(lockFilePath: String) {
         val defaultLockFile = LockFile(
-            mapToLoad = MapId("desert_map")
+            mapToLoad = MapId("desert_map"),
+            wipe = false,
         )
         
         File(lockFilePath).writeText(json.encodeToString(defaultLockFile))
@@ -106,7 +95,7 @@ class MapLoader(private val config: StartupConfig) {
         val extractDir = File(extractPath)
         if (!extractDir.exists()) {
             extractDir.mkdirs()
-            if (config.debug) println("Created dir: $extractPath")
+            println("Created dir: $extractPath")
         }
         
         ZipInputStream(FileInputStream(archiveFile)).use { zipIn ->
@@ -130,82 +119,100 @@ class MapLoader(private val config: StartupConfig) {
             }
         }
         
-        if (config.debug) {
-            println("Archive extracted to: $extractPath")
-        }
+        println("Archive extracted to: $extractPath")
     }
-    
-    fun runJarFile(jarPath: String, args: Array<String>) {
-        val jarFile = File(jarPath)
-        if (!jarFile.exists()) {
-            throw IllegalArgumentException("JAR file not found: $jarPath")
-        }
-        
-        val command = mutableListOf<String>().apply {
+
+    fun runServer(args: Array<String>) {
+
+        val additionalArgs = args.toList()
+
+        val javaCommand = mutableListOf<String>().apply {
             add("java")
-            add("-jar")
-            add(jarFile.absolutePath)
-            addAll(args)
+            add("-Xms24G")
+            add("-Xmx24G")
+            add("-XX:+AlwaysPreTouch")
+            add("-XX:+DisableExplicitGC")
+            add("-XX:+ParallelRefProcEnabled")
+            add("-XX:+PerfDisableSharedMem")
+            add("-XX:+UnlockExperimentalVMOptions")
+            add("-XX:+UseG1GC")
+            add("-XX:G1HeapRegionSize=8M")
+            add("-XX:G1HeapWastePercent=5")
+            add("-XX:G1MaxNewSizePercent=40")
+            add("-XX:G1MixedGCCountTarget=4")
+            add("-XX:G1MixedGCLiveThresholdPercent=90")
+            add("-XX:G1NewSizePercent=30")
+            add("-XX:G1RSetUpdatingPauseTimePercent=5")
+            add("-XX:G1ReservePercent=20")
+            add("-XX:InitiatingHeapOccupancyPercent=15")
+            add("-XX:MaxGCPauseMillis=200")
+            add("-XX:MaxTenuringThreshold=1")
+            add("-XX:SurvivorRatio=32")
+            // System properties (Dфлаги)
+            add("-Dusing.aikars.flags=https://mcflags.emc.gs")
+            add("-Daikars.new.flags=true")
+            add("-Dlog4j2.formatMsgNoLookups=true")
+            add("-Dterminal.jline=false")
+            add("-Dterminal.ansi=true")
+            add("-DPaper.IgnoreJavaVersion=true")
+
+            val unixArgsFile = File("unix_args.txt")
+            if (unixArgsFile.exists()) {
+                add("@${unixArgsFile.absolutePath}")
+            } else {
+                add("-jar")
+                add("server.jar")
+                add("nogui")
+            }
+
+            addAll(additionalArgs)
         }
-        
-        if (config.debug) {
-            println("Starting server")
-        }
-        
-        val processBuilder = ProcessBuilder(command)
+
+        println("Starting server with command: ${javaCommand.joinToString(" ")}")
+
+        val processBuilder = ProcessBuilder(javaCommand)
         processBuilder.inheritIO()
+        processBuilder.directory(File("."))
+
+        try {
+            val process = processBuilder.start()
+            val exitCode = process.waitFor()
+            println("Server process exited with code: $exitCode")
+        } catch (e: Exception) {
+            throw IllegalArgumentException("Failed to start server: ${e.message}", e)
+        }
     }
 }
 
-fun loadStartupConfig(): StartupConfig {
-    val configFile = File("startup-config.json")
-    val json = Json { 
-        ignoreUnknownKeys = true
-        prettyPrint = true
-    }
-    
-    if (!configFile.exists()) {
-        val defaultConfig = StartupConfig()
-        configFile.writeText(json.encodeToString(defaultConfig))
-        println("Startup config created: startup-config.json")
-        return defaultConfig
-    }
-    
-    return json.decodeFromString<StartupConfig>(configFile.readText())
-}
 
 fun main(args: Array<String>) {
     try {
-        val config = loadStartupConfig()
-        val mapLoader = MapLoader(config)
+        val mapLoader = MapLoader()
         
-        if (config.debug) {
-            println("DEBUG MODE")
-            println("Lock file: ${config.lockFilePath}")
-        }
+        val mapsConfig = mapLoader.loadMapsConfig("maps.json")
         
-        val mapsConfig = mapLoader.loadMapsConfig(config.mapsConfigPath)
-        
-        val mapToLoad: MapId
+        val mapToLoad: MapId?
 
-        val lockFile = mapLoader.loadLockFile(config.lockFilePath)
+        val lockFile = mapLoader.loadLockFile("svo.json.lock")
         mapToLoad = lockFile.mapToLoad
-        val additionalArgs: Array<String> = args.filter { it != "--lock-file" }.toTypedArray()
-        if (config.debug) println("Map: ${mapToLoad.id}")
+        val additionalArgs = args
+        println("Map: ${mapToLoad?.id}")
         
         val mapInfo = mapsConfig.maps.find { it.id == mapToLoad }
-            ?: throw IllegalArgumentException("Map '${mapToLoad.id}' not found")
+            ?: throw IllegalArgumentException("Map '${mapToLoad?.id}' not found")
         
-        println("Loading map: ${mapInfo.id.id}")
+        println("Loading map: ${mapInfo.id?.id}")
 
-        mapLoader.extractArchive(mapInfo.archivePath, mapInfo.extractPath)
+        if (lockFile.wipe) {
+            println("Wipe map")
+            File("world").deleteRecursively()
+            mapLoader.extractArchive(mapInfo.archivePath, mapInfo.extractPath)
+        }
 
-        mapLoader.runJarFile(mapInfo.jarPath, additionalArgs)
+        mapLoader.runServer(additionalArgs)
         
     } catch (e: Exception) {
         println("Error: ${e.message}")
-        if (loadStartupConfig().debug) {
-            e.printStackTrace()
-        }
+        e.printStackTrace()
     }
 }
