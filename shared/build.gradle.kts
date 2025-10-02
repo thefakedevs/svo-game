@@ -12,7 +12,7 @@ repositories {
 }
 dependencies {
     implementation(libs.kotlinx.serialization.json)
-
+    implementation(libs.rethis)
 }
 
 kotlin {

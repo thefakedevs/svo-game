@@ -5,6 +5,7 @@ import com.velocitypowered.api.command.CommandMeta
 import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
 import ru.lavafrai.svogame.velocity.command.api.Subcommand
 import ru.lavafrai.svogame.velocity.command.sub.InfoSubcommand
+import ru.lavafrai.svogame.velocity.command.sub.StartSubcommand
 import ru.lavafrai.svogame.velocity.command.sub.TeamSubcommand
 
 class SvoVelocityCommands(
@@ -12,7 +13,8 @@ class SvoVelocityCommands(
 ) {
     private val subcommands: List<Subcommand> = listOf(
         InfoSubcommand(),
-        TeamSubcommand()
+        TeamSubcommand(),
+        StartSubcommand(),
     )
 
     fun buildCommand(): BrigadierCommand {

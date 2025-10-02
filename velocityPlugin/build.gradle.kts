@@ -1,7 +1,3 @@
-import org.jetbrains.gradle.ext.settings
-import org.jetbrains.gradle.ext.TaskTriggersConfig
-import org.jetbrains.gradle.ext.taskTriggers
-
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kapt)
@@ -20,6 +16,9 @@ dependencies {
     implementation(projects.shared)
 
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.rethis)
+    implementation(libs.koin.core)
+    implementation(platform(libs.koin.bom))
 }
 
 tasks {

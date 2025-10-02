@@ -7,13 +7,29 @@ import com.velocitypowered.api.plugin.Plugin
 import com.velocitypowered.api.proxy.Player
 import com.velocitypowered.api.proxy.ProxyServer
 import com.velocitypowered.api.proxy.server.RegisteredServer
+import eu.vendeli.rethis.ReThis
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import models.configs.SvoVelocityConfig
+import models.game.status.OngoingGame
 import models.game.status.SvoGameStatus
 import net.kyori.adventure.key.Key
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.title.Title
 import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.translation.TranslationStore
 import net.kyori.adventure.util.UTF8ResourceBundleControl
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import org.koin.core.context.startKoin
+import org.koin.dsl.module
 import org.slf4j.Logger
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
+import ru.lavafrai.svogame.velocity.connector.GameServerConnector
+import ru.lavafrai.svogame.velocity.connector.impl.RedisGameServerConnectorImpl
+import ru.lavafrai.svogame.velocity.util.tryToLoadConfig
 import java.util.*
 
 @Plugin(
@@ -24,7 +40,25 @@ import java.util.*
 class SvoVelocityPlugin @Inject constructor(
     val server: ProxyServer,
     val logger: Logger,
-) {
+): KoinComponent {
+    val pluginScope = CoroutineScope(Dispatchers.Default)
+
+    init {
+        val config = try { tryToLoadConfig() } catch (e: Throwable) { server.shutdown(); throw e }
+        val module = module {
+            single<SvoVelocityPlugin> { this@SvoVelocityPlugin }
+            single<Logger> { this@SvoVelocityPlugin.logger }
+            single<ProxyServer> { this@SvoVelocityPlugin.server }
+            single<SvoVelocityConfig> { config }
+            single<ReThis> { ReThis(config.redisUrl) }
+            single<GameServerConnector> { RedisGameServerConnectorImpl(get()) }
+        }
+
+        startKoin {
+            modules(module)
+        }
+    }
+
     private var gameStatus: SvoGameStatus = SvoGameStatus.Idle()
     val teamManager = TeamManager()
     val commands = SvoVelocityCommands(this)
@@ -34,9 +68,10 @@ class SvoVelocityPlugin @Inject constructor(
 
     @Subscribe
     fun onProxyInitialization(event: ProxyInitializeEvent) {
+        val config: SvoVelocityConfig by inject()
         logger.info("Initializing SvoVelocityPlugin version ${BuildConstants.VERSION}")
-        lobbyServer = findServerByName(LOBBY_SERVER_NAME)
-        gameServer = findServerByName(GAME_SERVER_NAME)
+        lobbyServer = findServerByName(config.lobbyServerName)
+        gameServer = findServerByName(config.gameServerName)
 
         initTranslations()
 
@@ -74,15 +109,44 @@ class SvoVelocityPlugin @Inject constructor(
         return lobbyServer
     }
 
+    fun startGame() {
+        pluginScope.launch {
+            try {
+                gameStatus = SvoGameStatus.PreparingGame()
+                val game = gameInitializationSequence()
+                gameStatus = SvoGameStatus.InGame(game)
+            } catch (e: Throwable) {
+                logger.error("Failed to start game", e)
+                lobbyServer.playersConnected.forEach { p ->
+                    val message = Component.translatable("messages.start-game.failed", Component.text(e.message ?: e.toString())).color(NamedTextColor.RED)
+                    p.sendMessage(message)
+                }
+                gameStatus = SvoGameStatus.Idle()
+            }
+        }
+    }
+
+    suspend fun gameInitializationSequence(): OngoingGame {
+        val connector: GameServerConnector by inject()
+        showPregameWipeMessage()
+        val wipeResult = connector.pregameWipe("map") // TODO: map selection
+        wipeResult.getOrThrow()
+        TODO()
+    }
+
     fun getStatus(): SvoGameStatus {
         return gameStatus
     }
 
+    fun showPregameWipeMessage() {
+        lobbyServer.playersConnected.forEach { p ->
+            val titleText = Component.translatable("messages.pregame-wipe.title").color(NamedTextColor.GOLD)
+            val subtitleText = Component.translatable("messages.pregame-wipe.subtitle").color(NamedTextColor.YELLOW)
+            val title = Title.title(titleText, subtitleText)
+            p.showTitle(title)
+        }
+    }
+
     fun isIdle() = gameStatus is SvoGameStatus.Idle
     fun isInGame() = gameStatus is SvoGameStatus.InGame
-
-    companion object {
-        const val LOBBY_SERVER_NAME = "lobby"
-        const val GAME_SERVER_NAME = "game"
-    }
 }
