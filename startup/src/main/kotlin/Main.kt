@@ -18,7 +18,8 @@ data class MapInfo(
 
 @Serializable
 data class MapsConfig(
-    val maps: List<MapInfo>
+    val maps: List<MapInfo>,
+    val serverArgs: List<String> = listOf()
 )
 
 
@@ -58,6 +59,34 @@ class MapLoader {
                     archivePath = "maps/city_map.zip",
                     extractPath = "extracted/city_map"
                 )
+            ),
+            serverArgs = listOf(
+                "-Xms24G",
+                "-Xmx24G",
+                "-XX:+AlwaysPreTouch",
+                "-XX:+DisableExplicitGC",
+                "-XX:+ParallelRefProcEnabled",
+                "-XX:+PerfDisableSharedMem",
+                "-XX:+UnlockExperimentalVMOptions",
+                "-XX:+UseG1GC",
+                "-XX:G1HeapRegionSize=8M",
+                "-XX:G1HeapWastePercent=5",
+                "-XX:G1MaxNewSizePercent=40",
+                "-XX:G1MixedGCCountTarget=4",
+                "-XX:G1MixedGCLiveThresholdPercent=90",
+                "-XX:G1NewSizePercent=30",
+                "-XX:G1RSetUpdatingPauseTimePercent=5",
+                "-XX:G1ReservePercent=20",
+                "-XX:InitiatingHeapOccupancyPercent=15",
+                "-XX:MaxGCPauseMillis=200",
+                "-XX:MaxTenuringThreshold=1",
+                "-XX:SurvivorRatio=32",
+                "-Dusing.aikars.flags=https://mcflags.emc.gs",
+                "-Daikars.new.flags=true",
+                "-Dlog4j2.formatMsgNoLookups=true",
+                "-Dterminal.jline=false",
+                "-Dterminal.ansi=true",
+                "-DPaper.IgnoreJavaVersion=true"
             )
         )
         
@@ -122,39 +151,10 @@ class MapLoader {
         println("Archive extracted to: $extractPath")
     }
 
-    fun runServer(args: Array<String>) {
-
-        val additionalArgs = args.toList()
-
+    fun runServer(serverArgs: List<String>, additionalArgs: Array<String>) {
         val javaCommand = mutableListOf<String>().apply {
             add("java")
-            add("-Xms24G")
-            add("-Xmx24G")
-            add("-XX:+AlwaysPreTouch")
-            add("-XX:+DisableExplicitGC")
-            add("-XX:+ParallelRefProcEnabled")
-            add("-XX:+PerfDisableSharedMem")
-            add("-XX:+UnlockExperimentalVMOptions")
-            add("-XX:+UseG1GC")
-            add("-XX:G1HeapRegionSize=8M")
-            add("-XX:G1HeapWastePercent=5")
-            add("-XX:G1MaxNewSizePercent=40")
-            add("-XX:G1MixedGCCountTarget=4")
-            add("-XX:G1MixedGCLiveThresholdPercent=90")
-            add("-XX:G1NewSizePercent=30")
-            add("-XX:G1RSetUpdatingPauseTimePercent=5")
-            add("-XX:G1ReservePercent=20")
-            add("-XX:InitiatingHeapOccupancyPercent=15")
-            add("-XX:MaxGCPauseMillis=200")
-            add("-XX:MaxTenuringThreshold=1")
-            add("-XX:SurvivorRatio=32")
-            // System properties (Dфлаги)
-            add("-Dusing.aikars.flags=https://mcflags.emc.gs")
-            add("-Daikars.new.flags=true")
-            add("-Dlog4j2.formatMsgNoLookups=true")
-            add("-Dterminal.jline=false")
-            add("-Dterminal.ansi=true")
-            add("-DPaper.IgnoreJavaVersion=true")
+            addAll(serverArgs)
 
             val unixArgsFile = File("unix_args.txt")
             if (unixArgsFile.exists()) {
@@ -182,6 +182,11 @@ class MapLoader {
             throw IllegalArgumentException("Failed to start server: ${e.message}", e)
         }
     }
+
+    fun updateLockFile(lockFilePath: String, lockFile: LockFile) {
+        File(lockFilePath).writeText(json.encodeToString(lockFile))
+        println("Lock file updated: $lockFilePath")
+    }
 }
 
 
@@ -193,7 +198,7 @@ fun main(args: Array<String>) {
         
         val mapToLoad: MapId?
 
-        val lockFile = mapLoader.loadLockFile("svo.json.lock")
+        var lockFile = mapLoader.loadLockFile("svo.json.lock")
         mapToLoad = lockFile.mapToLoad
         val additionalArgs = args
         println("Map: ${mapToLoad?.id}")
@@ -207,9 +212,12 @@ fun main(args: Array<String>) {
             println("Wipe map")
             File("world").deleteRecursively()
             mapLoader.extractArchive(mapInfo.archivePath, mapInfo.extractPath)
+            
+            lockFile = lockFile.copy(wipe = false)
+            mapLoader.updateLockFile("svo.json.lock", lockFile)
         }
 
-        mapLoader.runServer(additionalArgs)
+        mapLoader.runServer(mapsConfig.serverArgs, additionalArgs)
         
     } catch (e: Exception) {
         println("Error: ${e.message}")
