@@ -4,12 +4,18 @@ ktor = "3.1.2"
 kotlinx-serialization = "1.8.1"
 shadow = "8.1.1"
 run-velocity = "2.3.1"
-java-target = "21"
+java-target = "17" # было 21, Forge 1.20.1 требует Java 17
 idea-ext = "1.1.9"
 velocity = "3.4.0-SNAPSHOT"
 rethis = "0.3.3"
 koin = "4.1.1"
 datetime = "0.7.1"
+gradleforge = "6.0.36"
+parchmentmc-mappings-plugin = "1.+"
+parchmentmc-mappings = "2023.09.03-1.20.1"
+kotlinforforge = "4.10.0"
+forge = "1.20.1-47.4.8"
+kreds = "0.9.1"
 
 
 [libraries]
@@ -18,10 +24,13 @@ kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 kotlin-stdlib-jdk8 = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 rethis = { module = "eu.vendeli:rethis", version.ref = "rethis" }
+kreds = { module = "io.github.crackthecodeabhi:kreds", version.ref = "kreds" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
-
+kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib-jdk8", version.ref = "kotlin" }
+kotlin-forge = { module = "thedarkcolour:kotlinforforge", version.ref = "kotlinforforge" }
+forge-mc = { module = "net.minecraftforge:forge", version.ref = "forge" }
 
 [plugins]
 multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -32,3 +41,5 @@ kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
 shadow = { id = "com.github.johnrengelman.shadow", version.ref = "shadow" }
 run-velocity = { id = "xyz.jpenilla.run-velocity", version.ref = "run-velocity" }
 idea-ext = { id = "org.jetbrains.gradle.plugin.idea-ext", version.ref = "idea-ext" }
+gradleforge = { id = "net.minecraftforge.gradle", version.ref = "gradleforge" }
+parchmentmc-mappings-plugin = { id = "org.parchmentmc.librarian.forgegradle", version.ref = "parchmentmc-mappings-plugin" }

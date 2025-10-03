@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.shared.redis
+package ru.lavafrai.svogame.velocity.util
 
 import eu.vendeli.rethis.ReThis
 import eu.vendeli.rethis.command.pubsub.publish

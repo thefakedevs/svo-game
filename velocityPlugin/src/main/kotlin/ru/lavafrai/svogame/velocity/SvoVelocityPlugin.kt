@@ -30,6 +30,7 @@ import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.connector.impl.RedisGameServerConnectorImpl
+import ru.lavafrai.svogame.velocity.di.velocityModule
 import ru.lavafrai.svogame.velocity.util.tryToLoadConfig
 import java.util.*
 
@@ -52,12 +53,10 @@ class SvoVelocityPlugin @Inject constructor(
             single<ProxyServer> { this@SvoVelocityPlugin.server }
             single<SvoVelocityConfig> { config }
             single<ReThis> { ReThis(config.redisUrl) }
-            single<Json> { Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true } }
-            single<GameServerConnector> { RedisGameServerConnectorImpl(get(), get()) }
         }
 
         startKoin {
-            modules(module)
+            modules(module, velocityModule)
         }
     }
 

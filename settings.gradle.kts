@@ -14,9 +14,20 @@ pluginManagement {
         }
         gradlePluginPortal()
         mavenCentral()
-        maven {
+        maven("https://jitpack.io")
+        maven("https://jogamp.org/deployment/maven")
+        maven("https://maven.thedarkcolour.com/releases")
+        maven("https://maven.parchmentmc.org")
+        maven("https://maven.minecraftforge.net")
+        maven("https://oss.sonatype.org/content/repositories/snapshots") {
+            name = "SonatypeSnapshots"
+            mavenContent { snapshotsOnly() }
+        }
+        maven("https://repo.papermc.io/repository/maven-public/") {
             name = "papermc"
-            url = uri("https://repo.papermc.io/repository/maven-public/")
+        }
+        maven("https://thedarkcolour.github.io/KotlinForForge/") {
+            name = "Kotlin for Forge"
         }
     }
 }
@@ -38,13 +49,18 @@ dependencyResolutionManagement {
         mavenCentral()
         maven("https://jitpack.io")
         maven("https://jogamp.org/deployment/maven")
+        maven("https://maven.thedarkcolour.com/releases")
+        maven("https://maven.parchmentmc.org")
+        maven("https://maven.minecraftforge.net")
         maven("https://oss.sonatype.org/content/repositories/snapshots") {
             name = "SonatypeSnapshots"
             mavenContent { snapshotsOnly() }
         }
-        maven {
+        maven("https://repo.papermc.io/repository/maven-public/") {
             name = "papermc"
-            url = uri("https://repo.papermc.io/repository/maven-public/")
+        }
+        maven("https://thedarkcolour.github.io/KotlinForForge/") {
+            name = "Kotlin for Forge"
         }
     }
 }

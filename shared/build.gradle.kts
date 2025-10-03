@@ -12,7 +12,6 @@ repositories {
 }
 dependencies {
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.rethis)
     implementation(libs.kotlinx.datetime)
 }
 

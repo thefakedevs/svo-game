@@ -9,7 +9,7 @@ import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
-import ru.lavafrai.svogame.shared.redis.requestResponse
+import ru.lavafrai.svogame.velocity.util.requestResponse
 import ru.lavafrai.svogame.velocity.connector.DomainErrors
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import kotlin.time.Duration.Companion.seconds
