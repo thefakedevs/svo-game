@@ -11,9 +11,7 @@ import eu.vendeli.rethis.ReThis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import models.configs.SvoVelocityConfig
-import models.game.status.OngoingGame
-import models.game.status.SvoGameStatus
+import kotlinx.serialization.json.Json
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -26,6 +24,9 @@ import org.koin.core.component.inject
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.slf4j.Logger
+import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
+import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.connector.impl.RedisGameServerConnectorImpl
@@ -51,7 +52,8 @@ class SvoVelocityPlugin @Inject constructor(
             single<ProxyServer> { this@SvoVelocityPlugin.server }
             single<SvoVelocityConfig> { config }
             single<ReThis> { ReThis(config.redisUrl) }
-            single<GameServerConnector> { RedisGameServerConnectorImpl(get()) }
+            single<Json> { Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true } }
+            single<GameServerConnector> { RedisGameServerConnectorImpl(get(), get()) }
         }
 
         startKoin {
@@ -131,7 +133,18 @@ class SvoVelocityPlugin @Inject constructor(
         showPregameWipeMessage()
         val wipeResult = connector.pregameWipe("map") // TODO: map selection
         wipeResult.getOrThrow()
-        TODO()
+        showPrepareGameMessage()
+        val ongoingGame = connector.prepareGame(
+            attackPlayers = teamManager.attackTeam,
+            defensePlayers = teamManager.defenseTeam,
+            spectatorPlayers = teamManager.spectatorsTeam,
+        ).getOrThrow()
+        showGamePreparedMessage()
+        ongoingGame.players.forEach {
+            val player = lobbyServer.playersConnected.firstOrNull { p -> p.uniqueId == it.javaUuid } ?: return@forEach
+            player.createConnectionRequest(gameServer).fireAndForget()
+        }
+        return ongoingGame
     }
 
     fun getStatus(): SvoGameStatus {
@@ -144,6 +157,22 @@ class SvoVelocityPlugin @Inject constructor(
             val subtitleText = Component.translatable("messages.pregame-wipe.subtitle").color(NamedTextColor.YELLOW)
             val title = Title.title(titleText, subtitleText)
             p.showTitle(title)
+        }
+    }
+
+    fun showPrepareGameMessage() {
+        lobbyServer.playersConnected.forEach { p ->
+            val titleText = Component.translatable("messages.prepare-game.title").color(NamedTextColor.GOLD)
+            val subtitleText = Component.translatable("messages.prepare-game.subtitle").color(NamedTextColor.YELLOW)
+            val title = Title.title(titleText, subtitleText)
+            p.showTitle(title)
+        }
+    }
+
+    fun showGamePreparedMessage() {
+        lobbyServer.playersConnected.forEach { p ->
+            val message = Component.translatable("messages.game-prepared").color(NamedTextColor.GREEN)
+            p.sendMessage(message)
         }
     }
 

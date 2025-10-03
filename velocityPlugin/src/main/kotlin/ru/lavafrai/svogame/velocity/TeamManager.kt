@@ -1,7 +1,8 @@
 package ru.lavafrai.svogame.velocity
 
-import models.PlayerId
-import models.SvoTeam
+import ru.lavafrai.svogame.shared.models.PlayerId
+import ru.lavafrai.svogame.shared.models.SvoTeam
+
 
 class TeamManager() {
     var attackTeam = mutableListOf<PlayerId>()

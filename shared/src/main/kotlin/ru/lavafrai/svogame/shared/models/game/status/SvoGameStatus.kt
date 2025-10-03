@@ -1,4 +1,4 @@
-package models.game.status
+package ru.lavafrai.svogame.shared.models.game.status
 
 sealed class SvoGameStatus {
     class Idle(): SvoGameStatus()

@@ -1,7 +1,7 @@
 package ru.lavafrai.svogame.velocity.util
 
 import kotlinx.serialization.json.Json
-import models.configs.SvoVelocityConfig
+import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
 import java.io.File
 
 

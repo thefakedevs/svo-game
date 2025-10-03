@@ -1,4 +1,4 @@
-package redis
+package ru.lavafrai.svogame.shared.redis
 
 import eu.vendeli.rethis.ReThis
 import eu.vendeli.rethis.command.pubsub.publish

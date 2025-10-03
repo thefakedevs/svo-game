@@ -9,15 +9,18 @@ idea-ext = "1.1.9"
 velocity = "3.4.0-SNAPSHOT"
 rethis = "0.3.3"
 koin = "4.1.1"
+datetime = "0.7.1"
 
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 kotlin-stdlib-jdk8 = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 rethis = { module = "eu.vendeli:rethis", version.ref = "rethis" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
 
 
 [plugins]

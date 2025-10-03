@@ -1,14 +1,12 @@
-package models.requests
+package ru.lavafrai.svogame.shared.models.requests
 
 import kotlinx.serialization.Serializable
-import models.MapId
-import models.PlayerId
+import ru.lavafrai.svogame.shared.models.PlayerId
 import kotlin.uuid.Uuid
 
 @Serializable
-data class GameStartRequest(
+data class PrepareGameRequest(
     val gameId: Uuid,
-    val map: MapId,
     val players: List<PlayerId>,
     val attackTeam: List<PlayerId>,
     val defenseTeam: List<PlayerId>,

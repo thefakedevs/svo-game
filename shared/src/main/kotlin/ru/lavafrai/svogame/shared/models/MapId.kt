@@ -1,4 +1,4 @@
-package models
+package ru.lavafrai.svogame.shared.models
 
 import kotlinx.serialization.Serializable
 
