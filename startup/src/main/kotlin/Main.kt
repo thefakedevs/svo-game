@@ -191,7 +191,7 @@ class MapLoader {
 }
 
 
-fun main(args: Array<String>) {
+fun main() {
     try {
         val mapLoader = MapLoader()
 
