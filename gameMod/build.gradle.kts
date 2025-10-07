@@ -1,6 +1,7 @@
 @file:Suppress("PropertyName")
 
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.jvm.tasks.Jar
 import org.gradle.language.jvm.tasks.ProcessResources
@@ -110,11 +111,10 @@ dependencies {
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(libs.kreds)
 
-    // **ФИНАЛЬНОЕ ИСПРАВЛЕНИЕ:**
-    // Явно указываем зависимость для каждого из трех нужных нам сценариев.
-    compileOnly(libs.okhttp) // Для компиляции кода
-    runtimeOnly(libs.okhttp) // Для запуска в среде разработки (runServer)
-    shade(libs.okhttp)       // Для упаковки в итоговый JAR-файл
+    // 'implementation' делает библиотеку доступной для компиляции и для запуска в IDE (благодаря исправлению ниже).
+    implementation(libs.okhttp)
+    // 'shade' указывает плагину ShadowJar, что эту библиотеку нужно упаковать в финальный JAR.
+    shade(libs.okhttp)
 
     implementation(projects.shared)
 }
@@ -149,9 +149,18 @@ tasks.named<ShadowJar>("shadowJar") {
 }
 
 project.afterEvaluate {
+    // Настраиваем reobfJar, чтобы он зависел от shadowJar и использовал его как источник.
     tasks.named("reobfJar") {
         dependsOn(tasks.named<ShadowJar>("shadowJar"))
         setProperty("input", tasks.named<ShadowJar>("shadowJar").flatMap { it.archiveFile })
+    }
+
+    // **ФИНАЛЬНОЕ ИСПРАВЛЕНИЕ:**
+    // Находим задачи запуска и добавляем к их classpath все runtime-зависимости.
+    listOf("runClient", "runServer", "runGameTestServer").forEach { runTaskName ->
+        tasks.withType<JavaExec>().named(runTaskName).configure {
+            classpath(sourceSets.main.get().runtimeClasspath)
+        }
     }
 }
 
