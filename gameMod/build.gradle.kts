@@ -1,7 +1,5 @@
 @file:Suppress("PropertyName")
 
-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.jvm.tasks.Jar
 import org.gradle.language.jvm.tasks.ProcessResources
@@ -18,7 +16,6 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.parchmentmc.mappings.plugin)
-    alias(libs.plugins.shadow)
 }
 
 // Gradle properties (delegated from gradle.properties)
@@ -100,22 +97,16 @@ sourceSets.named("main") {
     resources { srcDir("src/generated/resources") }
 }
 
-// Конфигурация для 'затенения' зависимостей
-val shade by configurations.creating
 
 dependencies {
     minecraft("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+    // implementation(libs.kotlin.forge)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(libs.kreds)
-
-    // 'implementation' делает библиотеку доступной для компиляции и для запуска в IDE (благодаря исправлению ниже).
     implementation(libs.okhttp)
-    // 'shade' указывает плагину ShadowJar, что эту библиотеку нужно упаковать в финальный JAR.
-    shade(libs.okhttp)
-
     implementation(projects.shared)
 }
 
@@ -126,7 +117,6 @@ tasks.named<ProcessResources>("processResources") {
 }
 
 tasks.named<Jar>("jar") {
-    archiveClassifier.set("slim")
     manifest {
         attributes(
             "Specification-Title" to mod_id,
@@ -138,30 +128,9 @@ tasks.named<Jar>("jar") {
             "Implementation-Timestamp" to DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ").format(ZonedDateTime.now())
         )
     }
-}
-
-tasks.named<ShadowJar>("shadowJar") {
-    archiveClassifier.set("")
-    configurations = listOf(shade)
-
-    relocate("okhttp3", "ru.lavafrai.svogame.gameMod.libs.okhttp3")
-    relocate("okio", "ru.lavafrai.svogame.gameMod.libs.okio")
-}
-
-project.afterEvaluate {
-    // Настраиваем reobfJar, чтобы он зависел от shadowJar и использовал его как источник.
-    tasks.named("reobfJar") {
-        dependsOn(tasks.named<ShadowJar>("shadowJar"))
-        setProperty("input", tasks.named<ShadowJar>("shadowJar").flatMap { it.archiveFile })
-    }
-
-    // **ФИНАЛЬНОЕ ИСПРАВЛЕНИЕ:**
-    // Находим задачи запуска и добавляем к их classpath все runtime-зависимости.
-    listOf("runClient", "runServer", "runGameTestServer").forEach { runTaskName ->
-        tasks.withType<JavaExec>().named(runTaskName).configure {
-            classpath(sourceSets.main.get().runtimeClasspath)
-        }
-    }
+    finalizedBy("reobfJar")
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
 }
 
 tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
