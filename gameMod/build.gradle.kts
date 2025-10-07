@@ -109,7 +109,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(libs.kreds)
-    shadow(libs.okhttp)
+    shadow(libs.ktor.client.core)
+    shadow(libs.ktor.client.cio)
     implementation(projects.shared)
 }
 
@@ -125,7 +126,10 @@ tasks.shadowJar {
     exclude("META-INF/versions/**")
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
     exclude("org/jetbrains/**")
+    exclude("org/intellij/**")
+    exclude("org/slf4j/**")
     exclude("thedarkcolour/**")
+    exclude("_COROUTINE/**")
 }
 
 tasks.assemble {

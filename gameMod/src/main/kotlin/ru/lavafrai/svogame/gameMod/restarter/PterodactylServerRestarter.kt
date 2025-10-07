@@ -1,16 +1,17 @@
 package ru.lavafrai.svogame.gameMod.restarter
 
 import com.mojang.logging.LogUtils
+import io.ktor.client.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import kotlinx.coroutines.runBlocking
 import net.minecraft.server.MinecraftServer
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.event.server.ServerStoppedEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
-import okhttp3.MediaType
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
 import java.net.MalformedURLException
 import java.net.URL
@@ -24,8 +25,14 @@ class PterodactylServerRestarter(
     val port: Int
     val user: String
     val password: String
+    val cookies: MutableMap<String, String> = mutableMapOf()
 
-    val httpClient = OkHttpClient()
+    private val httpClient = HttpClient(CIO) {
+        expectSuccess = true
+        install(DefaultRequest) {
+
+        }
+    }
     val logger = LogUtils.getLogger()
 
     init {
@@ -56,27 +63,45 @@ class PterodactylServerRestarter(
     }
 
     override fun requestRestart() {
-        val authBody = "{\"user\":\"$user\",\"password\":\"$password\",\"g-recaptcha-response\":\"\"}"
-        val requestBody = authBody.toRequestBody("application/json".toMediaTypeOrNull())
-        val request = Request.Builder()
-            .url("$protocol://$host:$port/auth/login")
-            .post(requestBody)
-            .build()
-        httpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw Exception("Unexpected code $response")
+        val authBody = """{"user":"$user","password":"$password","g-recaptcha-response":""}"""
+        val url = "$protocol://$host:$port/auth/login"
+
+        runBlocking {
+            get_csrf_cookie()
+            try {
+                val response = httpClient.post(url) {
+                    contentType(ContentType.Application.Json)
+                    setBody(authBody)
+                    cookies.putAll(cookies)
+                }
+                val responseBody = response.bodyAsText()
+                logger.info("Authentication response: $responseBody")
+            } catch (e: ResponseException) {
+                throw Exception("Unexpected status ${e.response.status}: ${e.message}", e)
             }
-            val responseBody = response.body.string()
-            logger.info("Authentication response: $responseBody")
+        }
+    }
+
+    suspend fun get_csrf_cookie() {
+        val url = "$protocol://$host:$port/sanctum/csrf-cookie"
+        try {
+            val response = httpClient.get(url)
+            val cookies = response.headers.getAll("Set-Cookie") ?: emptyList()
+            val csrfCookie = cookies.find { it.startsWith("XSRF-TOKEN=") }
+                ?: throw Exception("CSRF cookie not found in response")
+            val csrfToken = csrfCookie.substringAfter("XSRF-TOKEN=").substringBefore(";")
+            this.cookies["XSRF-TOKEN"] = csrfToken
+        } catch (e: ResponseException) {
+            throw Exception("Unexpected status ${e.response.status}: ${e.message}", e)
         }
     }
 
     @SubscribeEvent
     fun onServerStopped(event: ServerStoppedEvent) {
-
+        try {
+            httpClient.close()
+        } catch (_: Exception) {
+            // ignore
+        }
     }
-
-     companion object {
-        val JSON: MediaType = "application/json".toMediaTypeOrNull()!!
-     }
 }
