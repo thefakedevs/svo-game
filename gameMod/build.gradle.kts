@@ -9,6 +9,10 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import de.undercouch.gradle.tasks.download.Download
+import java.io.BufferedReader
+import java.io.InputStream
+import java.io.InputStreamReader
+import kotlin.concurrent.thread
 
 plugins {
     id("eclipse")
@@ -105,10 +109,10 @@ dependencies {
     minecraft("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
     // implementation(libs.kotlin.forge)
     implementation(platform(libs.koin.bom))
-    implementation(libs.koin.core)
-    implementation(libs.kotlinx.serialization.json)
+    shadow(libs.koin.core)
+    shadow(libs.kotlinx.serialization.json)
     implementation(libs.kotlin.stdlib.jdk8)
-    implementation(libs.kreds)
+    shadow(libs.kreds)
     shadow(libs.ktor.client.core)
     shadow(libs.ktor.client.cio)
     implementation(projects.shared)
@@ -116,12 +120,11 @@ dependencies {
 
 
 tasks.shadowJar {
+    val shadowPackage = "${project.group}.shadow"
     archiveClassifier = ""
     configurations = listOf(project.configurations.shadow.get())
     finalizedBy("reobfJar")
 
-    exclude("kotlin/**")
-    exclude("kotlinx/**")
     exclude("META-INF/kotlin*")
     exclude("META-INF/versions/**")
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
@@ -130,6 +133,16 @@ tasks.shadowJar {
     exclude("org/slf4j/**")
     exclude("thedarkcolour/**")
     exclude("_COROUTINE/**")
+    // exclude("io.netty")
+
+    relocate("io.ktor", "$shadowPackage.io.ktor")
+    // relocate("io.netty", "$shadowPackage.io.netty")
+    relocate("kotlinx", "$shadowPackage.kotlinx")
+    relocate("kotlin", "$shadowPackage.kotlin")
+}
+
+configurations.named("shadow") {
+    exclude(group = "io.netty")
 }
 
 tasks.assemble {
@@ -187,7 +200,6 @@ tasks.register<JavaExec>("setupProductionServer") {
         if (!productionDir.exists()) {
             productionDir.mkdirs()
         }
-        // Создаем eula.txt, чтобы сервер запустился без вопросов
         if (!productionDir.resolve("eula.txt").exists()) {
             productionDir.resolve("eula.txt").writeText("eula=true")
         }
@@ -198,37 +210,75 @@ tasks.register<JavaExec>("setupProductionServer") {
     args("--installServer")
 }
 
-tasks.register<Exec>("runProductionServer") {
-    dependsOn("assemble", "setupProductionServer")
-    workingDir(productionDir)
 
-    doFirst {
-        // Находим стандартный reobf-файл, созданный задачей assemble
+// ИСПРАВЛЕННАЯ ЗАДАЧА С РУЧНЫМ УПРАВЛЕНИЕМ ПРОЦЕССОМ И ЛОГАМИ
+tasks.register("runProductionServer") {
+    dependsOn("assemble", "setupProductionServer")
+    group = "Application"
+    description = "Runs the production server via script and waits for it, allowing IDE to stop it."
+
+    doLast {
+        // --- Шаг 1: Копирование JAR-файла мода ---
         val releaseJar = project.layout.buildDirectory.dir("libs").get().asFile
             .resolve("${base.archivesName.get()}-${project.version}.jar")
-
         val modsDir = productionDir.resolve("mods")
         if (!modsDir.exists()) {
             modsDir.mkdirs()
         }
-
-        // Очищаем папку mods перед копированием, на случай если там старая версия
         modsDir.listFiles()?.forEach {
-            if(it.name.startsWith(base.archivesName.get())) {
+            if (it.name.startsWith(base.archivesName.get())) {
                 it.delete()
             }
         }
-
         copy {
             from(releaseJar)
             into(modsDir)
         }
-    }
 
-    // Используем run.bat для Windows и run.sh для других систем
-    if (org.gradle.internal.os.OperatingSystem.current().isWindows) {
-        commandLine("cmd", "/c", "run.bat", "--nogui")
-    } else {
-        commandLine("sh", "run.sh", "--nogui")
+        // --- Шаг 2: Подготовка и запуск процесса ---
+        val isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows
+        val command = if (isWindows) {
+            listOf("cmd", "/c", "run.bat", "--nogui")
+        } else {
+            listOf("sh", "run.sh", "--nogui")
+        }
+
+        logger.lifecycle("Starting server with command: ${command.joinToString(" ")}")
+
+        val process = ProcessBuilder(command)
+            .directory(productionDir)
+            .redirectInput(ProcessBuilder.Redirect.INHERIT) // Ввод из консоли IDE по-прежнему работает
+            .start()
+
+        // --- Шаг 3 (ИЗМЕНЕНО): Ручное чтение логов для отображения в реальном времени ---
+        // Создаем вспомогательную функцию для перенаправления потока в логгер Gradle
+        fun pipeStreamToLogger(stream: InputStream, isError: Boolean) {
+            thread(isDaemon = true) { // Фоновый поток, который не будет мешать завершению JVM
+                BufferedReader(InputStreamReader(stream)).forEachLine { line ->
+                    if (isError) {
+                        logger.error(line)
+                    } else {
+                        logger.lifecycle(line) // Используем lifecycle, чтобы логи были видны по умолчанию
+                    }
+                }
+            }
+        }
+
+        // Запускаем "пайпы" для стандартного вывода и вывода ошибок
+        pipeStreamToLogger(process.inputStream, isError = false)
+        pipeStreamToLogger(process.errorStream, isError = true)
+
+        // --- Шаг 4: Гарантированное завершение процесса ---
+        val shutdownHook = thread(start = false, name = "ServerShutdownHook") {
+            logger.lifecycle("Shutdown hook triggered. Stopping server process...")
+            process.destroyForcibly()
+        }
+        Runtime.getRuntime().addShutdownHook(shutdownHook)
+
+        // --- Шаг 5: Ожидание завершения процесса ---
+        val exitCode = process.waitFor()
+        Runtime.getRuntime().removeShutdownHook(shutdownHook)
+
+        logger.lifecycle("Server process finished with exit code: $exitCode")
     }
 }
