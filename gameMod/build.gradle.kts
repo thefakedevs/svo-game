@@ -99,9 +99,8 @@ sourceSets.named("main") {
     resources { srcDir("src/generated/resources") }
 }
 
-
+// Конфигурация для 'затенения' зависимостей
 val shade by configurations.creating
-configurations.implementation.get().extendsFrom(shade)
 
 dependencies {
     minecraft("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
@@ -110,7 +109,13 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(libs.kreds)
-    shade(libs.okhttp)
+
+    // **ФИНАЛЬНОЕ ИСПРАВЛЕНИЕ:**
+    // Явно указываем зависимость для каждого из трех нужных нам сценариев.
+    compileOnly(libs.okhttp) // Для компиляции кода
+    runtimeOnly(libs.okhttp) // Для запуска в среде разработки (runServer)
+    shade(libs.okhttp)       // Для упаковки в итоговый JAR-файл
+
     implementation(projects.shared)
 }
 
@@ -143,8 +148,6 @@ tasks.named<ShadowJar>("shadowJar") {
     relocate("okio", "ru.lavafrai.svogame.gameMod.libs.okio")
 }
 
-// **ФИНАЛЬНОЕ ИСПРАВЛЕНИЕ:** Откладываем настройку задачи reobfJar до момента,
-// когда проект будет полностью сконфигурирован.
 project.afterEvaluate {
     tasks.named("reobfJar") {
         dependsOn(tasks.named<ShadowJar>("shadowJar"))
