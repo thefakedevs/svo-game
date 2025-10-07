@@ -116,10 +116,11 @@ dependencies {
     shadow(libs.koin.core)
     shadow(libs.kotlinx.serialization.json)
     implementation(libs.kotlin.stdlib.jdk8)
-    shadow(libs.kreds)
     shadow(libs.ktor.client.core)
     shadow(libs.ktor.client.cio)
-    implementation(projects.shared)
+    shadow(libs.rethis)
+    shadow(projects.shared)
+    shadow(projects.startup)
 }
 
 

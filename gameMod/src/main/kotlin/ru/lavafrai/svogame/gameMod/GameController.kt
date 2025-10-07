@@ -1,41 +1,49 @@
 package ru.lavafrai.svogame.gameMod
 
 import com.mojang.logging.LogUtils
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
 import net.minecraft.server.MinecraftServer
 import net.minecraftforge.common.MinecraftForge
-import ru.lavafrai.svogame.gameMod.config.loadConfig
-import ru.lavafrai.svogame.gameMod.restarter.NaiveServerRestarter
-import ru.lavafrai.svogame.gameMod.restarter.PterodactylServerRestarter
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import org.koin.core.context.startKoin
+import ru.lavafrai.svogame.gameMod.config.ServerConfig
+import ru.lavafrai.svogame.gameMod.di.gameModule
+import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
+import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
-import kotlin.time.Duration.Companion.seconds
+import ru.lavafrai.svogame.shared.models.MapId
 
 
 class GameController(
     val mod: SvoGameMod,
     val server: MinecraftServer,
-) {
+): KoinComponent {
     private val logger = LogUtils.getLogger();
     private val scope = mod.gameModScope
-    private val config = loadConfig() ?: run {
-        throw IllegalStateException("Failed to load configuration. Please check svo_game_config.json")
-    }
-    private val serverRestarter: ServerRestarter = NaiveServerRestarter(config, server)
+    private val restarter by inject<ServerRestarter>()
+    private val config by inject<ServerConfig>()
 
     init {
+        startKoin {
+            modules(gameModule(server))
+        }
+
         logger.info("[${SvoGameMod.MOD_ID}] GameController initialized")
         MinecraftForge.EVENT_BUS.register(this)
 
         scope.launch {
-
-            repeat(10) {
-                delay(1.seconds)
-                if (server.isRunning) {
-                    logger.info("Server is running $it")
+            val redisConnector by inject<RedisConnector>()
+            redisConnector.events.consumeEach { event ->
+                when (event) {
+                    is RedisIncomingEvent.WipeRequest -> { onWipeRequest(event.event.map) }
                 }
             }
-            serverRestarter.requestRestart()
         }
+    }
+
+    fun onWipeRequest(map: MapId) {
+        restarter.requestRestart()
     }
 }
