@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import de.undercouch.gradle.tasks.download.Download
 
 plugins {
     id("eclipse")
@@ -16,6 +17,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.parchmentmc.mappings.plugin)
+    id("de.undercouch.download") version "5.1.0"
 }
 
 // Gradle properties (delegated from gradle.properties)
@@ -139,5 +141,72 @@ tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.fromTarget(javaTarget.toString()))
         freeCompilerArgs.addAll("-Xjsr305=strict")
+    }
+}
+
+// Новые задачи для производственного сервера
+
+val forgeInstallerUrl = "https://maven.minecraftforge.net/net/minecraftforge/forge/${minecraft_version}-${forge_version}/forge-${minecraft_version}-${forge_version}-installer.jar"
+val productionDir = file("runProduction")
+
+tasks.register<Download>("downloadForgeInstaller") {
+    src(forgeInstallerUrl)
+    dest(buildDir.resolve("forge-installer.jar"))
+    overwrite(false)
+}
+
+tasks.register<JavaExec>("setupProductionServer") {
+    dependsOn("downloadForgeInstaller")
+    workingDir = productionDir
+    inputs.file(tasks.named("downloadForgeInstaller").get().outputs.files.singleFile)
+    outputs.dir(productionDir)
+
+    doFirst {
+        if (!productionDir.exists()) {
+            productionDir.mkdirs()
+        }
+        // Создаем eula.txt, чтобы сервер запустился без вопросов
+        if (!productionDir.resolve("eula.txt").exists()) {
+            productionDir.resolve("eula.txt").writeText("eula=true")
+        }
+    }
+
+    mainClass.set("net.minecraftforge.installer.SimpleInstaller")
+    classpath(tasks.named("downloadForgeInstaller").get().outputs.files)
+    args("--installServer")
+}
+
+tasks.register<Exec>("runProductionServer") {
+    dependsOn("assemble", "setupProductionServer")
+    workingDir(productionDir)
+
+    doFirst {
+        // Находим стандартный reobf-файл, созданный задачей assemble
+        val releaseJar = project.layout.buildDirectory.dir("libs").get().asFile
+            .resolve("${base.archivesName.get()}-${project.version}.jar")
+
+        val modsDir = productionDir.resolve("mods")
+        if (!modsDir.exists()) {
+            modsDir.mkdirs()
+        }
+
+        // Очищаем папку mods перед копированием, на случай если там старая версия
+        modsDir.listFiles()?.forEach {
+            if(it.name.startsWith(base.archivesName.get())) {
+                it.delete()
+            }
+        }
+
+        copy {
+            from(releaseJar)
+            into(modsDir)
+        }
+    }
+
+    // Используем run.bat для Windows и run.sh для других систем
+    if (org.gradle.internal.os.OperatingSystem.current().isWindows) {
+        commandLine("cmd", "/c", "run.bat", "--nogui")
+    } else {
+        commandLine("sh", "run.sh", "--nogui")
     }
 }
