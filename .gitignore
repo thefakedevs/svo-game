@@ -44,3 +44,4 @@ bin/
 .DS_Store
 /velocityPlugin/run/
 /gameMod/run/
+/gameMod/runProduction/

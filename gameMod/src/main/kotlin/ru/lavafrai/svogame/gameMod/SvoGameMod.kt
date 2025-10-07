@@ -3,6 +3,8 @@ package ru.lavafrai.svogame.gameMod
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import net.minecraftforge.api.distmarker.Dist
+import net.minecraftforge.common.MinecraftForge
+import net.minecraftforge.event.server.ServerStartedEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
 import net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent
@@ -16,9 +18,15 @@ class SvoGameMod {
     lateinit var gameController: GameController
 
     init {
+        MinecraftForge.EVENT_BUS.register(this)
+    }
+
+
+    @SubscribeEvent
+    fun onServerStarted(event: ServerStartedEvent) {
         if (FMLEnvironment.dist == Dist.DEDICATED_SERVER) {
             logger.info("[$MOD_ID] Mod running on Dedicated Server, initializing GameController")
-            gameController = GameController(this)
+            gameController = GameController(this, event.server)
         } else {
             logger.info("[$MOD_ID] Mod is not running on Dedicated Server, skipping GameController initialization")
         }

@@ -18,6 +18,7 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.parchmentmc.mappings.plugin)
     id("de.undercouch.download") version "5.1.0"
+    id("com.github.johnrengelman.shadow") version "8.1.1"
 }
 
 // Gradle properties (delegated from gradle.properties)
@@ -108,10 +109,28 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(libs.kreds)
-    implementation(libs.okhttp)
+    shadow(libs.okhttp)
     implementation(projects.shared)
 }
 
+
+tasks.shadowJar {
+    archiveClassifier = ""
+    configurations = listOf(project.configurations.shadow.get())
+    finalizedBy("reobfJar")
+
+    exclude("kotlin/**")
+    exclude("kotlinx/**")
+    exclude("META-INF/kotlin*")
+    exclude("META-INF/versions/**")
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+    exclude("org/jetbrains/**")
+    exclude("thedarkcolour/**")
+}
+
+tasks.assemble {
+    dependsOn(tasks.shadowJar)
+}
 
 tasks.named<ProcessResources>("processResources") {
     inputs.properties(modTomlTokens)
@@ -130,7 +149,6 @@ tasks.named<Jar>("jar") {
             "Implementation-Timestamp" to DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ").format(ZonedDateTime.now())
         )
     }
-    finalizedBy("reobfJar")
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }
