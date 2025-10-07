@@ -5,5 +5,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class LockFile(
-    @SerialName("map_to_load") val mapToLoad: MapId,
+    @SerialName("map_to_load") val mapToLoad: MapId? = null,
+    @SerialName("wipe") val wipe: Boolean = false,
 )
