@@ -21,29 +21,13 @@ class NaiveServerRestarter(
 
     override fun requestRestart() {
         waitsRestart = true
-        server.halt(false)
-    }
-
-    private fun restartServer() {
-        val restartCommand: String = config.restartParam
-        if (restartCommand.isBlank()) {
-            logger.error("Failed to restart: Restart command cannot be empty")
-        } else {
-            try {
-                val builder = ProcessBuilder(restartCommand)
-                builder.start()
-            } catch (e: Exception) {
-                logger.error("Failed to execute restart command: ${e.message}")
-                e.printStackTrace()
-            }
-        }
+        server.halt(true)
     }
 
     @SubscribeEvent
     fun onServerStopped(event: ServerStoppedEvent) {
         if (waitsRestart) {
-            logger.info("Server is stopping, executing restart command...")
-            restartServer()
+            logger.info("Server is stopping, waiting for restart from outside...")
         }
     }
 }

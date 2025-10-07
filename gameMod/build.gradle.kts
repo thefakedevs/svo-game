@@ -80,7 +80,11 @@ minecraft {
             workingDirectory(project.file("run"))
             property("forge.logging.markers", "REGISTRIES")
             property("forge.logging.console.level", "debug")
-            mods { register(mod_id) { source(sourceSets.main.get()) } }
+            mods {
+                register(mod_id) {
+                    source(sourceSets.main.get())
+                }
+            }
         }
         create("client") { property("forge.enabledGameTestNamespaces", mod_id) }
         create("server") {

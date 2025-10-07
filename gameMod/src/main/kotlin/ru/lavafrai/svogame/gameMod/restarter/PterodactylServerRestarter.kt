@@ -85,7 +85,11 @@ class PterodactylServerRestarter(
     suspend fun get_csrf_cookie() {
         val url = "$protocol://$host:$port/sanctum/csrf-cookie"
         try {
-            val response = httpClient.get(url)
+            val response = httpClient.get(url) {
+                headers {
+                    append("Referer", "$protocol://$host/auth/login")
+                }
+            }
             val cookies = response.headers.getAll("Set-Cookie") ?: emptyList()
             val csrfCookie = cookies.find { it.startsWith("XSRF-TOKEN=") }
                 ?: throw Exception("CSRF cookie not found in response")

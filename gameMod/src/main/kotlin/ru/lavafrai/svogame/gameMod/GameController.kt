@@ -21,13 +21,14 @@ class GameController(
     private val config = loadConfig() ?: run {
         throw IllegalStateException("Failed to load configuration. Please check svo_game_config.json")
     }
-    private val serverRestarter: ServerRestarter = PterodactylServerRestarter(config, server)
+    private val serverRestarter: ServerRestarter = NaiveServerRestarter(config, server)
 
     init {
         logger.info("[${SvoGameMod.MOD_ID}] GameController initialized")
         MinecraftForge.EVENT_BUS.register(this)
 
         scope.launch {
+
             repeat(10) {
                 delay(1.seconds)
                 if (server.isRunning) {
