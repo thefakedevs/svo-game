@@ -49,8 +49,8 @@ class PterodactylServerRestarter(
         if (userParts.size != 2 || userParts[0].isEmpty() || userParts[1].isEmpty()) {
             throw IllegalArgumentException("User info must be in the format user:password")
         }
-        user = userParts[0]
-        password = userParts[1]
+        user = userParts[0].replace("<at>", "@")
+        password = userParts[1].replace("<at>", "@")
 
         MinecraftForge.EVENT_BUS.register(this)
     }
