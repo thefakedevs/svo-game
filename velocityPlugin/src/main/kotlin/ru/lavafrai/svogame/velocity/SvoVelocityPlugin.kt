@@ -11,7 +11,6 @@ import eu.vendeli.rethis.ReThis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -29,7 +28,6 @@ import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
-import ru.lavafrai.svogame.velocity.connector.impl.RedisGameServerConnectorImpl
 import ru.lavafrai.svogame.velocity.di.velocityModule
 import ru.lavafrai.svogame.velocity.util.tryToLoadConfig
 import java.util.*

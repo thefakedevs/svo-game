@@ -12,6 +12,7 @@ import ru.lavafrai.svogame.gameMod.config.loadConfig
 import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
 import ru.lavafrai.svogame.gameMod.restarter.NaiveServerRestarter
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
+import ru.lavafrai.svogame.gameMod.startup.StartupConnector
 
 fun gameModule(
     server: MinecraftServer,
@@ -22,9 +23,9 @@ fun gameModule(
     single<Logger> { LogUtils.getLogger() }
     single<RedisConnector> { RedisConnector(get(), get(), get(), get()) }
     single<CoroutineScope> { CoroutineScope(Dispatchers.Default) }
+    single<StartupConnector> { StartupConnector(get()) }
     factory<Json> {
         Json {
-            prettyPrint = true
             isLenient = true
             ignoreUnknownKeys = true
         }

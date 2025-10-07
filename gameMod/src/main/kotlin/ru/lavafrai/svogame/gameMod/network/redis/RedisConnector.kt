@@ -1,16 +1,24 @@
 package ru.lavafrai.svogame.gameMod.network.redis
 
 import eu.vendeli.rethis.ReThis
+import eu.vendeli.rethis.command.generic.del
+import eu.vendeli.rethis.command.pubsub.publish
 import eu.vendeli.rethis.command.pubsub.subscribe
+import eu.vendeli.rethis.command.string.get
+import eu.vendeli.rethis.command.string.set
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
+import ru.lavafrai.svogame.gameMod.util.SavedState
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
+import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
+import ru.lavafrai.svogame.shared.redis.RedisPaths
 import kotlin.time.Duration.Companion.seconds
 
 class RedisConnector(
@@ -40,12 +48,50 @@ class RedisConnector(
         }
     }
 
+    fun respondWipeCompleted() {
+        runBlocking {
+            val response = PregameWipeResponse(
+                success = true,
+            )
+            val responseText = json.encodeToString(response)
+            redis.publish(PREGAME_WIPE_RESPONSE_CHANNEL, responseText)
+        }
+    }
+
+    fun clearState() {
+        runBlocking {
+            redis.del(SERVER_STATE_PATH)
+        }
+    }
+
     fun onSerializationError(e: Throwable) {
         logger.error("Redis serialization error: ${e.message}", e)
     }
 
+    fun storeState(
+        state: SavedState,
+    ) {
+        runBlocking {
+            val stateText = json.encodeToString(state)
+            redis.set(SERVER_STATE_PATH, stateText)
+        }
+    }
+
+    fun loadStateOrNull(): SavedState? {
+        return runBlocking {
+            val stateText = redis.get(SERVER_STATE_PATH) ?: return@runBlocking null
+            try {
+                json.decodeFromString<SavedState>(stateText)
+            } catch (e: SerializationException) {
+                onSerializationError(e)
+                null
+            }
+        }
+    }
+
     companion object {
-        const val PREGAME_WIPE_REQUEST_CHANNEL = "svo:game:request:pregame_wipe"
-        const val PREGAME_WIPE_RESPONSE_CHANNEL = "svo:velocity:response:pregame_wipe"
+        const val PREGAME_WIPE_REQUEST_CHANNEL = RedisPaths.PREGAME_WIPE_REQUEST_CHANNEL
+        const val PREGAME_WIPE_RESPONSE_CHANNEL = RedisPaths.PREGAME_WIPE_RESPONSE_CHANNEL
+        const val SERVER_STATE_PATH = RedisPaths.SERVER_STATE_PATH
     }
 }

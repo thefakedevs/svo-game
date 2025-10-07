@@ -9,6 +9,7 @@ import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
+import ru.lavafrai.svogame.shared.redis.RedisPaths
 import ru.lavafrai.svogame.velocity.util.requestResponse
 import ru.lavafrai.svogame.velocity.connector.DomainErrors
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
@@ -73,13 +74,11 @@ class RedisGameServerConnectorImpl(
     }
 
     companion object {
-        private const val REQUEST_CHANNEL = "svo:game:request"
-        private const val RESPONSE_CHANNEL = "svo:velocity:response"
-        private val PREGAME_WIPE_TIMEOUT = 50.seconds
+        private val PREGAME_WIPE_TIMEOUT = 180.seconds
         private val PREPARE_GAME_TIMEOUT = 10.seconds
-        private const val PREGAME_WIPE_REQUEST_CHANNEL = "$REQUEST_CHANNEL:pregame_wipe"
-        private const val PREGAME_WIPE_RESPONSE_CHANNEL = "$RESPONSE_CHANNEL:pregame_wipe"
-        private const val PREPARE_GAME_REQUEST_CHANNEL = "$REQUEST_CHANNEL:prepare_game"
-        private const val PREPARE_GAME_RESPONSE_CHANNEL = "$RESPONSE_CHANNEL:prepare_game"
+        private const val PREGAME_WIPE_REQUEST_CHANNEL = RedisPaths.PREGAME_WIPE_REQUEST_CHANNEL
+        private const val PREGAME_WIPE_RESPONSE_CHANNEL = RedisPaths.PREGAME_WIPE_RESPONSE_CHANNEL
+        private const val PREPARE_GAME_REQUEST_CHANNEL = RedisPaths.PREPARE_GAME_REQUEST_CHANNEL
+        private const val PREPARE_GAME_RESPONSE_CHANNEL = RedisPaths.PREPARE_GAME_RESPONSE_CHANNEL
     }
 }
