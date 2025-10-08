@@ -12,7 +12,7 @@ repositories {
 }
 dependencies {
     implementation(libs.kotlinx.serialization.json)
-
+    implementation(libs.kotlinx.datetime)
 }
 
 kotlin {
@@ -20,5 +20,6 @@ kotlin {
 
     compilerOptions {
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
+        optIn.add("kotlin.time.ExperimentalTime")
     }
 }

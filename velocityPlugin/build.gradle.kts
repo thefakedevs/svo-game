@@ -1,7 +1,3 @@
-import org.jetbrains.gradle.ext.settings
-import org.jetbrains.gradle.ext.TaskTriggersConfig
-import org.jetbrains.gradle.ext.taskTriggers
-
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kapt)
@@ -17,8 +13,14 @@ dependencies {
     compileOnly(libs.velocity.api)
     kapt(libs.velocity.api)
     implementation(libs.kotlin.stdlib.jdk8)
+    implementation(projects.shared)
 
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.serialization.core)
+    implementation(libs.rethis)
+    implementation(libs.koin.core)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.kotlinx.datetime)
 }
 
 tasks {
@@ -33,6 +35,7 @@ kotlin {
 
     compilerOptions {
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
+        optIn.add("kotlin.time.ExperimentalTime")
     }
 }
 
