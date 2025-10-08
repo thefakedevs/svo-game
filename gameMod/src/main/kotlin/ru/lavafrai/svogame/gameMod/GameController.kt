@@ -8,19 +8,17 @@ import net.minecraftforge.common.MinecraftForge
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.context.startKoin
-import ru.lavafrai.svogame.gameMod.data.GameConstants
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
+import ru.lavafrai.svogame.gameMod.data.GameConstants
 import ru.lavafrai.svogame.gameMod.data.GameServerState
 import ru.lavafrai.svogame.gameMod.di.gameModule
 import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
 import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
-import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
-import kotlin.getValue
 import kotlin.time.Clock
 
 
@@ -104,4 +102,6 @@ class GameController(
         )
         redis.respondGamePrepared(success = true, message = null, ongoingGame = ongoingGame)
     }
+
+
 }

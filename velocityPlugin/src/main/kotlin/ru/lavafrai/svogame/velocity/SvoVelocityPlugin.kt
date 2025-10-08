@@ -23,6 +23,7 @@ import org.koin.core.component.inject
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.slf4j.Logger
+import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
@@ -108,11 +109,11 @@ class SvoVelocityPlugin @Inject constructor(
         return lobbyServer
     }
 
-    fun startGame() {
+    fun startGame(map: MapId) {
         pluginScope.launch {
             try {
                 gameStatus = SvoGameStatus.PreparingGame()
-                val game = gameInitializationSequence()
+                val game = gameInitializationSequence(map)
                 gameStatus = SvoGameStatus.InGame(game)
             } catch (e: Throwable) {
                 logger.error("Failed to start game", e)
@@ -125,10 +126,10 @@ class SvoVelocityPlugin @Inject constructor(
         }
     }
 
-    suspend fun gameInitializationSequence(): OngoingGame {
+    suspend fun gameInitializationSequence(map: MapId): OngoingGame {
         val connector: GameServerConnector by inject()
         showPregameWipeMessage()
-        val wipeResult = connector.pregameWipe("map") // TODO: map selection
+        val wipeResult = connector.pregameWipe(map.id)
         wipeResult.getOrThrow()
         showPrepareGameMessage()
         val ongoingGame = connector.prepareGame(
