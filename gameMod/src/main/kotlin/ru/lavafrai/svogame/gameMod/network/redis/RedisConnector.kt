@@ -15,9 +15,12 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
-import ru.lavafrai.svogame.gameMod.util.SavedState
+import ru.lavafrai.svogame.gameMod.data.GameServerState
+import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
+import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
+import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
 import ru.lavafrai.svogame.shared.redis.RedisPaths
 import kotlin.time.Duration.Companion.seconds
 
@@ -42,6 +45,16 @@ class RedisConnector(
                 events.send(RedisIncomingEvent.WipeRequest(message))
             }
 
+            redis.subscribe(PREPARE_GAME_REQUEST_CHANNEL) { _, messageText ->
+                val message = try {
+                    json.decodeFromString<PrepareGameRequest>(messageText)
+                } catch (e: SerializationException) {
+                    onSerializationError(e)
+                    return@subscribe
+                }
+                events.send(RedisIncomingEvent.PrepareGame(message))
+            }
+
             while (true) {
                 delay(10.seconds)
             }
@@ -58,6 +71,14 @@ class RedisConnector(
         }
     }
 
+    fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?) {
+        runBlocking {
+            val response = PrepareGameResponse(success = true, game = ongoingGame)
+            val responseText = json.encodeToString(response)
+            redis.publish(PREPARE_GAME_RESPONSE_CHANNEL, responseText)
+        }
+    }
+
     fun clearState() {
         runBlocking {
             redis.del(SERVER_STATE_PATH)
@@ -69,7 +90,7 @@ class RedisConnector(
     }
 
     fun storeState(
-        state: SavedState,
+        state: GameServerState,
     ) {
         runBlocking {
             val stateText = json.encodeToString(state)
@@ -77,14 +98,14 @@ class RedisConnector(
         }
     }
 
-    fun loadStateOrNull(): SavedState? {
+    fun loadStateOrNull(): GameServerState {
         return runBlocking {
-            val stateText = redis.get(SERVER_STATE_PATH) ?: return@runBlocking null
-            try {
-                json.decodeFromString<SavedState>(stateText)
+            val stateText = redis.get(SERVER_STATE_PATH) ?: return@runBlocking GameServerState.Idle
+            return@runBlocking try {
+                json.decodeFromString<GameServerState>(stateText)
             } catch (e: SerializationException) {
                 onSerializationError(e)
-                null
+                GameServerState.Idle
             }
         }
     }
@@ -92,6 +113,8 @@ class RedisConnector(
     companion object {
         const val PREGAME_WIPE_REQUEST_CHANNEL = RedisPaths.PREGAME_WIPE_REQUEST_CHANNEL
         const val PREGAME_WIPE_RESPONSE_CHANNEL = RedisPaths.PREGAME_WIPE_RESPONSE_CHANNEL
+        const val PREPARE_GAME_REQUEST_CHANNEL = RedisPaths.PREPARE_GAME_REQUEST_CHANNEL
+        const val PREPARE_GAME_RESPONSE_CHANNEL = RedisPaths.PREPARE_GAME_RESPONSE_CHANNEL
         const val SERVER_STATE_PATH = RedisPaths.SERVER_STATE_PATH
     }
 }

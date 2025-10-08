@@ -3,23 +3,25 @@ package ru.lavafrai.svogame.gameMod
 import com.mojang.logging.LogUtils
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import net.minecraft.server.MinecraftServer
 import net.minecraftforge.common.MinecraftForge
-import net.minecraftforge.event.server.ServerStartingEvent
-import net.minecraftforge.eventbus.api.SubscribeEvent
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.context.startKoin
+import ru.lavafrai.svogame.gameMod.data.GameConstants
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
+import ru.lavafrai.svogame.gameMod.data.GameServerState
 import ru.lavafrai.svogame.gameMod.di.gameModule
 import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
 import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
-import ru.lavafrai.svogame.gameMod.util.SavedState
 import ru.lavafrai.svogame.shared.models.MapId
+import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
+import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import kotlin.getValue
+import kotlin.time.Clock
 
 
 class GameController(
@@ -32,6 +34,7 @@ class GameController(
     private val startup by inject<StartupConnector>()
     private val config by inject<ServerConfig>()
     private val redis by inject<RedisConnector>()
+    lateinit var state: GameServerState
 
     init {
         startKoin {
@@ -45,7 +48,8 @@ class GameController(
             val redisConnector by inject<RedisConnector>()
             redisConnector.events.consumeEach { event ->
                 when (event) {
-                    is RedisIncomingEvent.WipeRequest -> { onWipeRequest(event.event.map) }
+                    is RedisIncomingEvent.WipeRequest -> { onWipeRequest(event.request) }
+                    is RedisIncomingEvent.PrepareGame -> { onPrepareGame(event.request) }
                 }
             }
         }
@@ -57,25 +61,47 @@ class GameController(
         logger.info("Server starting event received")
 
         val state = redis.loadStateOrNull()
-        if (state != null) {
-            logger.info("Loaded saved state: $state")
-            if (state.awaitingPregameWipeResponse) {
+        logger.info("Loaded saved state: $state")
+        when (state) {
+            is GameServerState.AwaitingWipe -> {
                 logger.info("Server was awaiting pregame wipe response. Requesting wipe and restarting.")
                 redis.respondWipeCompleted()
+                turnState(GameServerState.Idle)
             }
-            redis.clearState()
-        } else {
-            logger.info("No saved state found. Normal startup.")
+            else -> {}
         }
     }
 
-    fun onWipeRequest(map: MapId) {
-        logger.info("Received wipe request for map $map")
-        val state = SavedState(
-            awaitingPregameWipeResponse = true,
-        )
-        startup.requestWipe(map)
-        redis.storeState(state)
+    fun onWipeRequest(request: PregameWipeRequest) {
+        logger.info("Received wipe request $request")
+        startup.requestWipe(request.map)
+        turnState(GameServerState.AwaitingWipe(request.map))
         restarter.requestRestart()
+    }
+
+    private fun turnState(state: GameServerState) {
+        this.state = state
+        if (state is GameServerState.Idle) redis.clearState()
+        else redis.storeState(state)
+    }
+
+    fun onPrepareGame(request: PrepareGameRequest) {
+        logger.info("Received prepare game request: $request")
+        if (state !is GameServerState.Idle) {
+            logger.warn("Cannot prepare game while not in Idle state, current state: $state")
+            redis.respondGamePrepared(success = false, message = "Server is not in Idle state", ongoingGame = null)
+            return
+        }
+        val now = Clock.System.now()
+        val ongoingGame = OngoingGame(
+            startTime = now,
+            players = request.players,
+            attackTeam = request.attackTeam,
+            defenseTeam = request.defenseTeam,
+            spectatorTeam = request.spectatorTeam,
+            expectedEnd = now + GameConstants.TOTAL_GAME_DURATION,
+            expectedPreparationsEnd = now + GameConstants.PREPARATIONS_PHASE_DURATION,
+        )
+        redis.respondGamePrepared(success = true, message = null, ongoingGame = ongoingGame)
     }
 }

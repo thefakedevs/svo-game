@@ -8,8 +8,10 @@ import kotlin.time.Instant
 @Serializable
 data class OngoingGame(
     @Serializable(InstantSerializer::class) val startTime: Instant,
+    @Serializable(InstantSerializer::class) val expectedPreparationsEnd: Instant,
+    @Serializable(InstantSerializer::class) val expectedEnd: Instant,
     val players: List<PlayerId>,
-    val attackTeam: PlayerId,
-    val defenceTeam: PlayerId,
-    val spectatorTeam: PlayerId,
+    val attackTeam: List<PlayerId>,
+    val defenseTeam: List<PlayerId>,
+    val spectatorTeam: List<PlayerId>,
 )

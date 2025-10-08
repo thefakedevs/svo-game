@@ -13,6 +13,7 @@ import java.io.BufferedReader
 import java.io.InputStream
 import java.io.InputStreamReader
 import kotlin.concurrent.thread
+import org.gradle.api.GradleException
 
 plugins {
     id("eclipse")
@@ -69,6 +70,15 @@ base { archivesName.set(mod_id) }
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(javaTarget)
     withSourcesJar()
+}
+
+kotlin {
+    jvmToolchain(libs.versions.java.target.get().toInt())
+
+    compilerOptions {
+        optIn.add("kotlin.uuid.ExperimentalUuidApi")
+        optIn.add("kotlin.time.ExperimentalTime")
+    }
 }
 
 minecraft {
@@ -188,6 +198,8 @@ tasks.withType<KotlinCompile>().configureEach {
 
 val forgeInstallerUrl = "https://maven.minecraftforge.net/net/minecraftforge/forge/${minecraft_version}-${forge_version}/forge-${minecraft_version}-${forge_version}-installer.jar"
 val productionDir = file("runProduction")
+// Маркерный файл для кэширования установки. Зависит от версий, чтобы при их смене установка перезапускалась.
+val installMarker = productionDir.resolve(".forge_installed_${minecraft_version}-${forge_version}.marker")
 
 tasks.register<Download>("downloadForgeInstaller") {
     src(forgeInstallerUrl)
@@ -195,11 +207,20 @@ tasks.register<Download>("downloadForgeInstaller") {
     overwrite(false)
 }
 
+// Отдельная и кэшируемая задача установки Forge сервера
 tasks.register<JavaExec>("setupProductionServer") {
+    group = "Setup"
+    description = "Installs/updates Forge server into ${productionDir} (cached with a marker)."
+
     dependsOn("downloadForgeInstaller")
+
     workingDir = productionDir
-    inputs.file(tasks.named("downloadForgeInstaller").get().outputs.files.singleFile)
-    outputs.dir(productionDir)
+
+    // Входы/выходы для up-to-date
+    inputs.file(buildDir.resolve("forge-installer.jar"))
+    inputs.property("minecraft_version", minecraft_version)
+    inputs.property("forge_version", forge_version)
+    outputs.file(installMarker)
 
     doFirst {
         if (!productionDir.exists()) {
@@ -211,18 +232,32 @@ tasks.register<JavaExec>("setupProductionServer") {
     }
 
     mainClass.set("net.minecraftforge.installer.SimpleInstaller")
-    classpath(tasks.named("downloadForgeInstaller").get().outputs.files)
+    classpath(files(buildDir.resolve("forge-installer.jar")))
     args("--installServer")
+
+    doLast {
+        // Создаем/обновляем маркер установки с метаданными
+        installMarker.writeText(
+            "installedAt=${DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(ZonedDateTime.now())}\n" +
+                "minecraft=${minecraft_version}\nforge=${forge_version}\n"
+        )
+    }
 }
 
 
 // ИСПРАВЛЕННАЯ ЗАДАЧА С РУЧНЫМ УПРАВЛЕНИЕМ ПРОЦЕССОМ И ЛОГАМИ
 tasks.register("runProductionServer") {
-    dependsOn("assemble", "setupProductionServer")
+    dependsOn("assemble") // установка больше не запускается автоматически
     group = "Application"
-    description = "Runs the production server via script and waits for it, allowing IDE to stop it."
+    description = "Runs the production server via script and waits for it. Use setupProductionServer to install/update."
 
     doLast {
+        val isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows
+        val expectedScript = if (isWindows) productionDir.resolve("run.bat") else productionDir.resolve("run.sh")
+        if (!expectedScript.exists()) {
+            throw GradleException("Forge сервер не установлен в '${productionDir}'. Сначала выполните задачу :${project.path.replace(":${project.name}", "").ifEmpty { project.name }}:setupProductionServer или вручную установите сервер.")
+        }
+
         // --- Шаг 1: Копирование JAR-файла мода ---
         val releaseJar = project.layout.buildDirectory.dir("libs").get().asFile
             .resolve("${base.archivesName.get()}-${project.version}.jar")
@@ -241,7 +276,6 @@ tasks.register("runProductionServer") {
         }
 
         // --- Шаг 2: Подготовка и запуск процесса ---
-        val isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows
         val command = if (isWindows) {
             listOf("cmd", "/c", "run.bat", "--nogui")
         } else {
@@ -256,20 +290,18 @@ tasks.register("runProductionServer") {
             .start()
 
         // --- Шаг 3 (ИЗМЕНЕНО): Ручное чтение логов для отображения в реальном времени ---
-        // Создаем вспомогательную функцию для перенаправления потока в логгер Gradle
         fun pipeStreamToLogger(stream: InputStream, isError: Boolean) {
-            thread(isDaemon = true) { // Фоновый поток, который не будет мешать завершению JVM
+            thread(isDaemon = false) {
                 BufferedReader(InputStreamReader(stream)).forEachLine { line ->
                     if (isError) {
                         logger.error(line)
                     } else {
-                        logger.lifecycle(line) // Используем lifecycle, чтобы логи были видны по умолчанию
+                        logger.lifecycle(line)
                     }
                 }
             }
         }
 
-        // Запускаем "пайпы" для стандартного вывода и вывода ошибок
         pipeStreamToLogger(process.inputStream, isError = false)
         pipeStreamToLogger(process.errorStream, isError = true)
 
