@@ -2,6 +2,7 @@ package ru.lavafrai.svogame.gameMod
 
 import com.mojang.logging.LogUtils
 import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.minecraft.server.MinecraftServer
 import net.minecraftforge.common.MinecraftForge
@@ -16,10 +17,12 @@ import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
 import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
+import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 
 class GameController(
@@ -101,7 +104,21 @@ class GameController(
             expectedPreparationsEnd = now + GameConstants.PREPARATIONS_PHASE_DURATION,
         )
         redis.respondGamePrepared(success = true, message = null, ongoingGame = ongoingGame)
+        turnState(GameServerState.InGame(ongoingGame))
+        scope.launch {
+            delay(30.seconds)
+            finishGame(SvoTeam.Attack)
+        }
     }
 
-
+    fun finishGame(wonTeam: SvoTeam?) {
+        if (state !is GameServerState.InGame) {
+            logger.warn("Cannot finish game while not in InGame state, current state: $state")
+            return
+        }
+        val game = (state as GameServerState.InGame).game
+        logger.info("Finishing game, won team: $wonTeam")
+        turnState(GameServerState.Idle)
+        redis.respondGameFinished(wonTeam, game)
+    }
 }

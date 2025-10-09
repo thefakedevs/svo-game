@@ -5,5 +5,6 @@ object RedisPaths {
     const val PREGAME_WIPE_RESPONSE_CHANNEL = "svo:game:response:pregame_wipe"
     const val PREPARE_GAME_REQUEST_CHANNEL = "svo:game:request:pregame_request"
     const val PREPARE_GAME_RESPONSE_CHANNEL = "svo:game:response:pregame_request"
+    const val GAME_FINISHED_CHANNEL = "svo:game:event:game_finished"
     const val SERVER_STATE_PATH = "svo:game:state"
 }

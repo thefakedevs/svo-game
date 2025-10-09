@@ -10,7 +10,10 @@ import com.velocitypowered.api.proxy.server.RegisteredServer
 import eu.vendeli.rethis.ReThis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -24,14 +27,18 @@ import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.slf4j.Logger
 import ru.lavafrai.svogame.shared.models.MapId
+import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
+import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
+import ru.lavafrai.svogame.velocity.connector.GameServerEvent
 import ru.lavafrai.svogame.velocity.di.velocityModule
 import ru.lavafrai.svogame.velocity.util.tryToLoadConfig
 import java.util.*
+import kotlin.time.Duration.Companion.seconds
 
 @Plugin(
     id = "svo-velocity-plugin",
@@ -52,10 +59,22 @@ class SvoVelocityPlugin @Inject constructor(
             single<ProxyServer> { this@SvoVelocityPlugin.server }
             single<SvoVelocityConfig> { config }
             single<ReThis> { ReThis(config.redisUrl) }
+            single<CoroutineScope> { pluginScope }
         }
 
         startKoin {
             modules(module, velocityModule)
+        }
+
+        pluginScope.launch {
+            val connector: GameServerConnector by inject()
+            connector.eventChannel.consumeEach { event ->
+                when (event) {
+                    is GameServerEvent.GameFinished -> {
+                        finishGame(event.event)
+                    }
+                }
+            }
         }
     }
 
@@ -106,6 +125,13 @@ class SvoVelocityPlugin @Inject constructor(
     }
 
     fun selectPlayerInitialServer(player: Player): RegisteredServer {
+        if (getStatus() is SvoGameStatus.InGame) {
+            val ongoingGame = (getStatus() as SvoGameStatus.InGame).ongoingGame
+            val playerInGame = ongoingGame.players.any { it.javaUuid == player.uniqueId }
+            if (playerInGame) {
+                return gameServer
+            }
+        }
         return lobbyServer
     }
 
@@ -145,8 +171,37 @@ class SvoVelocityPlugin @Inject constructor(
         return ongoingGame
     }
 
+    fun finishGame(gameFinishedResponse: GameFinishedResponse) {
+        gameFinishedResponse.game.players.forEach {
+            val player = gameServer.playersConnected.firstOrNull { p -> p.uniqueId == it.javaUuid } ?: return@forEach
+            player.createConnectionRequest(lobbyServer).fireAndForget()
+        }
+        gameStatus = SvoGameStatus.Idle()
+        runBlocking {
+            delay(7.seconds)
+        }
+        showGameFinishedMessage(gameFinishedResponse.winner)
+    }
+
     fun getStatus(): SvoGameStatus {
         return gameStatus
+    }
+
+    fun showGameFinishedMessage(wonTeam: SvoTeam?) {
+        lobbyServer.playersConnected.forEach { p ->
+            val titleText = Component.translatable("messages.game-finished.title").color(NamedTextColor.GOLD)
+            val subtitleText = if (wonTeam != null) {
+                when (wonTeam) {
+                    SvoTeam.Attack -> Component.translatable("messages.game-finished.subtitle.attack-won").color(NamedTextColor.YELLOW)
+                    SvoTeam.Defense -> Component.translatable("messages.game-finished.subtitle.defense-won").color(NamedTextColor.YELLOW)
+                    else -> Component.translatable("messages.game-finished.subtitle.draw").color(NamedTextColor.YELLOW)
+                }
+            } else {
+                Component.translatable("messages.game-finished.subtitle.draw").color(NamedTextColor.YELLOW)
+            }
+            val title = Title.title(titleText, subtitleText)
+            p.showTitle(title)
+        }
     }
 
     fun showPregameWipeMessage() {

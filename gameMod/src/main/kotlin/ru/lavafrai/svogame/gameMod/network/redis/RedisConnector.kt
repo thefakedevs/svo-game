@@ -16,9 +16,11 @@ import kotlinx.serialization.json.Json
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.data.GameServerState
+import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
+import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
 import ru.lavafrai.svogame.shared.redis.RedisPaths
@@ -79,6 +81,17 @@ class RedisConnector(
         }
     }
 
+    fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame) {
+        runBlocking {
+            val response = GameFinishedResponse(
+                winner = wonTeam,
+                game = ongoingGame,
+            )
+            val responseText = json.encodeToString(response)
+            redis.publish(GAME_FINISHED_CHANNEL, responseText)
+        }
+    }
+
     fun clearState() {
         runBlocking {
             redis.del(SERVER_STATE_PATH)
@@ -115,6 +128,7 @@ class RedisConnector(
         const val PREGAME_WIPE_RESPONSE_CHANNEL = RedisPaths.PREGAME_WIPE_RESPONSE_CHANNEL
         const val PREPARE_GAME_REQUEST_CHANNEL = RedisPaths.PREPARE_GAME_REQUEST_CHANNEL
         const val PREPARE_GAME_RESPONSE_CHANNEL = RedisPaths.PREPARE_GAME_RESPONSE_CHANNEL
+        const val GAME_FINISHED_CHANNEL = RedisPaths.GAME_FINISHED_CHANNEL
         const val SERVER_STATE_PATH = RedisPaths.SERVER_STATE_PATH
     }
 }
