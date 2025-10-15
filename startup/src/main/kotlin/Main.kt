@@ -1,19 +1,22 @@
 package ru.lavafrai.svogame.startup
 
+import models.LockFile
+import models.MapId
+import models.MapInfoResult
+import models.Coordinates
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import ru.lavafrai.svogame.shared.models.LockFile
-import ru.lavafrai.svogame.shared.models.MapId
 
 @Serializable
 data class MapInfo(
     val id: MapId? = null,
     val archivePath: String,
-    val extractPath: String
+    val extractPath: String,
+    val respawns: RespawnList
 )
 
 @Serializable
@@ -22,6 +25,11 @@ data class MapsConfig(
     val serverArgs: List<String> = listOf()
 )
 
+@Serializable
+data class RespawnList(
+    val attackRespawn: Coordinates,
+    val defenseRespawn: Coordinates,
+)
 
 class MapLoader {
     private val json = Json {
@@ -47,17 +55,29 @@ class MapLoader {
                 MapInfo(
                     id = MapId("desert_map"),
                     archivePath = "maps/desert_map.zip",
-                    extractPath = "extracted/desert_map"
+                    extractPath = "extracted/desert_map",
+                    respawns = RespawnList(
+                        defenseRespawn = Coordinates("overworld", 0,0,0),
+                        attackRespawn = Coordinates("overworld", 1,1,1)
+                    )
                 ),
                 MapInfo(
                     id = MapId("forest_map"),
                     archivePath = "maps/forest_map.zip",
-                    extractPath = "extracted/forest_map"
+                    extractPath = "extracted/forest_map",
+                    respawns = RespawnList(
+                        defenseRespawn = Coordinates("overworld", 0,0,0),
+                        attackRespawn = Coordinates("overworld", 1,1,1)
+                    )
                 ),
                 MapInfo(
                     id = MapId("city_map"),
                     archivePath = "maps/city_map.zip",
-                    extractPath = "extracted/city_map"
+                    extractPath = "extracted/city_map",
+                    respawns = RespawnList(
+                        defenseRespawn = Coordinates("overworld", 0,0,0),
+                        attackRespawn = Coordinates("overworld", 1,1,1)
+                    )
                 )
             ),
             serverArgs = listOf(
@@ -107,7 +127,7 @@ class MapLoader {
 
     private fun generateDefaultLockFile(lockFilePath: String) {
         val defaultLockFile = LockFile(
-            mapToLoad = MapId("desert_map"),
+            mapToLoad = MapId("svo"),
             wipe = false,
         )
 
@@ -188,18 +208,33 @@ class MapLoader {
         File(lockFilePath).writeText(json.encodeToString(lockFile))
         println("Lock file updated: $lockFilePath")
     }
+
+    fun saveMapInfoResult(mapInfoPath: String, result: MapInfoResult) {
+        File(mapInfoPath).writeText(json.encodeToString(result))
+        println("MapInfo saved: $mapInfoPath")
+    }
+
+    fun deleteLockFile(lockFilePath: String) {
+        val lockFile = File(lockFilePath)
+        if (lockFile.exists()) {
+            lockFile.delete()
+            println("Lock file deleted: $lockFilePath")
+        }
+    }
 }
 
 
 fun main() {
-    try {
-        val mapLoader = MapLoader()
+    val mapLoader = MapLoader()
+    val lockFilePath = "svo.json.lock"
+    val mapInfoPath = "mapinfo.json"
 
+    try {
         val mapsConfig = mapLoader.loadMapsConfig("maps.json")
 
         val mapToLoad: MapId?
 
-        var lockFile = mapLoader.loadLockFile("svo.json.lock")
+        var lockFile = mapLoader.loadLockFile(lockFilePath)
         mapToLoad = lockFile.mapToLoad
         println("Map: ${mapToLoad?.id}")
 
@@ -214,14 +249,32 @@ fun main() {
             mapLoader.extractArchive(mapInfo.archivePath, mapInfo.extractPath)
 
             lockFile = lockFile.copy(wipe = false)
-            mapLoader.updateLockFile("svo.json.lock", lockFile)
+            mapLoader.updateLockFile(lockFilePath, lockFile)
         }
 
+        // Сохраняем успешную загрузку mapinfo
+        val mapInfoResult = MapInfoResult.Success(
+            mapId = mapInfo.id?.id ?: "unknown",
+            archivePath = mapInfo.archivePath,
+            extractPath = mapInfo.extractPath,
+            attackRespawn = mapInfo.respawns.attackRespawn,
+            defenseRespawn = mapInfo.respawns.defenseRespawn
+        )
+        mapLoader.saveMapInfoResult(mapInfoPath, mapInfoResult)
+        mapLoader.deleteLockFile(lockFilePath)
         mapLoader.runServer(mapsConfig.serverArgs)
+
 
     } catch (e: Exception) {
         println("Error: ${e.message}")
         e.printStackTrace()
+
+        // Сохраняем ошибку в mapinfo.json
+        val errorResult = MapInfoResult.Error(
+            errorMessage = e.message ?: "Unknown error"
+        )
+        mapLoader.saveMapInfoResult(mapInfoPath, errorResult)
+
         System.exit(1)
     }
 }

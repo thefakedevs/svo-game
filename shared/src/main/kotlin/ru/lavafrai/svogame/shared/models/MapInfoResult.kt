@@ -1,0 +1,32 @@
+package models
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+sealed class MapInfoResult {
+    @Serializable
+    @SerialName("success")
+    data class Success(
+        @SerialName("map_id") val mapId: String,
+        @SerialName("archive_path") val archivePath: String,
+        @SerialName("extract_path") val extractPath: String,
+        @SerialName("attack_respawn") val attackRespawn: Coordinates,
+        @SerialName("defense_respawn") val defenseRespawn: Coordinates
+    ) : MapInfoResult()
+
+    @Serializable
+    @SerialName("error")
+    data class Error(
+        @SerialName("error_message") val errorMessage: String,
+        @SerialName("timestamp") val timestamp: Long = System.currentTimeMillis()
+    ) : MapInfoResult()
+}
+
+@Serializable
+data class Coordinates(
+    @SerialName("dimension") val dimension: String,
+    @SerialName("x") val x: Long,
+    @SerialName("y") val y: Long,
+    @SerialName("z") val z: Long,
+)
