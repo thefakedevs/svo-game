@@ -133,6 +133,24 @@ class GameController(
         teams.prepareTeams()
     }
 
+    fun preparePlayer(player: ServerPlayer) {
+        player.heal(20.0f)
+        player.foodData.foodLevel = 20
+        player.removeAllEffects()
+        addPlayerToTeamIfRequired(player)
+    }
+
+    private fun addPlayerToTeamIfRequired(player: ServerPlayer) {
+        if (teams.getPlayerTeam(player) != null) return
+        val game = getOngoingGameOrNull() ?: return
+        when {
+            game.attackTeam.any { it.javaUuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Attack)
+            game.defenseTeam.any { it.javaUuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Defense)
+            game.spectatorTeam.any { it.javaUuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Spectators)
+            else -> teams.addPlayerToTeam(player, SvoTeam.Spectators)
+        }
+    }
+
     fun finishGame(wonTeam: SvoTeam?) {
         if (state !is GameServerState.InGame) {
             logger.warn("Cannot finish game while not in InGame state, current state: $state")
