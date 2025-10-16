@@ -8,6 +8,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
 import ru.lavafrai.svogame.gameMod.server.GameController
+import ru.lavafrai.svogame.shared.models.SvoTeam
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -55,5 +56,18 @@ class NotificationManager(
             val subtitle = Component.translatable("notification.flag_dropped.subtitle", player.displayName)
             notifyPlayersTitle(title, subtitle, 5.seconds)
         }
+    }
+
+    fun createTeamVictoryMessage(team: SvoTeam): Component {
+        when (team) {
+            SvoTeam.Attack -> return Component.translatable("notification.team_victory.attack", team.toString())
+            SvoTeam.Defense -> return Component.translatable("notification.team_victory.defense", team.toString())
+            else -> {}
+        }
+        return Component.translatable("notification.team_victory.generic", team.toString())
+    }
+
+    fun createGenericMessage(message: String): Component {
+        return Component.literal(message)
     }
 }

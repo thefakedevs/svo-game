@@ -20,7 +20,7 @@ class ServerGameListener(
     fun onPlayerJoined(event: PlayerEvent.PlayerLoggedInEvent) {
         val player = (event.entity as? ServerPlayer) ?: return
         if (controller.state !is GameServerState.InGame) return
-        controller.teleportPlayerToSpawn(player)
         controller.preparePlayer(player)
+        controller.teleportPlayerToSpawn(player)
     }
 }

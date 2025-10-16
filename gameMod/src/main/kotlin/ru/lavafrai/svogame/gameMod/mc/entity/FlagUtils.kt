@@ -27,4 +27,6 @@ object FlagUtils {
     fun getCarriedFlag(player: Player): FlagEntity? {
         return player.passengers.find { it is FlagEntity } as? FlagEntity
     }
+
+    const val FLAG_CAPTURE_RADIUS = 3.0
 }

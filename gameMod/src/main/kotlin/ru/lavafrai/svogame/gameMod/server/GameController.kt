@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import models.MapInfoResult
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
@@ -34,7 +35,7 @@ class GameController(
     val mod: SvoGameMod,
     val server: MinecraftServer,
 ): KoinComponent {
-    private val logger = LogUtils.getLogger();
+    private val logger = LogUtils.getLogger()
     private val scope = mod.gameModScope
     private val restarter by inject<ServerRestarter>()
     private val startup by inject<StartupConnector>()
@@ -152,6 +153,19 @@ class GameController(
     }
 
     fun finishGame(wonTeam: SvoTeam?) {
+        server.playerList.players.forEach {
+            it.sendSystemMessage(
+                if (wonTeam != null) {
+                    when (wonTeam) {
+                        SvoTeam.Attack -> notification.createTeamVictoryMessage(SvoTeam.Attack)
+                        SvoTeam.Defense -> notification.createTeamVictoryMessage(SvoTeam.Defense)
+                        SvoTeam.Spectators -> notification.createGenericMessage("Spectators cannot win")
+                    }
+                } else {
+                    notification.createGenericMessage("Game ended in a draw")
+                }
+            )
+        }
         if (state !is GameServerState.InGame) {
             logger.warn("Cannot finish game while not in InGame state, current state: $state")
             return
@@ -159,6 +173,9 @@ class GameController(
         val game = (state as GameServerState.InGame).game
         logger.info("Finishing game, won team: $wonTeam")
         turnState(GameServerState.Idle)
+        runBlocking {
+            delay(10.seconds)
+        }
         redis.respondGameFinished(wonTeam, game)
     }
 
