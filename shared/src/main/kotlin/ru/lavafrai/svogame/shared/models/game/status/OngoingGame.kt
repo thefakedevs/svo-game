@@ -1,6 +1,7 @@
 package ru.lavafrai.svogame.shared.models.game.status
 
 import kotlinx.serialization.Serializable
+import models.MapInfoResult
 import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.serializers.InstantSerializer
 import kotlin.time.Instant
@@ -14,4 +15,5 @@ data class OngoingGame(
     val attackTeam: List<PlayerId>,
     val defenseTeam: List<PlayerId>,
     val spectatorTeam: List<PlayerId>,
+    val mapInfo: MapInfoResult.Success,
 )

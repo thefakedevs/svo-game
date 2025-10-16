@@ -1,6 +1,7 @@
 package ru.lavafrai.svogame.gameMod.startup
 
 import kotlinx.serialization.json.Json
+import models.MapInfoResult
 import ru.lavafrai.svogame.shared.models.LockFile
 import ru.lavafrai.svogame.shared.models.MapId
 import java.io.File
@@ -16,5 +17,18 @@ class StartupConnector(
         val lockfileText = json.encodeToString(LockFile.serializer(), lockfile)
         val lockfileFile = File(LockFile.FILE_NAME)
         lockfileFile.writeText(lockfileText)
+    }
+
+    fun loadMapInfo(): MapInfoResult {
+        val infoFile = File("mapinfo.json")
+        if (!infoFile.exists()) {
+            return MapInfoResult.Error("Map info file not found")
+        }
+        val infoText = infoFile.readText()
+        return try {
+            json.decodeFromString(MapInfoResult.serializer(), infoText)
+        } catch (e: Exception) {
+            MapInfoResult.Error("Failed to parse map info: ${e.message}")
+        }
     }
 }

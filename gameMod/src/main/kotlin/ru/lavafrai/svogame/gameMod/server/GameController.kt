@@ -1,29 +1,34 @@
-package ru.lavafrai.svogame.gameMod
+package ru.lavafrai.svogame.gameMod.server
 
 import com.mojang.logging.LogUtils
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import models.MapInfoResult
 import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerPlayer
 import net.minecraftforge.common.MinecraftForge
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.context.startKoin
+import ru.lavafrai.svogame.gameMod.NotificationManager
+import ru.lavafrai.svogame.gameMod.SvoGameMod
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.data.GameConstants
 import ru.lavafrai.svogame.gameMod.data.GameServerState
+import ru.lavafrai.svogame.gameMod.data.TeamManager
 import ru.lavafrai.svogame.gameMod.di.gameModule
 import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
 import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
+import ru.lavafrai.svogame.gameMod.util.randomOne
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
-
 
 class GameController(
     val mod: SvoGameMod,
@@ -36,14 +41,19 @@ class GameController(
     private val config by inject<ServerConfig>()
     private val redis by inject<RedisConnector>()
     lateinit var state: GameServerState
+    val teams = TeamManager(server)
+    val notification by inject<NotificationManager>()
 
     init {
+        instance = this
+
         startKoin {
-            modules(gameModule(server))
+            modules(gameModule(this@GameController, server))
         }
 
-        logger.info("[${SvoGameMod.MOD_ID}] GameController initialized")
+        logger.info("[${SvoGameMod.Companion.MOD_ID}] GameController initialized")
         MinecraftForge.EVENT_BUS.register(this)
+        MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
 
         scope.launch {
             val redisConnector by inject<RedisConnector>()
@@ -94,6 +104,12 @@ class GameController(
             return
         }
         val now = Clock.System.now()
+        val mapInfo = startup.loadMapInfo()
+        if (mapInfo !is MapInfoResult.Success) {
+            logger.warn("Cannot prepare game, map info load failed: $mapInfo")
+            redis.respondGamePrepared(success = false, message = "Map info load failed: ${(mapInfo as MapInfoResult.Error).errorMessage}", ongoingGame = null)
+            return
+        }
         val ongoingGame = OngoingGame(
             startTime = now,
             players = request.players,
@@ -102,13 +118,19 @@ class GameController(
             spectatorTeam = request.spectatorTeam,
             expectedEnd = now + GameConstants.TOTAL_GAME_DURATION,
             expectedPreparationsEnd = now + GameConstants.PREPARATIONS_PHASE_DURATION,
+            mapInfo = mapInfo,
         )
         redis.respondGamePrepared(success = true, message = null, ongoingGame = ongoingGame)
+        prepareWorld()
         turnState(GameServerState.InGame(ongoingGame))
         scope.launch {
-            delay(30.seconds)
+            delay(3600.seconds)
             finishGame(SvoTeam.Attack)
         }
+    }
+
+    private fun prepareWorld() {
+        teams.prepareTeams()
     }
 
     fun finishGame(wonTeam: SvoTeam?) {
@@ -120,5 +142,36 @@ class GameController(
         logger.info("Finishing game, won team: $wonTeam")
         turnState(GameServerState.Idle)
         redis.respondGameFinished(wonTeam, game)
+    }
+
+    fun getOngoingGameOrNull(): OngoingGame? {
+        return (state as? GameServerState.InGame)?.game
+    }
+
+    fun teleportPlayerToSpawn(player: ServerPlayer) {
+        val game = getOngoingGameOrNull() ?: return
+        val team = teams.getPlayerTeam(player) ?: return
+        val spawnPos = when (team) {
+            SvoTeam.Attack -> game.mapInfo.attackRespawn
+            SvoTeam.Defense -> game.mapInfo.defenseRespawn
+            SvoTeam.Spectators -> randomOne(game.mapInfo.defenseRespawn, game.mapInfo.defenseRespawn)
+        }
+        val level = server.overworld() // TODO: support multiple dimensions
+        player.teleportTo(
+            level,
+            spawnPos.x.toDouble() + 0.5,
+            spawnPos.y.toDouble() + 0.5,
+            spawnPos.z.toDouble() + 0.5,
+            player.yRot,
+            player.xRot
+        )
+    }
+
+    companion object {
+        private var instance: GameController? = null
+
+        fun getInstance(): GameController? {
+            return instance
+        }
     }
 }

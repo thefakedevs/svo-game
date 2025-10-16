@@ -1,15 +1,15 @@
 package ru.lavafrai.svogame.startup
 
-import models.LockFile
-import models.MapId
-import models.MapInfoResult
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import models.Coordinates
+import models.MapInfoResult
+import ru.lavafrai.svogame.shared.models.LockFile
+import ru.lavafrai.svogame.shared.models.MapId
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 @Serializable
 data class MapInfo(

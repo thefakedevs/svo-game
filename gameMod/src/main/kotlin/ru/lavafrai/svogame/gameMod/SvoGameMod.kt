@@ -5,7 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
-import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent
 import net.minecraftforge.event.server.ServerStartedEvent
@@ -22,7 +21,9 @@ import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import ru.lavafrai.svogame.gameMod.mc.block.FlagStandBlock
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
+import ru.lavafrai.svogame.gameMod.mc.entity.FlagListener
 import ru.lavafrai.svogame.gameMod.mc.item.FlagStandItem
+import ru.lavafrai.svogame.gameMod.server.GameController
 
 @Mod(SvoGameMod.MOD_ID)
 class SvoGameMod {
@@ -39,16 +40,19 @@ class SvoGameMod {
 
         MinecraftForge.EVENT_BUS.register(this)
         modBus.register(ClientSetup)
-        modBus.register(SvoGameMod.Companion.Entities)
+        modBus.register(Entities)
+
+        MinecraftForge.EVENT_BUS.register(FlagListener)
     }
 
     @SubscribeEvent
     fun onServerStarted(event: ServerStartedEvent) {
-        if (FMLEnvironment.dist == Dist.DEDICATED_SERVER) {
-            logger.info("[$MOD_ID] Mod running on Dedicated Server, initializing GameController")
+        // Инициализируем контроллер как на выделенном сервере, так и на интегрированном (singleplayer)
+        if (!this::gameController.isInitialized) {
+            logger.info("[$MOD_ID] Initializing GameController (dist=${FMLEnvironment.dist})")
             gameController = GameController(this, event.server)
         } else {
-            logger.info("[$MOD_ID] Mod is not running on Dedicated Server, skipping GameController initialization")
+            logger.warn("[$MOD_ID] GameController is already initialized, skipping")
         }
     }
 
