@@ -8,12 +8,8 @@ import com.velocitypowered.api.proxy.Player
 import com.velocitypowered.api.proxy.ProxyServer
 import com.velocitypowered.api.proxy.server.RegisteredServer
 import eu.vendeli.rethis.ReThis
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.consumeEach
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -50,6 +46,9 @@ class SvoVelocityPlugin @Inject constructor(
     val logger: Logger,
 ): KoinComponent {
     val pluginScope = CoroutineScope(Dispatchers.Default)
+
+    // Job текущего запуска/подготовки игры, чтобы можно было отменить
+    private var startGameJob: Job? = null
 
     init {
         val config = try { tryToLoadConfig() } catch (e: Throwable) { server.shutdown(); throw e }
@@ -136,18 +135,26 @@ class SvoVelocityPlugin @Inject constructor(
     }
 
     fun startGame(map: MapId) {
-        pluginScope.launch {
+        startGameJob = pluginScope.launch {
             try {
                 gameStatus = SvoGameStatus.PreparingGame()
                 val game = gameInitializationSequence(map)
                 gameStatus = SvoGameStatus.InGame(game)
             } catch (e: Throwable) {
+                if (e is CancellationException) {
+                    logger.info("Game start cancelled by admin")
+                    gameStatus = SvoGameStatus.Idle()
+                    return@launch
+                }
                 logger.error("Failed to start game", e)
                 lobbyServer.playersConnected.forEach { p ->
                     val message = Component.translatable("messages.start-game.failed", Component.text(e.message ?: e.toString())).color(NamedTextColor.RED)
                     p.sendMessage(message)
                 }
                 gameStatus = SvoGameStatus.Idle()
+            } finally {
+                // Очистим job после завершения/отмены
+                startGameJob = null
             }
         }
     }
@@ -229,6 +236,40 @@ class SvoVelocityPlugin @Inject constructor(
         }
     }
 
+    // Новое: сообщение об отмене игры
+    fun showGameCancelledMessage() {
+        lobbyServer.playersConnected.forEach { p ->
+            val titleText = Component.translatable("messages.cancel-game.title").color(NamedTextColor.GOLD)
+            val subtitleText = Component.translatable("messages.cancel-game.subtitle").color(NamedTextColor.YELLOW)
+            val title = Title.title(titleText, subtitleText)
+            p.showTitle(title)
+        }
+    }
+
     fun isIdle() = gameStatus is SvoGameStatus.Idle
     fun isInGame() = gameStatus is SvoGameStatus.InGame
+
+    // Новое: отмена текущей подготовки/игры
+    fun cancelGame(): Boolean {
+        return when (val status = gameStatus) {
+            is SvoGameStatus.PreparingGame -> {
+                startGameJob?.cancel()
+                startGameJob = null
+                gameStatus = SvoGameStatus.Idle()
+                showGameCancelledMessage()
+                true
+            }
+            is SvoGameStatus.InGame -> {
+                val ongoing = status.ongoingGame
+                ongoing.players.forEach { pl ->
+                    val player = gameServer.playersConnected.firstOrNull { p -> p.uniqueId == pl.javaUuid } ?: return@forEach
+                    player.createConnectionRequest(lobbyServer).fireAndForget()
+                }
+                gameStatus = SvoGameStatus.Idle()
+                showGameCancelledMessage()
+                true
+            }
+            else -> false
+        }
+    }
 }
