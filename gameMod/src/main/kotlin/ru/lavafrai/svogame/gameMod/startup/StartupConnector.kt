@@ -1,9 +1,9 @@
 package ru.lavafrai.svogame.gameMod.startup
 
 import kotlinx.serialization.json.Json
-import models.MapInfoResult
 import ru.lavafrai.svogame.shared.models.LockFile
 import ru.lavafrai.svogame.shared.models.MapId
+import ru.lavafrai.svogame.shared.models.MapInfoResult
 import java.io.File
 
 class StartupConnector(

@@ -35,4 +35,3 @@ class CancelSubcommand : Subcommand {
             }
     }
 }
-

@@ -1,0 +1,24 @@
+{
+  "notification.game_started.title": "Game Started!",
+  "notification.game_started.subtitle": "Good luck and have fun!",
+  "notification.game_started.gogogo": "Go go go!",
+
+  "notification.defense_win_by_timeout.title": "Time's Up!",
+  "notification.defense_win_by_timeout.subtitle": "Defense wins by timeout.",
+
+  "notification.five_minutes_to_preparation_end": "5 minutes left before preparation ends — don't forget to place your flag!",
+
+  "notification.flag_raised.title": "%s Team raised the flag!",
+  "notification.flag_raised.subtitle": "Player: %s",
+
+  "notification.flag_dropped.title": "%s Team dropped the flag!",
+  "notification.flag_dropped.subtitle": "Player: %s",
+
+  "notification.team_victory.attack": "%s Team wins!",
+  "notification.team_victory.defense": "%s Team wins!",
+  "notification.team_victory.generic": "%s wins!",
+
+  "svocraft.team.attack": "Attack",
+  "svocraft.team.defence": "Defense",
+  "svocraft.team.spectator": "Spectators"
+}

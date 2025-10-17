@@ -1,4 +1,9 @@
 package ru.lavafrai.svogame.gameMod.data
 
-class GamePhase {
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class GamePhase {
+    Preparation,
+    Game,
 }

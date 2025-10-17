@@ -40,6 +40,29 @@ class NotificationManager(
         }
     }
 
+    fun broadcastChat(message: Component) {
+        val players: List<ServerPlayer> = controller.server.playerList.players
+        players.forEach { sp -> sp.sendSystemMessage(message) }
+    }
+
+    fun notifyGameStarted() {
+        val title = Component.translatable("notification.game_started.title")
+        val subtitle = Component.translatable("notification.game_started.subtitle")
+            .append(Component.literal(" "))
+            .append(Component.translatable("notification.game_started.gogogo"))
+        notifyPlayersTitle(title, subtitle, 5.seconds)
+    }
+
+    fun notifyDefenseWinByTimeout() {
+        val title = Component.translatable("notification.defense_win_by_timeout.title")
+        val subtitle = Component.translatable("notification.defense_win_by_timeout.subtitle")
+        notifyPlayersTitle(title, subtitle, 5.seconds)
+    }
+
+    fun notifyFiveMinutesToPreparationEnd() {
+        broadcastChat(Component.translatable("notification.five_minutes_to_preparation_end"))
+    }
+
     fun notifyFlagRaised(player: Player) {
         val team = controller.teams.getPlayerTeam(player)
         if (team != null) {

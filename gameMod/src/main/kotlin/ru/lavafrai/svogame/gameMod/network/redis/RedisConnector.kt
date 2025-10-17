@@ -75,7 +75,7 @@ class RedisConnector(
 
     fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?) {
         runBlocking {
-            val response = PrepareGameResponse(success = true, game = ongoingGame)
+            val response = PrepareGameResponse(success = success, message = message, game = ongoingGame)
             val responseText = json.encodeToString(response)
             redis.publish(PREPARE_GAME_RESPONSE_CHANNEL, responseText)
         }
