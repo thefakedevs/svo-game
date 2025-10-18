@@ -21,5 +21,8 @@
 
   "svocraft.team.attack": "Атака",
   "svocraft.team.defence": "Оборона",
-  "svocraft.team.spectator": "Зрители"
+  "svocraft.team.spectator": "Зрители",
+
+  "block.svocraft.flag_stand": "Подставка для флага",
+  "item.svocraft.flag_stand": "Подставка для флага"
 }

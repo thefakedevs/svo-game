@@ -21,5 +21,8 @@
 
   "svocraft.team.attack": "Attack",
   "svocraft.team.defence": "Defense",
-  "svocraft.team.spectator": "Spectators"
+  "svocraft.team.spectator": "Spectators",
+
+  "block.svocraft.flag_stand": "Flag Stand",
+  "item.svocraft.flag_stand": "Flag Stand"
 }
