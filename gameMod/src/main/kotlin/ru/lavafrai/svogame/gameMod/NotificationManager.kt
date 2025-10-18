@@ -11,6 +11,7 @@ import ru.lavafrai.svogame.gameMod.server.GameController
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class NotificationManager(
     val controller: GameController,
@@ -60,7 +61,11 @@ class NotificationManager(
     }
 
     fun notifyFiveMinutesToPreparationEnd() {
-        broadcastChat(Component.translatable("notification.five_minutes_to_preparation_end"))
+        notifyPlayersTitle(
+            Component.translatable("notification.five_minutes_to_preparation_end.title"),
+            Component.translatable("notification.five_minutes_to_preparation_end.subtitle"),
+            duration = 5.seconds
+        )
     }
 
     fun notifyFlagRaised(player: Player) {
@@ -90,7 +95,32 @@ class NotificationManager(
         return Component.translatable("notification.team_victory.generic", team.toString())
     }
 
+    fun notifyTeamVictory(team: SvoTeam) {
+        val title = when (team) {
+            SvoTeam.Attack -> Component.translatable("notification.team_victory.attack")
+            SvoTeam.Defense -> Component.translatable("notification.team_victory.defense")
+            else -> Component.translatable("notification.team_victory.generic")
+        }
+        notifyPlayersTitle(title, duration = 5.seconds)
+    }
+
     fun createGenericMessage(message: String): Component {
         return Component.literal(message)
+    }
+
+    fun sendGenericMessage(message: String) {
+        val title = createGenericMessage(message)
+        broadcastChat(title)
+    }
+
+    // Новое: сообщение о времени окончания игры (локальное время сервера)
+    fun notifyGameEndTime(expectedEnd: Instant) {
+        // Формат HH:mm:ss в часовом поясе сервера
+        val millis = expectedEnd.toEpochMilliseconds()
+        val localTimeStr = java.time.Instant.ofEpochMilli(millis)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalTime()
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"))
+        sendGenericMessage("Игра закончится в $localTimeStr")
     }
 }

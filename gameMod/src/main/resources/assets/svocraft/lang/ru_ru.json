@@ -6,7 +6,8 @@
   "notification.defense_win_by_timeout.title": "Время вышло!",
   "notification.defense_win_by_timeout.subtitle": "Оборона победила по таймеру.",
 
-  "notification.five_minutes_to_preparation_end": "До конца подготовки осталось 5 минут — не забудьте поставить флаг!",
+  "notification.five_minutes_to_preparation_end.title": "До конца подготовки осталось 5 минут",
+  "notification.five_minutes_to_preparation_end.subtitle": "Не забудьте поставить флаг!",
 
   "notification.flag_raised.title": "Команда %s подняла флаг!",
   "notification.flag_raised.subtitle": "Игрок: %s",

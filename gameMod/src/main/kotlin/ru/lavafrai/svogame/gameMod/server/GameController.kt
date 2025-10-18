@@ -5,13 +5,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import net.minecraft.core.registries.Registries
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerBossEvent
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.BossEvent
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
 import net.minecraft.world.phys.AABB
@@ -150,8 +152,8 @@ class GameController(
             finishGame(SvoTeam.Attack)
             return
         }
-        // Переходим в фазу Game. Спавн флага произойдет один раз внутри turnState -> spawnFlagAtDefenseStandIfAvailable
         turnState(GameServerState.InGame(game, GamePhase.Game, stand))
+        notification.notifyGameEndTime(game.expectedEnd)
         notification.notifyGameStarted()
     }
 
@@ -186,13 +188,12 @@ class GameController(
         if (current.phase == GamePhase.Preparation) {
             val untilPrepEnd: Duration = game.expectedPreparationsEnd - now
             if (untilPrepEnd.isPositive()) {
-                logger.info("Scheduling preparation phase end in $untilPrepEnd")
+                logger.info("Scheduling preparation phase end in $untilPrepEnd (with BossBar countdown)")
+                val initialRemaining = untilPrepEnd
                 phaseJob = scope.launch {
-                    if (untilPrepEnd >= 5.minutes) {
-                        delay(untilPrepEnd - 5.minutes)
-                        notification.notifyFiveMinutesToPreparationEnd()
-                    }
-                    delay(5.minutes)
+                    // Показываем обратный отсчет через BossBar, обновляя каждую секунду
+                    showPreparationCountdownBossBar(game, initialRemaining)
+                    // По завершении/истечении времени — перейти в фазу Game, если состояние всё ещё актуально
                     val st = state
                     if (st is GameServerState.InGame && st.game == game && st.phase == GamePhase.Preparation) {
                         logger.info("Preparation phase ended by timer. Switching to Game phase.")
@@ -257,19 +258,13 @@ class GameController(
     }
 
     fun finishGame(wonTeam: SvoTeam?) {
-        server.playerList.players.forEach {
-            it.sendSystemMessage(
-                if (wonTeam != null) {
-                    when (wonTeam) {
-                        SvoTeam.Attack -> notification.createTeamVictoryMessage(SvoTeam.Attack)
-                        SvoTeam.Defense -> notification.createTeamVictoryMessage(SvoTeam.Defense)
-                        SvoTeam.Spectators -> notification.createGenericMessage("Spectators cannot win")
-                    }
-                } else {
-                    notification.createGenericMessage("Game ended in a draw")
-                }
-            )
+        when (wonTeam) {
+            SvoTeam.Attack -> notification.notifyTeamVictory(SvoTeam.Attack)
+            SvoTeam.Defense -> notification.notifyTeamVictory(SvoTeam.Attack)
+            SvoTeam.Spectators -> notification.sendGenericMessage("Spectators cannot win")
+            null -> notification.sendGenericMessage("Game ended in a draw")
         }
+
         if (state !is GameServerState.InGame) {
             logger.warn("Cannot finish game while not in InGame state, current state: $state")
             return
@@ -277,10 +272,10 @@ class GameController(
         val game = (state as GameServerState.InGame).game
         logger.info("Finishing game, won team: $wonTeam")
         turnState(GameServerState.Idle)
-        runBlocking {
+        scope.launch {
             delay(10.seconds)
+            redis.respondGameFinished(wonTeam, game)
         }
-        redis.respondGameFinished(wonTeam, game)
     }
 
     fun getOngoingGameOrNull(): OngoingGame? {
@@ -324,7 +319,9 @@ class GameController(
             logger.info("Defense flag stand not set — skipping flag spawn")
             return
         }
-        val levelKey: ResourceKey<Level> = ResourceKey.create(Registries.DIMENSION, ResourceLocation(stand.dimension))
+        val levelKey: ResourceKey<Level> = ResourceLocation.tryParse(stand.dimension)
+            ?.let { rl -> ResourceKey.create(Registries.DIMENSION, rl) }
+            ?: Level.OVERWORLD
         val serverLevel: ServerLevel = server.getLevel(levelKey) ?: run {
             logger.warn("Dimension ${stand.dimension} not found, falling back to overworld.")
             server.overworld()
@@ -352,6 +349,60 @@ class GameController(
         flag.moveTo(spawnX, spawnY, spawnZ, 0f, 0f)
         val added = serverLevel.addFreshEntity(flag)
         logger.info("Flag spawn ${if (added) "succeeded" else "failed"} at ($spawnX, $spawnY, $spawnZ) in ${serverLevel.dimension().location()}")
+    }
+
+    // Показ обратного отсчета до конца подготовки через BossBar. Обновляет прогресс и время каждую секунду.
+    private suspend fun showPreparationCountdownBossBar(game: OngoingGame, initialRemaining: Duration) {
+        val boss = ServerBossEvent(
+            Component.literal("До конца подготовки: "),
+            BossEvent.BossBarColor.BLUE,
+            BossEvent.BossBarOverlay.PROGRESS
+        )
+        boss.isVisible = true
+        val totalMs = initialRemaining.inWholeMilliseconds.coerceAtLeast(1)
+        var fiveMinNotified = initialRemaining < 5.minutes
+        try {
+            while (true) {
+                val st = state
+                if (st !is GameServerState.InGame || st.game != game || st.phase != GamePhase.Preparation) break
+
+                val now = Clock.System.now()
+                val remaining = game.expectedPreparationsEnd - now
+                if (!remaining.isPositive()) break
+
+                // Добавляем всех текущих игроков к BossBar (на случай, если кто-то присоединился)
+                server.playerList.players.forEach { player ->
+                    boss.addPlayer(player)
+                }
+
+                // Обновляем прогресс и подпись
+                val prog = (remaining.inWholeMilliseconds.toDouble() / totalMs.toDouble())
+                    .coerceIn(0.0, 1.0)
+                    .toFloat()
+                boss.progress = prog
+                boss.name = Component.literal("До конца подготовки: ${formatDurationMMSS(remaining)}")
+
+                if (!fiveMinNotified && remaining <= 5.minutes) {
+                    notification.notifyFiveMinutesToPreparationEnd()
+                    fiveMinNotified = true
+                }
+
+                delay(1.seconds)
+            }
+        } finally {
+            // Скрываем/очищаем BossBar при переходе фазы/отмене
+            boss.isVisible = false
+            server.playerList.players.forEach { player ->
+                boss.removePlayer(player)
+            }
+        }
+    }
+
+    private fun formatDurationMMSS(d: Duration): String {
+        val totalSeconds = d.inWholeSeconds.coerceAtLeast(0)
+        val minutes = totalSeconds / 60
+        val seconds = totalSeconds % 60
+        return "%d:%02d".format(minutes, seconds)
     }
 
     companion object {
