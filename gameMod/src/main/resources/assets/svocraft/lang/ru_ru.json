@@ -1,0 +1,28 @@
+{
+  "notification.game_started.title": "Игра началась!",
+  "notification.game_started.subtitle": "Удачи и приятной игры!",
+  "notification.game_started.gogogo": "Go go go!",
+
+  "notification.defense_win_by_timeout.title": "Время вышло!",
+  "notification.defense_win_by_timeout.subtitle": "Оборона победила по таймеру.",
+
+  "notification.five_minutes_to_preparation_end.title": "До конца подготовки осталось 5 минут",
+  "notification.five_minutes_to_preparation_end.subtitle": "Не забудьте поставить флаг!",
+
+  "notification.flag_raised.title": "Команда %s подняла флаг!",
+  "notification.flag_raised.subtitle": "Игрок: %s",
+
+  "notification.flag_dropped.title": "Команда %s уронила флаг!",
+  "notification.flag_dropped.subtitle": "Игрок: %s",
+
+  "notification.team_victory.attack": "Команда %s победила!",
+  "notification.team_victory.defense": "Команда %s победила!",
+  "notification.team_victory.generic": "%s победили!",
+
+  "svocraft.team.attack": "Атака",
+  "svocraft.team.defence": "Оборона",
+  "svocraft.team.spectator": "Зрители",
+
+  "block.svocraft.flag_stand": "Подставка для флага",
+  "item.svocraft.flag_stand": "Подставка для флага"
+}

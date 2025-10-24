@@ -1,25 +1,52 @@
 package ru.lavafrai.svogame.velocity.connector.impl
 
 import eu.vendeli.rethis.ReThis
+import eu.vendeli.rethis.command.pubsub.subscribe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import org.slf4j.Logger
 import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
+import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
 import ru.lavafrai.svogame.shared.redis.RedisPaths
 import ru.lavafrai.svogame.velocity.util.requestResponse
 import ru.lavafrai.svogame.velocity.connector.DomainErrors
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
+import ru.lavafrai.svogame.velocity.connector.GameServerEvent
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 class RedisGameServerConnectorImpl(
     val redis: ReThis,
     val json: Json,
+    val scope: CoroutineScope,
 ) : GameServerConnector {
+    override val eventChannel: Channel<GameServerEvent> = Channel(Channel.UNLIMITED)
+
+    init {
+        scope.launch {
+            redis.subscribe(RedisPaths.GAME_FINISHED_CHANNEL) { _, messageText ->
+                val message = try {
+                    json.decodeFromString<GameFinishedResponse>(messageText)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    return@subscribe
+                }
+                val event = GameServerEvent.GameFinished(message)
+                eventChannel.send(event)
+            }
+        }
+    }
+
     override suspend fun pregameWipe(map: String): Result<Unit> {
         val request = PregameWipeRequest(
             map = MapId(map),
