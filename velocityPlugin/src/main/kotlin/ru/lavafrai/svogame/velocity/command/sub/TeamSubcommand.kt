@@ -55,6 +55,7 @@ class TeamSubcommand : Subcommand {
                             it.source.sendMessage(message)
                             return@executes 0
                         }
+                        plugin.teamManager.removeFromTeams(player.toPlayerId())
                         plugin.teamManager.addToTeam(player.toPlayerId(), team)
                         val teamNameComponent = getTeamNameComponent(teamId)
                         val message = Component.translatable("team.joined", teamNameComponent).color(NamedTextColor.YELLOW)
@@ -106,6 +107,7 @@ class TeamSubcommand : Subcommand {
                                 source.sendMessage(message)
                                 return@executes 0
                             }
+                            plugin.teamManager.removeFromTeams(player.toPlayerId())
                             plugin.teamManager.addToTeam(player.toPlayerId(), team)
                             val teamNameComponent = getTeamNameComponent(teamId)
                             val message = Component.translatable("team.add", Component.text(player.username), teamNameComponent)
