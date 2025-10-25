@@ -61,9 +61,17 @@ private val modTomlTokens by lazy {
     )
 }
 
+fun getGitCommitHash(): String {
+    val os = org.apache.commons.io.output.ByteArrayOutputStream()
+    project.exec {
+        commandLine = "git rev-parse --short HEAD".split(" ")
+        standardOutput = os
+    }
+    return String(os.toByteArray()).trim()
+}
 
 group = mod_group_id
-version = mod_version
+version = mod_version+"-"+getGitCommitHash()
 
 base { archivesName.set(mod_id) }
 

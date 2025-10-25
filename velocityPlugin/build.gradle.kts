@@ -6,8 +6,17 @@ plugins {
     alias(libs.plugins.run.velocity)
 }
 
+fun getGitCommitHash(): String {
+    val os = org.apache.commons.io.output.ByteArrayOutputStream()
+    project.exec {
+        commandLine = "git rev-parse --short HEAD".split(" ")
+        standardOutput = os
+    }
+    return String(os.toByteArray()).trim()
+}
+
 group = "ru.lavafrai.svogame.velocity"
-version = "1.0-SNAPSHOT"
+version = "1.0-SNAPSHOT-"+getGitCommitHash()
 
 dependencies {
     compileOnly(libs.velocity.api)
