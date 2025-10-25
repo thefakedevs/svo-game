@@ -11,6 +11,7 @@ version = "1.0-SNAPSHOT"
 
 dependencies {
     compileOnly(libs.velocity.api)
+    compileOnly(libs.luckperms.api)
     kapt(libs.velocity.api)
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(projects.shared)
