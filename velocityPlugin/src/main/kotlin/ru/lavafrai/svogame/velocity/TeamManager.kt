@@ -3,7 +3,6 @@ package ru.lavafrai.svogame.velocity
 import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.models.SvoTeam
 
-
 class TeamManager() {
     var attackTeam = mutableListOf<PlayerId>()
     var defenseTeam = mutableListOf<PlayerId>()
@@ -11,7 +10,7 @@ class TeamManager() {
     val teams = setOf(attackTeam, defenseTeam, spectatorsTeam)
 
     private fun getListByTeam(team: SvoTeam): MutableList<PlayerId> {
-        return when(team) {
+        return when (team) {
             SvoTeam.Attack -> attackTeam
             SvoTeam.Defense -> defenseTeam
             SvoTeam.Spectators -> spectatorsTeam
@@ -22,18 +21,23 @@ class TeamManager() {
      * Adds a player to the specified team, removing them from any other team they may be on.
      * @param player The player to add to the team.
      * @param team The team to add the player to.
-     * @return True if the player was moved from another team, false if they were not on any other team.
+     * @return True if the player was moved from another team, false if they were not on any other
+     * team.
      */
     fun addToTeam(player: PlayerId, team: SvoTeam): Boolean {
         var moved = false
+        val targetTeam = getListByTeam(team)
+
         teams.forEach { teamList ->
-            if (teamList === getListByTeam(team)) return@forEach
             if (teamList.any { it.uuid == player.uuid }) {
                 teamList.removeIf { it.uuid == player.uuid }
-                moved = true
+                if (teamList !== targetTeam) {
+                    moved = true
+                }
             }
         }
-        getListByTeam(team).add(player)
+
+        targetTeam.add(player)
         return moved
     }
 
@@ -41,9 +45,7 @@ class TeamManager() {
     fun addToDefense(player: PlayerId) = addToTeam(player, SvoTeam.Defense)
     fun addToSpectators(player: PlayerId) = addToTeam(player, SvoTeam.Spectators)
     fun removeFromTeams(player: PlayerId) {
-        teams.forEach { teamList ->
-            teamList.removeIf { it.uuid == player.uuid }
-        }
+        teams.forEach { teamList -> teamList.removeIf { it.uuid == player.uuid } }
     }
 
     fun getPlayerTeam(player: PlayerId): SvoTeam? {
@@ -56,18 +58,20 @@ class TeamManager() {
     }
 
     fun getTeamIds() = listOf("attack", "defense", "spectators")
-    fun getTeamById(id: String) = when(id.lowercase()) {
-        "attack" -> SvoTeam.Attack
-        "defense" -> SvoTeam.Defense
-        "spectators" -> SvoTeam.Spectators
-        else -> error("Unknown team $id")
-    }
+    fun getTeamById(id: String) =
+            when (id.lowercase()) {
+                "attack" -> SvoTeam.Attack
+                "defense" -> SvoTeam.Defense
+                "spectators" -> SvoTeam.Spectators
+                else -> error("Unknown team $id")
+            }
 
-    fun getIdByTeam(team: SvoTeam) = when(team) {
-        SvoTeam.Attack -> "attack"
-        SvoTeam.Defense -> "defense"
-        SvoTeam.Spectators -> "spectators"
-    }
+    fun getIdByTeam(team: SvoTeam) =
+            when (team) {
+                SvoTeam.Attack -> "attack"
+                SvoTeam.Defense -> "defense"
+                SvoTeam.Spectators -> "spectators"
+            }
 
     fun swapAttackAndDefense() {
         val temp = attackTeam.toList()
