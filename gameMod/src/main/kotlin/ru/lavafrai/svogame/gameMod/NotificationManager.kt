@@ -86,20 +86,11 @@ class NotificationManager(
         }
     }
 
-    fun createTeamVictoryMessage(team: SvoTeam): Component {
-        when (team) {
-            SvoTeam.Attack -> return Component.translatable("notification.team_victory.attack", team.toString())
-            SvoTeam.Defense -> return Component.translatable("notification.team_victory.defense", team.toString())
-            else -> {}
-        }
-        return Component.translatable("notification.team_victory.generic", team.toString())
-    }
-
     fun notifyTeamVictory(team: SvoTeam) {
         val title = when (team) {
-            SvoTeam.Attack -> Component.translatable("notification.team_victory.attack")
-            SvoTeam.Defense -> Component.translatable("notification.team_victory.defense")
-            else -> Component.translatable("notification.team_victory.generic")
+            SvoTeam.Attack -> Component.translatable("notification.team_victory.attack", team.toString())
+            SvoTeam.Defense -> Component.translatable("notification.team_victory.defense", team.toString())
+            else -> Component.translatable("notification.team_victory.generic", team.toString())
         }
         notifyPlayersTitle(title, duration = 5.seconds)
     }
