@@ -14,7 +14,6 @@ object FlagListener {
 
     @SubscribeEvent
     fun onEntityInteract(event: PlayerInteractEvent.EntityInteract) {
-        logger.info("PlayerInteractEvent.EntityInteract with ${event.target}")
         val player = event.entity
         val entity = event.target
 
