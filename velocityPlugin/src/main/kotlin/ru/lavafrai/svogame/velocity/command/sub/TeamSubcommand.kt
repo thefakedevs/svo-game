@@ -123,6 +123,30 @@ class TeamSubcommand : Subcommand {
             )
             .then(BrigadierCommand.literalArgumentBuilder("remove")
                 .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
+                .then(BrigadierCommand.literalArgumentBuilder("all")
+                    .executes {
+                        val source = it.source
+                        if (!plugin.isIdle()) {
+                            val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
+                            source.sendMessage(message)
+                            return@executes 0
+                        }
+
+                        val players = plugin.lobbyServer.playersConnected
+                            .mapNotNull { player -> player.username }
+                            .sorted()
+
+                        for (player in players) {
+                            val p = plugin.server.getPlayer(player).getOrNull() ?: continue
+                            plugin.teamManager.removeFromTeams(p.toPlayerId())
+                            val personalMessage = Component.translatable("team.removed")
+                            p.sendMessage(personalMessage)
+                        }
+
+                        source.sendMessage(Component.translatable("team.remove.all").color(NamedTextColor.YELLOW))
+                        Command.SINGLE_SUCCESS
+                    }
+                )
                 .then(BrigadierCommand.requiredArgumentBuilder("player", StringArgumentType.string())
                     .suggests(lobbyPlayerSuggestionProvider)
                     .executes {
