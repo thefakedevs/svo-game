@@ -152,6 +152,8 @@ class GameController(
             finishGame(SvoTeam.Attack)
             return
         }
+        scope.launch { showGameCountdownBossBar(game, GameConstants.TOTAL_GAME_DURATION - GameConstants.PREPARATIONS_PHASE_DURATION) }
+        logger.info("Switching to Game phase.")
         turnState(GameServerState.InGame(game, GamePhase.Game, stand))
         notification.notifyGameEndTime(game.expectedEnd)
         notification.notifyGameStarted()
@@ -381,6 +383,52 @@ class GameController(
                     .toFloat()
                 boss.progress = prog
                 boss.name = Component.literal("До конца подготовки: ${formatDurationMMSS(remaining)}")
+
+                if (!fiveMinNotified && remaining <= 5.minutes) {
+                    notification.notifyFiveMinutesToPreparationEnd()
+                    fiveMinNotified = true
+                }
+
+                delay(1.seconds)
+            }
+        } finally {
+            // Скрываем/очищаем BossBar при переходе фазы/отмене
+            boss.isVisible = false
+            server.playerList.players.forEach { player ->
+                boss.removePlayer(player)
+            }
+        }
+    }
+
+    private suspend fun showGameCountdownBossBar(game: OngoingGame, initialRemaining: Duration) {
+        val boss = ServerBossEvent(
+            Component.literal("До конца игры: "),
+            BossEvent.BossBarColor.YELLOW,
+            BossEvent.BossBarOverlay.PROGRESS
+        )
+        boss.isVisible = true
+        val totalMs = initialRemaining.inWholeMilliseconds.coerceAtLeast(1)
+        var fiveMinNotified = initialRemaining < 5.minutes
+        try {
+            while (true) {
+                val st = state
+                if (st !is GameServerState.InGame || st.game != game || st.phase != GamePhase.Game) break
+
+                val now = Clock.System.now()
+                val remaining = game.expectedPreparationsEnd - now
+                if (!remaining.isPositive()) break
+
+                // Добавляем всех текущих игроков к BossBar (на случай, если кто-то присоединился)
+                server.playerList.players.forEach { player ->
+                    boss.addPlayer(player)
+                }
+
+                // Обновляем прогресс и подпись
+                val prog = (remaining.inWholeMilliseconds.toDouble() / totalMs.toDouble())
+                    .coerceIn(0.0, 1.0)
+                    .toFloat()
+                boss.progress = prog
+                boss.name = Component.literal("До конца игры: ${formatDurationMMSS(remaining)}")
 
                 if (!fiveMinNotified && remaining <= 5.minutes) {
                     notification.notifyFiveMinutesToPreparationEnd()
