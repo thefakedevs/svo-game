@@ -18,6 +18,7 @@ forge = "1.20.1-47.4.8"
 kreds = "0.9.1"
 okhttp = "5.1.0"
 luckperms = "5.5"
+velocitab = "1.7.9"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
@@ -39,6 +40,7 @@ ktor-client-serialization = { module = "io.ktor:ktor-client-serialization", vers
 ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 luckperms-api = { module = "net.luckperms:api", version.ref = "luckperms" }
+velocitab = { module = "net.william278:velocitab", version.ref = "velocitab" }
 
 [plugins]
 multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

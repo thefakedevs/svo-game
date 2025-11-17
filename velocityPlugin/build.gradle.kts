@@ -21,6 +21,7 @@ version = "1.0-SNAPSHOT-"+getGitCommitHash()
 dependencies {
     compileOnly(libs.velocity.api)
     compileOnly(libs.luckperms.api)
+    compileOnly(libs.velocitab)
     kapt(libs.velocity.api)
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(projects.shared)

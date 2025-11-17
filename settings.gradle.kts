@@ -16,7 +16,6 @@ pluginManagement {
         mavenCentral()
         maven("https://jitpack.io")
         maven("https://jogamp.org/deployment/maven")
-        maven("https://maven.thedarkcolour.com/releases")
         maven("https://maven.parchmentmc.org")
         maven("https://maven.minecraftforge.net")
         maven("https://oss.sonatype.org/content/repositories/snapshots") {
@@ -28,6 +27,9 @@ pluginManagement {
         }
         maven("https://thedarkcolour.github.io/KotlinForForge/") {
             name = "Kotlin for Forge"
+        }
+        maven("https://api.modrinth.com/maven") {
+            name = "Modrinth"
         }
     }
 }
@@ -49,7 +51,6 @@ dependencyResolutionManagement {
         mavenCentral()
         maven("https://jitpack.io")
         maven("https://jogamp.org/deployment/maven")
-        maven("https://maven.thedarkcolour.com/releases")
         maven("https://maven.parchmentmc.org")
         maven("https://maven.minecraftforge.net")
         maven("https://oss.sonatype.org/content/repositories/snapshots") {
@@ -61,6 +62,12 @@ dependencyResolutionManagement {
         }
         maven("https://thedarkcolour.github.io/KotlinForForge/") {
             name = "Kotlin for Forge"
+        }
+        maven("https://api.modrinth.com/maven") {
+            name = "Modrinth"
+        }
+        maven("https://repo.william278.net/releases") {
+            name = "william278.net"
         }
     }
 }
