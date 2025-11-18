@@ -40,7 +40,8 @@ tasks {
   }
 }
 
-val targetJavaVersion = libs.versions.java.target.get().toInt()
+// Use Java 21 for velocity plugin. Velocitab needs this (his mom is kinda homeless)
+val targetJavaVersion = 21
 kotlin {
     jvmToolchain(targetJavaVersion)
 
