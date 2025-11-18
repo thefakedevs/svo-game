@@ -78,7 +78,7 @@ class SvoVelocityPlugin @Inject constructor(
     }
 
     private var gameStatus: SvoGameStatus = SvoGameStatus.Idle()
-    val teamManager = TeamManager()
+    val teamManager = TeamManager(server)
     val commands = SvoVelocityCommands(this)
 
     lateinit var lobbyServer: RegisteredServer
@@ -94,6 +94,7 @@ class SvoVelocityPlugin @Inject constructor(
         initTranslations()
 
         server.eventManager.register(this, SvoVelocityPluginListener(this))
+        server.eventManager.register(this, VelocitabIntegration(this))
         commands.register()
     }
 
