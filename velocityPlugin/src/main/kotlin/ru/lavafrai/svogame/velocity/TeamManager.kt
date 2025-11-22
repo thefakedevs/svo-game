@@ -12,7 +12,7 @@ class TeamManager(private val server: ProxyServer? = null) {
     var attackTeam = mutableListOf<PlayerId>()
     var defenseTeam = mutableListOf<PlayerId>()
     var spectatorsTeam = mutableListOf<PlayerId>()
-    val teams = setOf(attackTeam, defenseTeam, spectatorsTeam)
+    val teams = listOf(attackTeam, defenseTeam, spectatorsTeam)
 
     private fun getListByTeam(team: SvoTeam): MutableList<PlayerId> {
         return when (team) {
