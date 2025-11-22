@@ -91,7 +91,7 @@ class TeamSubcommand : Subcommand {
                                 it.source.sendMessage(message)
                                 return@executes 0
                             }
-                            val source = it.source
+                                val source = it.source
                             val playerName = StringArgumentType.getString(it, "player")
                             val teamId = StringArgumentType.getString(it, "team")
                             val team = try {
@@ -123,6 +123,30 @@ class TeamSubcommand : Subcommand {
             )
             .then(BrigadierCommand.literalArgumentBuilder("remove")
                 .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
+                .then(BrigadierCommand.literalArgumentBuilder("all")
+                    .executes {
+                        val source = it.source
+                        if (!plugin.isIdle()) {
+                            val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
+                            source.sendMessage(message)
+                            return@executes 0
+                        }
+
+                        val players = plugin.lobbyServer.playersConnected
+                            .mapNotNull { player -> player.username }
+                            .sorted()
+
+                        for (player in players) {
+                            val p = plugin.server.getPlayer(player).getOrNull() ?: continue
+                            plugin.teamManager.removeFromTeams(p.toPlayerId())
+                            val personalMessage = Component.translatable("team.removed")
+                            p.sendMessage(personalMessage)
+                        }
+
+                        source.sendMessage(Component.translatable("team.remove.all").color(NamedTextColor.YELLOW))
+                        Command.SINGLE_SUCCESS
+                    }
+                )
                 .then(BrigadierCommand.requiredArgumentBuilder("player", StringArgumentType.string())
                     .suggests(lobbyPlayerSuggestionProvider)
                     .executes {
@@ -190,6 +214,51 @@ class TeamSubcommand : Subcommand {
 
                 Command.SINGLE_SUCCESS
             })
+            .then(BrigadierCommand.literalArgumentBuilder("shuffle")
+            .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
+            .executes {
+                val source = it.source
+                if (!plugin.isIdle()) {
+                    val message = Component.translatable("team.shuffle.error.not_idle").color(NamedTextColor.RED)
+                    source.sendMessage(message)
+                    return@executes 0
+                }
+
+                val players = plugin.lobbyServer.playersConnected
+                    .mapNotNull { player -> player.username }
+                    .sorted()
+                    .toMutableList()
+
+                players.shuffle()
+
+                //Make teams evenly
+                val halfSize = players.size / 2
+                val newAttackTeam = players.subList(0, halfSize)
+                val newDefenseTeam = players.subList(halfSize, players.size)
+
+                for (player in newAttackTeam) {
+                    val p = plugin.server.getPlayer(player).getOrNull() ?: continue
+                    val teamNameComponent = getTeamNameComponent("attack")
+                    val personalMessage = Component.translatable("team.added", teamNameComponent)
+                    p.sendMessage(personalMessage)
+                    plugin.teamManager.removeFromTeams(p.toPlayerId());
+                    plugin.teamManager.addToTeam(p.toPlayerId(), plugin.teamManager.getTeamById("attack"))
+                }
+
+                for (player in newDefenseTeam) {
+                    val p = plugin.server.getPlayer(player).getOrNull() ?: continue
+                    val teamNameComponent = getTeamNameComponent("defense")
+                    val personalMessage = Component.translatable("team.added", teamNameComponent)
+                    p.sendMessage(personalMessage)
+                    plugin.teamManager.removeFromTeams(p.toPlayerId());
+                    plugin.teamManager.addToTeam(p.toPlayerId(), plugin.teamManager.getTeamById("defense"))
+                }
+
+                val message = Component.translatable("team.shuffle.success").color(NamedTextColor.YELLOW)
+                source.sendMessage(message)
+                Command.SINGLE_SUCCESS
+            }
+            )
     }
 
     private fun buildOnlineTeamComponent(
