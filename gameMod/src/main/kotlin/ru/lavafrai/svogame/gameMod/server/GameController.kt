@@ -146,7 +146,7 @@ class GameController(
         turnState(GameServerState.InGame(ongoingGame, GamePhase.Preparation))
     }
 
-    private fun beginGameOrTechnicalDefeat(game: OngoingGame) {
+    fun beginGameOrTechnicalDefeat(game: OngoingGame) {
         val st = state as? GameServerState.InGame
         val stand = st?.defenseFlagStand
         if (stand == null) {
@@ -154,8 +154,18 @@ class GameController(
             finishGame(SvoTeam.Attack)
             return
         }
-        turnState(GameServerState.InGame(game, GamePhase.Game, stand))
-        notification.notifyGameEndTime(game.expectedEnd)
+
+        val now = Clock.System.now()
+        val adjustedGame = if (now < game.expectedPreparationsEnd) {
+            val newExpectedEnd = now + GameConstants.GAME_PHASE_DURATION
+            logger.info("Preparation ended early. Adjusting game end time from ${game.expectedEnd} to $newExpectedEnd")
+            game.copy(expectedEnd = newExpectedEnd)
+        } else {
+            game
+        }
+
+        turnState(GameServerState.InGame(adjustedGame, GamePhase.Game, stand))
+        notification.notifyGameEndTime(adjustedGame.expectedEnd)
         notification.notifyGameStarted()
     }
 
