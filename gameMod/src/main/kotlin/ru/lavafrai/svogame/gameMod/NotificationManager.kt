@@ -68,6 +68,14 @@ class NotificationManager(
         )
     }
 
+    fun notifyFiveMinutesToGameEnd() {
+        notifyPlayersTitle(
+            Component.translatable("notification.five_minutes_to_game_end.title"),
+            Component.translatable("notification.five_minutes_to_game_end.subtitle"),
+            duration = 5.seconds
+        )
+    }
+
     fun notifyFlagRaised(player: Player) {
         val team = controller.teams.getPlayerTeam(player)
         if (team != null) {

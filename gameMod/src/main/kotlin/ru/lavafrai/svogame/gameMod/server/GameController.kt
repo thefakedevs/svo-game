@@ -23,7 +23,6 @@ import org.koin.core.component.inject
 import org.koin.core.context.startKoin
 import ru.lavafrai.svogame.gameMod.NotificationManager
 import ru.lavafrai.svogame.gameMod.SvoGameMod
-import ru.lavafrai.svogame.gameMod.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.data.GameConstants
 import ru.lavafrai.svogame.gameMod.data.GamePhase
 import ru.lavafrai.svogame.gameMod.data.GameServerState
@@ -45,16 +44,16 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 
 class GameController(
-    val mod: SvoGameMod,
+    mod: SvoGameMod,
     val server: MinecraftServer,
 ): KoinComponent {
     private val logger = LogUtils.getLogger()
     private val scope = mod.gameModScope
     private val restarter by inject<ServerRestarter>()
     private val startup by inject<StartupConnector>()
-    private val config by inject<ServerConfig>()
     private val redis by inject<RedisConnector>()
     lateinit var state: GameServerState
     val teams = TeamManager(server)
@@ -62,6 +61,9 @@ class GameController(
 
     private var phaseJob: Job? = null
     private var endJob: Job? = null
+    // Храним ссылки на BossBar, чтобы избежать наложения при переключении фаз
+    private var prepBoss: ServerBossEvent? = null
+    private var gameBoss: ServerBossEvent? = null
 
     init {
         instance = this
@@ -70,7 +72,7 @@ class GameController(
             modules(gameModule(this@GameController, server))
         }
 
-        logger.info("[${SvoGameMod.Companion.MOD_ID}] GameController initialized")
+        logger.info("[${SvoGameMod.MOD_ID}] GameController initialized")
         MinecraftForge.EVENT_BUS.register(this)
         MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
 
@@ -189,11 +191,8 @@ class GameController(
             val untilPrepEnd: Duration = game.expectedPreparationsEnd - now
             if (untilPrepEnd.isPositive()) {
                 logger.info("Scheduling preparation phase end in $untilPrepEnd (with BossBar countdown)")
-                val initialRemaining = untilPrepEnd
                 phaseJob = scope.launch {
-                    // Показываем обратный отсчет через BossBar, обновляя каждую секунду
-                    showPreparationCountdownBossBar(game, initialRemaining)
-                    // По завершении/истечении времени — перейти в фазу Game, если состояние всё ещё актуально
+                    showPreparationCountdownBossBar(game, untilPrepEnd)
                     val st = state
                     if (st is GameServerState.InGame && st.game == game && st.phase == GamePhase.Preparation) {
                         logger.info("Preparation phase ended by timer. Switching to Game phase.")
@@ -207,23 +206,31 @@ class GameController(
             }
         }
 
-        // Auto-finish handling
-        val untilEnd: Duration = game.expectedEnd - now
-        if (untilEnd.isPositive()) {
-            logger.info("Scheduling game end in $untilEnd")
-            endJob = scope.launch {
-                delay(untilEnd)
-                val st = state
-                if (st is GameServerState.InGame && st.game == game) {
-                    logger.info("Game time exceeded. Auto-finishing with Defense victory.")
-                    finishGame(SvoTeam.Defense)
-                    notification.notifyDefenseWinByTimeout()
+        // Auto-finish handling — планируем таймер только если мы уже в основной фазе Game.
+        if (current.phase == GamePhase.Game) {
+            val untilEnd: Duration = game.expectedEnd - now
+            if (untilEnd.isPositive()) {
+                logger.info("Scheduling game end in $untilEnd (phase=Game)")
+                endJob = scope.launch {
+                    // Дождёмся полного завершения подготовительного job (и его finally, который скроет BossBar)
+                    phaseJob?.join()
+                    // Небольшая пауза, чтобы finally блока preparation-таймера успел убрать BossBar
+                    delay(300.milliseconds)
+                    // Если preparatory job всё ещё активен — дождёмся
+                    phaseJob?.join()
+                    showGameCountdownBossBar(game)
+                    val st = state
+                    if (st is GameServerState.InGame && st.game == game) {
+                        logger.info("Game time exceeded. Auto-finishing with Defense victory.")
+                        finishGame(SvoTeam.Defense)
+                        notification.notifyDefenseWinByTimeout()
+                    }
                 }
+            } else {
+                logger.info("Game end time already exceeded at startup. Auto-finishing with Defense victory immediately.")
+                finishGame(SvoTeam.Defense)
+                notification.notifyDefenseWinByTimeout()
             }
-        } else {
-            logger.info("Game end time already exceeded at startup. Auto-finishing with Defense victory immediately.")
-            finishGame(SvoTeam.Defense)
-            notification.notifyDefenseWinByTimeout()
         }
     }
 
@@ -358,7 +365,10 @@ class GameController(
             BossEvent.BossBarColor.BLUE,
             BossEvent.BossBarOverlay.PROGRESS
         )
+        // Сохраняем ссылку, чтобы можно было явно скрыть при необходимости
+        prepBoss = boss
         boss.isVisible = true
+
         val totalMs = initialRemaining.inWholeMilliseconds.coerceAtLeast(1)
         var fiveMinNotified = initialRemaining < 5.minutes
         try {
@@ -395,6 +405,78 @@ class GameController(
             server.playerList.players.forEach { player ->
                 boss.removePlayer(player)
             }
+            if (prepBoss === boss) prepBoss = null
+        }
+    }
+
+    // Показ обратного отсчета до конца игры через BossBar. Обновляет прогресс и время каждую секунду.
+    private suspend fun showGameCountdownBossBar(game: OngoingGame) {
+        // Сначала ждём явного перехода в фазу Game. Не показываем BossBar во время подготовки.
+        while (true) {
+            val stNow = state
+            if (stNow !is GameServerState.InGame || stNow.game != game) {
+                return
+            }
+            if (stNow.phase == GamePhase.Game) break
+            delay(250)
+        }
+
+        // Убедимся, что подготовительный BossBar полностью скрыт (на всякий случай)
+        prepBoss?.let { pb ->
+            try {
+                pb.isVisible = false
+                server.playerList.players.forEach { player -> pb.removePlayer(player) }
+            } finally {
+                if (prepBoss === pb) prepBoss = null
+            }
+        }
+
+        // На данном этапе мы в фазе Game для нужной игры — создаём BossBar и запускаем отсчёт,
+        // который считает прогресс относительно длительности основной фазы (без подготовки).
+        val boss = ServerBossEvent(
+            Component.literal("До конца игры: "),
+            BossEvent.BossBarColor.YELLOW,
+            BossEvent.BossBarOverlay.PROGRESS
+        )
+        gameBoss = boss
+        boss.isVisible = true
+
+        val totalMainDuration = (game.expectedEnd - game.expectedPreparationsEnd).inWholeMilliseconds.coerceAtLeast(1)
+        var fiveMinNotified = false
+        try {
+            while (true) {
+                val st = state
+                if (st !is GameServerState.InGame || st.game != game || st.phase != GamePhase.Game) break
+
+                val now = Clock.System.now()
+                val remainingMain = game.expectedEnd - now
+                if (!remainingMain.isPositive()) break
+
+                // Добавляем всех текущих игроков к BossBar (на случай, если кто-то присоединился)
+                server.playerList.players.forEach { player ->
+                    boss.addPlayer(player)
+                }
+
+                // Прогресс считается относительно основной фазы (от момент старта Game до expectedEnd)
+                val prog = (remainingMain.inWholeMilliseconds.toDouble() / totalMainDuration.toDouble())
+                    .coerceIn(0.0, 1.0)
+                    .toFloat()
+                boss.progress = prog
+                boss.name = Component.literal("До конца игры: ${formatDurationMMSS(remainingMain)}")
+
+                if (!fiveMinNotified && remainingMain <= 5.minutes) {
+                    notification.notifyFiveMinutesToGameEnd()
+                    fiveMinNotified = true
+                }
+
+                delay(1.seconds)
+            }
+        } finally {
+            boss.isVisible = false
+            server.playerList.players.forEach { player ->
+                boss.removePlayer(player)
+            }
+            if (gameBoss === boss) gameBoss = null
         }
     }
 

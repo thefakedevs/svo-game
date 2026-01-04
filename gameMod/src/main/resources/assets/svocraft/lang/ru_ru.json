@@ -9,6 +9,9 @@
   "notification.five_minutes_to_preparation_end.title": "До конца подготовки осталось 5 минут",
   "notification.five_minutes_to_preparation_end.subtitle": "Не забудьте поставить флаг!",
 
+  "notification.five_minutes_to_game_end.title": "До конца игры осталось 5 минут",
+  "notification.five_minutes_to_game_end.subtitle": "Победа близко, поднажмите",
+
   "notification.flag_raised.title": "Команда %s подняла флаг!",
   "notification.flag_raised.subtitle": "Игрок: %s",
 

@@ -6,8 +6,11 @@
   "notification.defense_win_by_timeout.title": "Time's Up!",
   "notification.defense_win_by_timeout.subtitle": "Defense wins by timeout.",
 
-  "notification.five_minutes_to_preparation_end.title": "5 Minutes to Preparation End",
+  "notification.five_minutes_to_preparation_end.title": "5 minutes to Preparation End",
   "notification.five_minutes_to_preparation_end.subtitle": "Don't forget to set the flag!",
+
+  "notification.five_minutes_to_game_end.title": "Only 5 minutes left",
+  "notification.five_minutes_to_game_end.subtitle": "Try harder xD",
 
   "notification.flag_raised.title": "%s Team raised the flag!",
   "notification.flag_raised.subtitle": "Player: %s",
