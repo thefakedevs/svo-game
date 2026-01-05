@@ -94,7 +94,11 @@ class SvoVelocityPlugin @Inject constructor(
         initTranslations()
 
         server.eventManager.register(this, SvoVelocityPluginListener(this))
-        server.eventManager.register(this, VelocitabIntegration(this))
+        try {
+            server.eventManager.register(this, VelocitabIntegration(this))
+        } catch (e: NoClassDefFoundError) {
+            logger.warn("Velocitab not found, skipping Velocitab integration")
+        }
         commands.register()
     }
 

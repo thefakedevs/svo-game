@@ -191,29 +191,39 @@ class TeamSubcommand : Subcommand {
                 }
             )
             .then(BrigadierCommand.literalArgumentBuilder("list")
-            .executes {
-                val source = it.source
-                val attackTeam = plugin.teamManager.attackTeam
-                val defenseTeam = plugin.teamManager.defenseTeam
-                val spectatorsTeam = plugin.teamManager.spectatorsTeam
+                .executes {
+                    val source = it.source
+                    val attackTeam = plugin.teamManager.attackTeam
+                    val defenseTeam = plugin.teamManager.defenseTeam
+                    val spectatorsTeam = plugin.teamManager.spectatorsTeam
 
-                val attackTeamComponent = getTeamNameComponent("attack")
-                val defenseTeamComponent = getTeamNameComponent("defense")
-                val spectatorsTeamComponent = getTeamNameComponent("spectators")
+                    val attackTeamComponent = getTeamNameComponent("attack")
+                    val defenseTeamComponent = getTeamNameComponent("defense")
+                    val spectatorsTeamComponent = getTeamNameComponent("spectators")
 
-                val attackOnlinePlayers = attackTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
-                val defenseOnlinePlayers = defenseTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
-                val spectatorsOnlinePlayers = spectatorsTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
+                    val attackOnlinePlayers = attackTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
+                    val defenseOnlinePlayers = defenseTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
+                    val spectatorsOnlinePlayers = spectatorsTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
 
-                val component = Component.translatable("team.list.header").color(NamedTextColor.GOLD)
-                    .append(Component.newline())
-                    .append(buildOnlineTeamComponent(attackTeamComponent, attackOnlinePlayers))
-                    .append(buildOnlineTeamComponent(defenseTeamComponent, defenseOnlinePlayers))
-                    .append(buildOnlineTeamComponent(spectatorsTeamComponent, spectatorsOnlinePlayers))
-                source.sendMessage(component)
+                    // Получаем всех игроков в командах
+                    val playersInTeams = (attackOnlinePlayers + defenseOnlinePlayers + spectatorsOnlinePlayers).toSet()
 
-                Command.SINGLE_SUCCESS
-            })
+                    // Получаем всех игроков на лобби-сервере, которые не в командах
+                    val playersWithoutTeam = plugin.lobbyServer.playersConnected
+                        .filter { player -> player !in playersInTeams }
+                        .sortedBy { it.username }
+
+                    val component = Component.translatable("team.list.header").color(NamedTextColor.GOLD)
+                        .append(Component.newline())
+                        .append(buildOnlineTeamComponent(attackTeamComponent, attackOnlinePlayers))
+                        .append(buildOnlineTeamComponent(defenseTeamComponent, defenseOnlinePlayers))
+                        .append(buildOnlineTeamComponent(spectatorsTeamComponent, spectatorsOnlinePlayers))
+                        .append(buildPlayersWithoutTeamComponent(playersWithoutTeam))
+
+                    source.sendMessage(component)
+
+                    Command.SINGLE_SUCCESS
+                })
             .then(BrigadierCommand.literalArgumentBuilder("shuffle")
             .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
             .executes {
@@ -275,6 +285,22 @@ class TeamSubcommand : Subcommand {
                 .append(playersComponents.reduce { acc, component -> acc.append(Component.text(", ")).append(component) })
         }
         return teamComponent.append(Component.newline())
+    }
+
+    private fun buildPlayersWithoutTeamComponent(players: List<Player>): Component {
+        if (players.isEmpty()) {
+            return Component.empty()
+        }
+
+        val playersComponents = players.map { player ->
+            Component.text(player.username).color(NamedTextColor.YELLOW)
+        }
+
+        val noTeamLabel = Component.translatable("team.list.no_team").color(NamedTextColor.GRAY)
+        return noTeamLabel
+            .append(Component.text(": "))
+            .append(playersComponents.reduce { acc, component -> acc.append(Component.text(", ")).append(component) })
+            .append(Component.newline())
     }
 
     private fun getTeamNameComponent(teamId: String): Component {
