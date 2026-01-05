@@ -112,6 +112,15 @@ class NotificationManager(
         broadcastChat(title)
     }
 
+    fun createTranslatableMessage(key: String, vararg args: Any): Component {
+        return Component.translatable(key, *args)
+    }
+
+    fun sendTranslatableMessage(key: String, vararg args: Any) {
+        val message = createTranslatableMessage(key, *args)
+        broadcastChat(message)
+    }
+
     // Новое: сообщение о времени окончания игры (локальное время сервера)
     fun notifyGameEndTime(expectedEnd: Instant) {
         // Формат HH:mm:ss в часовом поясе сервера
@@ -120,6 +129,6 @@ class NotificationManager(
             .atZone(java.time.ZoneId.systemDefault())
             .toLocalTime()
             .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"))
-        sendGenericMessage("Игра закончится в $localTimeStr")
+        sendTranslatableMessage("notification.game.ends", localTimeStr)
     }
 }

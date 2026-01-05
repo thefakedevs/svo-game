@@ -2,6 +2,7 @@
   "notification.game_started.title": "Игра началась!",
   "notification.game_started.subtitle": "Удачи и приятной игры!",
   "notification.game_started.gogogo": "Go go go!",
+  "notification.game.ends": "Игра закончится в %s по МСК",
 
   "notification.defense_win_by_timeout.title": "Время вышло!",
   "notification.defense_win_by_timeout.subtitle": "Оборона победила по таймеру.",
@@ -11,6 +12,12 @@
 
   "notification.five_minutes_to_game_end.title": "До конца игры осталось 5 минут",
   "notification.five_minutes_to_game_end.subtitle": "Победа близко, поднажмите",
+
+  "bossbar.preparation.text": "До конца подготовки: ",
+  "bossbar.preparation.text_replace": "До конца подготовки: %s",
+
+  "bossbar.game.text": "До конца игры: ",
+  "bossbar.game.text_replace": "До конца игры:  %s",
 
   "notification.flag_raised.title": "Команда %s подняла флаг!",
   "notification.flag_raised.subtitle": "Игрок: %s",
@@ -27,5 +34,6 @@
   "svocraft.team.spectator": "Зрители",
 
   "block.svocraft.flag_stand": "Подставка для флага",
-  "item.svocraft.flag_stand": "Подставка для флага"
+  "item.svocraft.flag_stand": "Подставка для флага",
+  "entity.svocraft.flag": "Флаг"
 }

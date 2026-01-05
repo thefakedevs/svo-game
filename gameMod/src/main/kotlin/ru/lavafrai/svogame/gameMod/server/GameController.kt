@@ -371,7 +371,7 @@ class GameController(
     // Показ обратного отсчета до конца подготовки через BossBar. Обновляет прогресс и время каждую секунду.
     private suspend fun showPreparationCountdownBossBar(game: OngoingGame, initialRemaining: Duration) {
         val boss = ServerBossEvent(
-            Component.literal("До конца подготовки: "),
+            Component.translatable("bossbar.preparation.text"),
             BossEvent.BossBarColor.BLUE,
             BossEvent.BossBarOverlay.PROGRESS
         )
@@ -400,7 +400,7 @@ class GameController(
                     .coerceIn(0.0, 1.0)
                     .toFloat()
                 boss.progress = prog
-                boss.name = Component.literal("До конца подготовки: ${formatDurationMMSS(remaining)}")
+                boss.name = Component.translatable("bossbar.preparation.text_replace", formatDurationMMSS(remaining))
 
                 if (!fiveMinNotified && remaining <= 5.minutes) {
                     notification.notifyFiveMinutesToPreparationEnd()
@@ -444,7 +444,7 @@ class GameController(
         // На данном этапе мы в фазе Game для нужной игры — создаём BossBar и запускаем отсчёт,
         // который считает прогресс относительно длительности основной фазы (без подготовки).
         val boss = ServerBossEvent(
-            Component.literal("До конца игры: "),
+            Component.translatable("bossbar.game.text"),
             BossEvent.BossBarColor.YELLOW,
             BossEvent.BossBarOverlay.PROGRESS
         )
@@ -472,7 +472,7 @@ class GameController(
                     .coerceIn(0.0, 1.0)
                     .toFloat()
                 boss.progress = prog
-                boss.name = Component.literal("До конца игры: ${formatDurationMMSS(remainingMain)}")
+                boss.name = Component.translatable("bossbar.game.text_replace", formatDurationMMSS(remainingMain))
 
                 if (!fiveMinNotified && remainingMain <= 5.minutes) {
                     notification.notifyFiveMinutesToGameEnd()

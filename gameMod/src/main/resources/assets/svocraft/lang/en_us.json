@@ -2,6 +2,7 @@
   "notification.game_started.title": "Game Started!",
   "notification.game_started.subtitle": "Good luck and have fun!",
   "notification.game_started.gogogo": "Go go go!",
+  "notification.game.ends": "Game ends at %s UTC+3",
 
   "notification.defense_win_by_timeout.title": "Time's Up!",
   "notification.defense_win_by_timeout.subtitle": "Defense wins by timeout.",
@@ -11,6 +12,12 @@
 
   "notification.five_minutes_to_game_end.title": "Only 5 minutes left",
   "notification.five_minutes_to_game_end.subtitle": "Try harder xD",
+
+  "bossbar.preparation.text": "Until the end of preparation: ",
+  "bossbar.preparation.text_replace": "Until the end of preparation: %s",
+
+  "bossbar.game.text": "Until the end of the game: ",
+  "bossbar.game.text_replace": "Until the end of the game:  %s",
 
   "notification.flag_raised.title": "%s Team raised the flag!",
   "notification.flag_raised.subtitle": "Player: %s",
@@ -27,5 +34,6 @@
   "svocraft.team.spectator": "Spectators",
 
   "block.svocraft.flag_stand": "Flag Stand",
-  "item.svocraft.flag_stand": "Flag Stand"
+  "item.svocraft.flag_stand": "Flag Stand",
+    "entity.svocraft.flag": "Flag"
 }
