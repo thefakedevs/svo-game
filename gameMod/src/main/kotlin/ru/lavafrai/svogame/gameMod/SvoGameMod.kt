@@ -24,6 +24,7 @@ import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagListener
 import ru.lavafrai.svogame.gameMod.mc.item.FlagStandItem
 import ru.lavafrai.svogame.gameMod.server.GameController
+import ru.lavafrai.svogame.gameMod.server.OvertimeGameListener
 
 @Mod(SvoGameMod.MOD_ID)
 class SvoGameMod {
@@ -51,6 +52,8 @@ class SvoGameMod {
         if (!this::gameController.isInitialized) {
             logger.info("[$MOD_ID] Initializing GameController (dist=${FMLEnvironment.dist})")
             gameController = GameController(this, event.server)
+            // Регистрируем OvertimeGameListener
+            MinecraftForge.EVENT_BUS.register(OvertimeGameListener(gameController))
         } else {
             logger.warn("[$MOD_ID] GameController is already initialized, skipping")
         }

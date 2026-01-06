@@ -35,5 +35,10 @@
 
   "block.svocraft.flag_stand": "Подставка для флага",
   "item.svocraft.flag_stand": "Подставка для флага",
-  "entity.svocraft.flag": "Флаг"
+  "entity.svocraft.flag": "Флаг",
+
+  "overtime.started": "§c§lОВЕРТАЙМ! §r§7Донесите флаг иначе атака проиграет!",
+
+  "bossbar.overtime.text": "§c§lДополнительное время",
+  "bossbar.overtime.time_ended": "§4§lДополнительное время (ВРЕМЯ ИСТЕКЛО)"
 }

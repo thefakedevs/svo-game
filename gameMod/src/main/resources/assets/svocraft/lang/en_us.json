@@ -35,5 +35,10 @@
 
   "block.svocraft.flag_stand": "Flag Stand",
   "item.svocraft.flag_stand": "Flag Stand",
-    "entity.svocraft.flag": "Flag"
+  "entity.svocraft.flag": "Flag",
+
+  "overtime.started": "§c§lOVERTIME! §r§7Carry the flag, otherwise the attack will lose!",
+
+  "bossbar.overtime.text": "§c§lOVERTIME",
+  "bossbar.overtime.time_ended": "§4§lOVERTIME (TIME'S UP)"
 }

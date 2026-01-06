@@ -20,6 +20,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraftforge.common.MinecraftForge
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import ru.lavafrai.svogame.gameMod.mc.entity.FlagUtils
 import org.koin.core.context.startKoin
 import ru.lavafrai.svogame.gameMod.NotificationManager
 import ru.lavafrai.svogame.gameMod.SvoGameMod
@@ -61,9 +62,11 @@ class GameController(
 
     private var phaseJob: Job? = null
     private var endJob: Job? = null
+    private var overtimeJob: Job? = null
     // Храним ссылки на BossBar, чтобы избежать наложения при переключении фаз
     private var prepBoss: ServerBossEvent? = null
     private var gameBoss: ServerBossEvent? = null
+    private var overtimeBoss: ServerBossEvent? = null
 
     init {
         instance = this
@@ -192,7 +195,7 @@ class GameController(
         val game = current.game
 
         // Phase switch handling
-        if (now >= game.expectedPreparationsEnd && current.phase != GamePhase.Game) {
+        if (now >= game.expectedPreparationsEnd && current.phase != GamePhase.Game && current.phase != GamePhase.Overtime) {
             logger.info("Preparation phase is over. Switching to Game phase.")
             beginGameOrTechnicalDefeat(game)
             return
@@ -239,15 +242,55 @@ class GameController(
 
                     val st = state
                     if (st is GameServerState.InGame && st.game == game) {
-                        logger.info("Game time exceeded. Auto-finishing with Defense victory.")
-                        finishGame(SvoTeam.Defense)
-                        notification.notifyDefenseWinByTimeout()
+                        logger.info("Game time exceeded. Checking for overtime conditions.")
+                        // Проверяем, держит ли игрок атаки флаг
+                        if (isFlagCarriedByAttackTeam()) {
+                            logger.info("Attack team carrier has flag. Starting overtime.")
+                            startOvertime(game)
+                        } else {
+                            logger.info("Attack team does not have flag. Defense wins by timeout.")
+                            finishGame(SvoTeam.Defense)
+                            notification.notifyDefenseWinByTimeout()
+                        }
                     }
                 }
             } else {
                 logger.info("Game end time already exceeded at startup. Auto-finishing with Defense victory immediately.")
                 finishGame(SvoTeam.Defense)
                 notification.notifyDefenseWinByTimeout()
+            }
+        }
+
+        // Overtime phase handling
+        if (current.phase == GamePhase.Overtime && current.overtimeStartTime != null) {
+            logger.info("Scheduling overtime monitoring (indefinite until flag is delivered or not picked up)")
+            overtimeJob = scope.launch {
+                while (true) {
+                    val st = state
+                    if (st !is GameServerState.InGame || st.game != game || st.phase != GamePhase.Overtime) break
+
+                    // Проверяем, держит ли атака флаг
+                    val attackHasFlag = isFlagCarriedByAttackTeam()
+
+                    if (!attackHasFlag) {
+                        // Флаг больше не в руках атаки - проверяем, был ли он доставлен или упал
+                        val stFinal = state
+                        if (stFinal is GameServerState.InGame && stFinal.phase == GamePhase.Overtime) {
+                            logger.info("Flag no longer with attack team during overtime.")
+                            // Если флаг был сброшен и таймер запущен, он будет в flagDroppedTime
+                            // Если флаг был доставлен, уже будет вызван onFlagDelivered()
+                            // Если просто потеряли флаг - это ошибка, но защита побеждает
+                            if (stFinal.flagDroppedTime == null) {
+                                // Флаг потерян, не был сброшен - защита побеждает
+                                logger.info("Flag lost without being dropped. Defense wins.")
+                                finishGame(SvoTeam.Defense)
+                            }
+                        }
+                        break
+                    }
+
+                    delay(1.seconds)
+                }
             }
         }
     }
@@ -258,6 +301,8 @@ class GameController(
         phaseJob = null
         endJob?.cancel()
         endJob = null
+        overtimeJob?.cancel()
+        overtimeJob = null
     }
 
     private fun prepareWorld() {
@@ -285,7 +330,7 @@ class GameController(
     fun finishGame(wonTeam: SvoTeam?) {
         when (wonTeam) {
             SvoTeam.Attack -> notification.notifyTeamVictory(SvoTeam.Attack)
-            SvoTeam.Defense -> notification.notifyTeamVictory(SvoTeam.Attack)
+            SvoTeam.Defense -> notification.notifyTeamVictory(SvoTeam.Defense)
             SvoTeam.Spectators -> notification.sendGenericMessage("Spectators cannot win")
             null -> notification.sendGenericMessage("Game ended in a draw")
         }
@@ -502,6 +547,157 @@ class GameController(
             }
             if (gameBoss === boss) gameBoss = null
         }
+    }
+
+    private fun startOvertime(game: OngoingGame) {
+        val current = state as? GameServerState.InGame ?: return
+        logger.info("Starting overtime phase")
+
+        val overtimeStart = Clock.System.now()
+        val newState = current.copy(
+            phase = GamePhase.Overtime,
+            overtimeStartTime = overtimeStart,
+            flagDroppedTime = null
+        )
+
+        turnState(newState)
+        notification.broadcastChat(Component.translatable("overtime.started"))
+
+        // Запускаем боссбар в корутине (turnState уже запустил scheduleJobsForCurrentState)
+        scope.launch {
+            showOvertimeBossBar(game)
+        }
+    }
+
+    private suspend fun showOvertimeBossBar(game: OngoingGame) {
+        val st = state
+        if (st !is GameServerState.InGame || st.phase != GamePhase.Overtime) {
+            return
+        }
+
+        // Скрываем игровой BossBar
+        gameBoss?.let { gb ->
+            try {
+                gb.isVisible = false
+                server.playerList.players.forEach { player -> gb.removePlayer(player) }
+            } finally {
+                if (gameBoss === gb) gameBoss = null
+            }
+        }
+
+        val boss = ServerBossEvent(
+            Component.translatable("bossbar.overtime.text"),
+            BossEvent.BossBarColor.RED,
+            BossEvent.BossBarOverlay.PROGRESS
+        )
+        overtimeBoss = boss
+        boss.isVisible = true
+        boss.progress = 1.0f // Полная шкала, так как время не ограничено
+
+        try {
+            while (true) {
+                val stateCurrent = state
+                if (stateCurrent !is GameServerState.InGame || stateCurrent.game != game || stateCurrent.phase != GamePhase.Overtime) break
+
+                // Добавляем всех текущих игроков к BossBar
+                server.playerList.players.forEach { player ->
+                    boss.addPlayer(player)
+                }
+
+                // Обновляем прогресс и текст в зависимости от состояния флага
+                val flagDroppedTime = stateCurrent.flagDroppedTime
+                if (flagDroppedTime != null) {
+                    // Флаг сброшен - показываем прогресс 10-секундного таймера
+                    val timePassed = Clock.System.now() - flagDroppedTime
+                    val timeRemaining = GameConstants.FLAG_PICKUP_TIMEOUT - timePassed
+
+                    if (timeRemaining.isPositive()) {
+                        // Вычисляем прогресс от 100% к 0%
+                        val progress = (timeRemaining.inWholeMilliseconds.toDouble() /
+                                       GameConstants.FLAG_PICKUP_TIMEOUT.inWholeMilliseconds.toDouble())
+                            .coerceIn(0.0, 1.0)
+                            .toFloat()
+                        boss.progress = progress
+                        boss.name = Component.translatable("bossbar.overtime.text")
+                    } else {
+                        // Таймер истёк
+                        boss.progress = 0.0f
+                        boss.name = Component.translatable("bossbar.overtime.time_ended")
+                    }
+                } else {
+                    // Флаг в руках - полная шкала
+                    boss.progress = 1.0f
+                    boss.name = Component.translatable("bossbar.overtime.text")
+                }
+
+                delay(100.milliseconds)
+            }
+        } finally {
+            boss.isVisible = false
+            server.playerList.players.forEach { player ->
+                boss.removePlayer(player)
+            }
+            if (overtimeBoss === boss) overtimeBoss = null
+        }
+    }
+
+    fun onFlagDropped() {
+        val st = state as? GameServerState.InGame ?: return
+        if (st.phase != GamePhase.Overtime) return
+        if (st.flagDroppedTime != null) return // Уже был сброшен
+
+        logger.info("Flag was dropped during overtime. Starting overtime countdown.")
+        val nowDropped = Clock.System.now()
+        val newState = st.copy(flagDroppedTime = nowDropped)
+
+        // Запускаем таймер на 10 секунд для поднятия флага
+        scope.launch {
+            delay(GameConstants.FLAG_PICKUP_TIMEOUT)
+
+            val stCurrent = state as? GameServerState.InGame ?: return@launch
+            if (stCurrent.phase != GamePhase.Overtime) return@launch
+            if (stCurrent.flagDroppedTime == null) return@launch
+
+            // Если флаг не был поднят за 10 секунд, атака проиграла
+            val timePassed = Clock.System.now() - stCurrent.flagDroppedTime
+            if (timePassed >= GameConstants.FLAG_PICKUP_TIMEOUT) {
+                logger.info("Flag was not picked up within 10 seconds. Defense wins.")
+                finishGame(SvoTeam.Defense)
+            }
+        }
+
+        turnState(newState)
+    }
+
+    fun onFlagPickedUp() {
+        val st = state as? GameServerState.InGame ?: return
+        if (st.phase != GamePhase.Overtime) return
+
+        logger.info("Flag was picked up during overtime. Resetting timeout.")
+        val newState = st.copy(flagDroppedTime = null)
+        turnState(newState)
+    }
+
+    fun onFlagDelivered() {
+        val st = state as? GameServerState.InGame ?: return
+        if (st.phase != GamePhase.Overtime) return
+
+        logger.info("Flag was delivered to defense stand during overtime. Attack wins!")
+        finishGame(SvoTeam.Attack)
+    }
+
+    private fun isFlagCarriedByAttackTeam(): Boolean {
+        val st = state as? GameServerState.InGame ?: return false
+
+        // Проверяем у каждого игрока атаки есть ли флаг
+        for (attackPlayer in st.game.attackTeam) {
+            val serverPlayer = server.playerList.getPlayer(attackPlayer.javaUuid) ?: continue
+            if (FlagUtils.isCarryingFlag(serverPlayer)) {
+                return true
+            }
+        }
+
+        return false
     }
 
     private fun formatDurationMMSS(d: Duration): String {

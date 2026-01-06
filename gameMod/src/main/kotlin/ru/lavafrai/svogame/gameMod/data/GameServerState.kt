@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import kotlin.time.Instant
 
 @Serializable
 sealed class GameServerState {
@@ -13,5 +14,7 @@ sealed class GameServerState {
         val game: OngoingGame,
         val phase: GamePhase = GamePhase.Preparation,
         val defenseFlagStand: Coordinates? = null,
+        val overtimeStartTime: Instant? = null,
+        val flagDroppedTime: Instant? = null,
     ): GameServerState()
 }
