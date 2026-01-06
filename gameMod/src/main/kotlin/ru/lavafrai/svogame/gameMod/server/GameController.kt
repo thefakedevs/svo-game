@@ -222,13 +222,21 @@ class GameController(
             if (untilEnd.isPositive()) {
                 logger.info("Scheduling game end in $untilEnd (phase=Game)")
                 endJob = scope.launch {
-                    // Дождёмся полного завершения подготовительного job (и его finally, который скроет BossBar)
                     phaseJob?.join()
-                    // Небольшая пауза, чтобы finally блока preparation-таймера успел убрать BossBar
                     delay(300.milliseconds)
-                    // Если preparatory job всё ещё активен — дождёмся
                     phaseJob?.join()
+
+                    // НОВОЕ: ждём до момента, когда останется 30 минут
+                    val remaining = game.expectedEnd - Clock.System.now()
+                    if (remaining > 30.minutes) {
+                        val waitTime = remaining - 30.minutes
+                        logger.info("Waiting $waitTime before showing game BossBar (30 min threshold)")
+                        delay(waitTime)
+                    }
+
+                    // Показываем BossBar только если осталось 30 минут или меньше
                     showGameCountdownBossBar(game)
+
                     val st = state
                     if (st is GameServerState.InGame && st.game == game) {
                         logger.info("Game time exceeded. Auto-finishing with Defense victory.")
@@ -431,6 +439,12 @@ class GameController(
             delay(250)
         }
 
+        val remaining = game.expectedEnd - Clock.System.now()
+        if (remaining > 30.minutes) {
+            logger.info("Game has more than 30 minutes remaining, not showing BossBar yet")
+            return
+        }
+
         // Убедимся, что подготовительный BossBar полностью скрыт (на всякий случай)
         prepBoss?.let { pb ->
             try {
@@ -451,30 +465,30 @@ class GameController(
         gameBoss = boss
         boss.isVisible = true
 
-        val totalMainDuration = (game.expectedEnd - game.expectedPreparationsEnd).inWholeMilliseconds.coerceAtLeast(1)
-        var fiveMinNotified = false
+        val totalDisplayDuration = 30.minutes.inWholeMilliseconds.coerceAtLeast(1)
+        var fiveMinNotified = remaining <= 5.minutes
         try {
             while (true) {
                 val st = state
                 if (st !is GameServerState.InGame || st.game != game || st.phase != GamePhase.Game) break
 
                 val now = Clock.System.now()
-                val remainingMain = game.expectedEnd - now
-                if (!remainingMain.isPositive()) break
+                val remainingNow = game.expectedEnd - now
+                if (!remainingNow.isPositive()) break
 
-                // Добавляем всех текущих игроков к BossBar (на случай, если кто-то присоединился)
+                // Добавляем всех текущих игроков к BossBar
                 server.playerList.players.forEach { player ->
                     boss.addPlayer(player)
                 }
 
-                // Прогресс считается относительно основной фазы (от момент старта Game до expectedEnd)
-                val prog = (remainingMain.inWholeMilliseconds.toDouble() / totalMainDuration.toDouble())
+                // Прогресс от 30 минут (100%) до 0 (0%)
+                val prog = (remainingNow.inWholeMilliseconds.toDouble() / totalDisplayDuration.toDouble())
                     .coerceIn(0.0, 1.0)
                     .toFloat()
                 boss.progress = prog
-                boss.name = Component.translatable("bossbar.game.text_replace", formatDurationMMSS(remainingMain))
+                boss.name = Component.translatable("bossbar.game.text_replace", formatDurationMMSS(remainingNow))
 
-                if (!fiveMinNotified && remainingMain <= 5.minutes) {
+                if (!fiveMinNotified && remainingNow <= 5.minutes) {
                     notification.notifyFiveMinutesToGameEnd()
                     fiveMinNotified = true
                 }
