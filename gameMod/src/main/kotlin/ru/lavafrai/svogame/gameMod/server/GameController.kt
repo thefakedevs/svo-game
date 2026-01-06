@@ -20,6 +20,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraftforge.common.MinecraftForge
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import ru.lavafrai.svogame.gameMod.mc.entity.FlagUtils
 import org.koin.core.context.startKoin
 import ru.lavafrai.svogame.gameMod.NotificationManager
 import ru.lavafrai.svogame.gameMod.SvoGameMod
@@ -279,7 +280,7 @@ class GameController(
                             // Если флаг был сброшен и таймер запущен, он будет в flagDroppedTime
                             // Если флаг был доставлен, уже будет вызван onFlagDelivered()
                             // Если просто потеряли флаг - это ошибка, но защита побеждает
-                            if (st.flagDroppedTime == null) {
+                            if (stFinal.flagDroppedTime == null) {
                                 // Флаг потерян, не был сброшен - защита побеждает
                                 logger.info("Flag lost without being dropped. Defense wins.")
                                 finishGame(SvoTeam.Defense)
@@ -658,7 +659,7 @@ class GameController(
             if (stCurrent.flagDroppedTime == null) return@launch
 
             // Если флаг не был поднят за 10 секунд, атака проиграла
-            val timePassed = Clock.System.now() - stCurrent.flagDroppedTime!!
+            val timePassed = Clock.System.now() - stCurrent.flagDroppedTime
             if (timePassed >= GameConstants.FLAG_PICKUP_TIMEOUT) {
                 logger.info("Flag was not picked up within 10 seconds. Defense wins.")
                 finishGame(SvoTeam.Defense)
@@ -687,21 +688,12 @@ class GameController(
 
     private fun isFlagCarriedByAttackTeam(): Boolean {
         val st = state as? GameServerState.InGame ?: return false
-        val game = st.game
-        val serverLevel = server.getLevel(Level.OVERWORLD) ?: return false
 
-        // Ищем все флаги на сервере с очень большим диапазоном поиска
-        val searchBox = AABB(-30000000.0, -64.0, -30000000.0, 30000000.0, 320.0, 30000000.0)
-        val flags = serverLevel.getEntitiesOfClass(FlagEntity::class.java, searchBox)
-
-        for (flag in flags) {
-            // Проверяем, держит ли флаг кто-то из атаки
-            val owner = flag.vehicle
-            if (owner is ServerPlayer) {
-                val ownerTeam = teams.getPlayerTeam(owner)
-                if (ownerTeam == SvoTeam.Attack) {
-                    return true
-                }
+        // Проверяем у каждого игрока атаки есть ли флаг
+        for (attackPlayer in st.game.attackTeam) {
+            val serverPlayer = server.playerList.getPlayer(attackPlayer.javaUuid) ?: continue
+            if (FlagUtils.isCarryingFlag(serverPlayer)) {
+                return true
             }
         }
 
