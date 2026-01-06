@@ -105,6 +105,11 @@ class TeamManager(private val server: ProxyServer? = null) {
     }
 
     fun updatePlayerTabColor(player: Player) {
+        try{
+            Class.forName("net.william278.velocitab.api.VelocitabAPI")
+        } catch (e: ClassNotFoundException) {
+            return
+        }
         val velocitabAPI = VelocitabAPI.getInstance()
         val team = getPlayerTeam(player.uniqueId.toPlayerId())
         
