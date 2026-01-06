@@ -37,8 +37,8 @@
   "item.svocraft.flag_stand": "Flag Stand",
   "entity.svocraft.flag": "Flag",
 
-  "overtime.started": "§c§lОВЕРТАЙМ! §r§7Донесите флаг иначе атака проиграет!",
+  "overtime.started": "§c§lOVERTIME! §r§7Carry the flag, otherwise the attack will lose!",
 
-  "bossbar.overtime.text": "§c§lДополнительное время",
-  "bossbar.overtime.time_ended": "§4§lДополнительное время (ВРЕМЯ ИСТЕКЛО)"
+  "bossbar.overtime.text": "§c§lOVERTIME",
+  "bossbar.overtime.time_ended": "§4§lOVERTIME (TIME'S UP)"
 }
