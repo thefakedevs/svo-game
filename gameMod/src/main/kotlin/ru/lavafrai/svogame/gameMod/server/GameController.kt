@@ -330,7 +330,7 @@ class GameController(
     fun finishGame(wonTeam: SvoTeam?) {
         when (wonTeam) {
             SvoTeam.Attack -> notification.notifyTeamVictory(SvoTeam.Attack)
-            SvoTeam.Defense -> notification.notifyTeamVictory(SvoTeam.Attack)
+            SvoTeam.Defense -> notification.notifyTeamVictory(SvoTeam.Defense)
             SvoTeam.Spectators -> notification.sendGenericMessage("Spectators cannot win")
             null -> notification.sendGenericMessage("Game ended in a draw")
         }
