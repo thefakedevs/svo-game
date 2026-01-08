@@ -26,6 +26,14 @@ plugins {
     id("com.github.johnrengelman.shadow") version "8.1.1"
 }
 
+repositories {
+    mavenCentral()
+    maven {
+        name = "Kotlin for Forge"
+        url = uri("https://thedarkcolour.github.io/KotlinForForge/")
+    }
+}
+
 // Gradle properties (delegated from gradle.properties)
 val mod_version: String by project
 val mod_group_id: String by project
@@ -128,6 +136,8 @@ sourceSets.named("main") {
 
 
 dependencies {
+    implementation("thedarkcolour:kotlinforforge:4.10.0")
+
     minecraft("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
     // implementation(libs.kotlin.forge)
     implementation(platform(libs.koin.bom))
@@ -136,7 +146,8 @@ dependencies {
     implementation(libs.kotlin.stdlib.jdk8)
     shadow(libs.ktor.client.core)
     shadow(libs.ktor.client.cio)
-    shadow(libs.rethis)
+    shadow(libs.kotlinx.datetime)
+    shadow(libs.jedis)
     shadow(projects.shared)
     shadow(projects.startup)
 }
@@ -162,6 +173,7 @@ tasks.shadowJar {
     // relocate("io.netty", "$shadowPackage.io.netty")
     relocate("kotlinx", "$shadowPackage.kotlinx")
     relocate("kotlin", "$shadowPackage.kotlin")
+    relocate("com.google.gson", "$shadowPackage.com.google.gson")
 }
 
 configurations.named("shadow") {
