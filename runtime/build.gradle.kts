@@ -8,7 +8,7 @@ plugins {
     alias(libs.plugins.gradleforge)
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlinx.serialization)
-    id("com.github.johnrengelman.shadow") version "8.1.1"
+    alias(libs.plugins.shadow)
     alias(libs.plugins.parchmentmc.mappings.plugin)
 }
 

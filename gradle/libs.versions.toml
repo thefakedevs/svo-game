@@ -21,6 +21,7 @@ luckperms = "5.5"
 velocitab = "1.7.9"
 coroutines = "1.8.0"
 jedis = "5.1.0"
+minecraft = "1.20.1"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

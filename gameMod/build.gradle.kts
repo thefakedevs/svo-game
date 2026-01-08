@@ -1,34 +1,28 @@
 @file:Suppress("PropertyName")
 
-import net.minecraftforge.gradle.common.util.RunConfig
 import org.gradle.jvm.tasks.Jar
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import org.gradle.api.NamedDomainObjectContainer
 
 plugins {
-    id("eclipse")
     id("idea")
     alias(libs.plugins.gradleforge)
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.parchmentmc.mappings.plugin)
-    id("de.undercouch.download") version "5.1.0"
-    id("com.github.johnrengelman.shadow") version "8.1.1"
+    alias(libs.plugins.shadow)
 }
 
 evaluationDependsOn(":runtime")
 
 repositories {
     mavenCentral()
-    maven {
+    maven("https://thedarkcolour.github.io/KotlinForForge/") {
         name = "Kotlin for Forge"
-        url = uri("https://thedarkcolour.github.io/KotlinForForge/")
     }
 }
 
-// Gradle properties (delegated from gradle.properties)
 val mod_version: String by project
 val mod_group_id: String by project
 val minecraft_version: String by project
@@ -44,36 +38,35 @@ val mod_license: String by project
 val mod_authors: String by project
 val mod_description: String by project
 
-private val libsCatalog = extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
-private val javaTarget: Int = libsCatalog.findVersion("java-target").get().requiredVersion.toInt()
+val javaTarget = libs.versions.java.target.get().toInt()
 
-private val modTomlTokens by lazy {
-    mapOf(
-        "minecraft_version" to minecraft_version,
-        "minecraft_version_range" to minecraft_version_range,
-        "forge_version" to forge_version,
-        "forge_version_range" to forge_version_range,
-        "loader_version_range" to loader_version_range,
-        "mod_id" to mod_id,
-        "mod_name" to mod_name,
-        "mod_license" to mod_license,
-        "mod_version" to mod_version,
-        "mod_authors" to mod_authors,
-        "mod_description" to mod_description
-    )
-}
+val modTomlTokens = mapOf(
+    "minecraft_version" to minecraft_version,
+    "minecraft_version_range" to minecraft_version_range,
+    "forge_version" to forge_version,
+    "forge_version_range" to forge_version_range,
+    "loader_version_range" to loader_version_range,
+    "mod_id" to mod_id,
+    "mod_name" to mod_name,
+    "mod_license" to mod_license,
+    "mod_version" to mod_version,
+    "mod_authors" to mod_authors,
+    "mod_description" to mod_description
+)
 
 fun getGitCommitHash(): String {
-    val os = org.apache.commons.io.output.ByteArrayOutputStream()
-    project.exec {
-        commandLine = "git rev-parse --short HEAD".split(" ")
-        standardOutput = os
+    return try {
+        val stdout = providers.exec {
+            commandLine("git", "rev-parse", "--short", "HEAD")
+        }.standardOutput.asText.get()
+        stdout.trim()
+    } catch (_: Exception) {
+        "unknown"
     }
-    return String(os.toByteArray()).trim()
 }
 
 group = mod_group_id
-version = mod_version+"-"+getGitCommitHash()
+version = "$mod_version-${getGitCommitHash()}"
 
 base { archivesName.set(mod_id) }
 
@@ -83,8 +76,7 @@ java {
 }
 
 kotlin {
-    jvmToolchain(libs.versions.java.target.get().toInt())
-
+    jvmToolchain(javaTarget)
     compilerOptions {
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
         optIn.add("kotlin.time.ExperimentalTime")
@@ -122,10 +114,9 @@ sourceSets.named("main") {
     resources { srcDir("src/generated/resources") }
 }
 
-
 dependencies {
-    implementation("thedarkcolour:kotlinforforge:4.10.0")
-    minecraft("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+    implementation(libs.kotlin.forge)
+    minecraft("net.minecraftforge:forge:${libs.versions.forge.get()}")
 
     compileOnly(libs.koin.core)
     compileOnly(libs.kotlinx.serialization.json)
@@ -140,36 +131,16 @@ dependencies {
     compileOnly(projects.startup)
 }
 
-
-tasks.shadowJar {
-    val shadowPackage = "${project.group}.shadow"
-    archiveClassifier = ""
-    configurations = listOf(project.configurations.shadow.get())
-    finalizedBy("reobfJar")
-
-    exclude("META-INF/kotlin*")
-    exclude("META-INF/versions/**")
-    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
-    exclude("org/jetbrains/**")
-    exclude("org/intellij/**")
-    exclude("org/slf4j/**")
-    exclude("thedarkcolour/**")
-    exclude("_COROUTINE/**")
-    exclude("kotlin/**")
-    exclude("kotlinx/**")
-    exclude("io.netty")
-
-    relocate("io.ktor", "$shadowPackage.io.ktor")
-    relocate("com.google.gson", "$shadowPackage.com.google.gson")
-}
-
+/*
 tasks.assemble {
     dependsOn(tasks.shadowJar)
-}
+}*/
 
 tasks.named<ProcessResources>("processResources") {
     inputs.properties(modTomlTokens)
-    filesMatching(listOf("META-INF/mods.toml", "pack.mcmeta")) { expand(modTomlTokens + mapOf("project" to project)) }
+    filesMatching(listOf("META-INF/mods.toml", "pack.mcmeta")) {
+        expand(modTomlTokens + mapOf("project" to project))
+    }
 }
 
 tasks.named<Jar>("jar") {
@@ -190,38 +161,31 @@ tasks.named<Jar>("jar") {
 
 tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
 
-
-val runtimeJarTask = project(":runtime").tasks.named<Jar>("jar")
 val runtimeAssembleTask = project(":runtime").tasks.named("assemble")
-val buildTimestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+val runtimeJarTask = project(":runtime").tasks.named<Jar>("shadowJar")
 
 tasks.register<Copy>("copyRuntimeToMods") {
     group = "forge"
     description = "Copies the latest runtime.jar to run/mods"
-
     dependsOn(runtimeAssembleTask)
 
     from(runtimeJarTask)
     into(file("run/mods"))
 
     doFirst {
-        val modsDir = file("run/mods")
-        if (modsDir.exists()) {
-            modsDir.listFiles()?.forEach { file ->
-                if (file.isFile && file.name.startsWith("svoruntime-") && file.name.endsWith(".jar")) {
-                    println("Deleteting old runtime: ${file.name}")
-                    file.delete()
-                }
+        file("run/mods").listFiles()
+            ?.filter { it.isFile && it.name.startsWith("svoruntime-") && it.name.endsWith(".jar") }
+            ?.forEach {
+                println("Deleting old runtime: ${it.name}")
+                it.delete()
             }
-        }
     }
 
-    rename { "svoruntime-$buildTimestamp.jar" }
+    rename { "svoruntime-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))}.jar" }
 }
 
 tasks.configureEach {
-    val runMinecraftTasks = listOf("runClient", "runServer")
-    if (name in runMinecraftTasks) {
+    if (name in listOf("runClient", "runServer")) {
         dependsOn("copyRuntimeToMods")
     }
 }
