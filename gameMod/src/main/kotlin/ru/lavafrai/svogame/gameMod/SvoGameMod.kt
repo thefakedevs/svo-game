@@ -19,6 +19,7 @@ import net.minecraftforge.registries.ForgeRegistries
 import net.minecraftforge.registries.RegistryObject
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
+import ru.lavafrai.svogame.gameMod.commands.TestModeCommands
 import ru.lavafrai.svogame.gameMod.mc.block.FlagStandBlock
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagListener
@@ -45,6 +46,7 @@ class SvoGameMod {
         modBus.register(Entities)
 
         MinecraftForge.EVENT_BUS.register(FlagListener)
+        MinecraftForge.EVENT_BUS.register(TestModeCommands)
     }
 
     @SubscribeEvent

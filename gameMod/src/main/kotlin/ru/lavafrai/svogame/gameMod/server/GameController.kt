@@ -30,7 +30,6 @@ import ru.lavafrai.svogame.gameMod.data.GameServerState
 import ru.lavafrai.svogame.gameMod.data.TeamManager
 import ru.lavafrai.svogame.gameMod.di.gameModule
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
-import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
 import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
@@ -42,6 +41,7 @@ import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import kotlinx.datetime.Clock
+import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -55,7 +55,7 @@ class GameController(
     private val scope = mod.gameModScope
     private val restarter by inject<ServerRestarter>()
     private val startup by inject<StartupConnector>()
-    private val redis by inject<RedisConnector>()
+    private val network by inject<NetworkConnector>()
     lateinit var state: GameServerState
     val teams = TeamManager(server)
     val notification by inject<NotificationManager>()
@@ -80,7 +80,7 @@ class GameController(
         MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
 
         scope.launch {
-            val redisConnector by inject<RedisConnector>()
+            val redisConnector by inject<NetworkConnector>()
             redisConnector.events.consumeEach { event ->
                 when (event) {
                     is RedisIncomingEvent.WipeRequest -> { onWipeRequest(event.request) }
@@ -95,13 +95,13 @@ class GameController(
     fun onServerStarting() {
         logger.info("Server starting event received")
 
-        val loadedState = redis.loadStateOrNull()
+        val loadedState = network.loadStateOrNull()
         this.state = loadedState
         logger.info("Loaded saved state: $loadedState")
         when (loadedState) {
             is GameServerState.AwaitingWipe -> {
                 logger.info("Server was awaiting pregame wipe response. Requesting wipe and restarting.")
-                redis.respondWipeCompleted()
+                network.respondWipeCompleted()
                 turnState(GameServerState.Idle)
             }
             is GameServerState.InGame -> {
@@ -123,14 +123,14 @@ class GameController(
         logger.info("Received prepare game request: $request")
         if (state !is GameServerState.Idle) {
             logger.warn("Cannot prepare game while not in Idle state, current state: $state")
-            redis.respondGamePrepared(success = false, message = "Server is not in Idle state", ongoingGame = null)
+            network.respondGamePrepared(success = false, message = "Server is not in Idle state", ongoingGame = null)
             return
         }
         val now = Clock.System.now()
         val mapInfo = startup.loadMapInfo()
         if (mapInfo !is MapInfoResult.Success) {
             logger.warn("Cannot prepare game, map info load failed: $mapInfo")
-            redis.respondGamePrepared(success = false, message = "Map info load failed: ${(mapInfo as MapInfoResult.Error).errorMessage}", ongoingGame = null)
+            network.respondGamePrepared(success = false, message = "Map info load failed: ${(mapInfo as MapInfoResult.Error).errorMessage}", ongoingGame = null)
             return
         }
         val ongoingGame = OngoingGame(
@@ -143,7 +143,7 @@ class GameController(
             expectedPreparationsEnd = now + GameConstants.PREPARATIONS_PHASE_DURATION,
             mapInfo = mapInfo,
         )
-        redis.respondGamePrepared(success = true, message = null, ongoingGame = ongoingGame)
+        network.respondGamePrepared(success = true, message = null, ongoingGame = ongoingGame)
         prepareWorld()
         // Start the game in Preparation phase by default
         turnState(GameServerState.InGame(ongoingGame, GamePhase.Preparation))
@@ -175,8 +175,8 @@ class GameController(
     private fun turnState(state: GameServerState) {
         logger.info("Transitioning to state: $state")
         this.state = state
-        if (state is GameServerState.Idle) redis.clearState()
-        else redis.storeState(state)
+        if (state is GameServerState.Idle) network.clearState()
+        else network.storeState(state)
 
         cancelTimers()
         scheduleJobsForCurrentState()
@@ -344,7 +344,7 @@ class GameController(
         turnState(GameServerState.Idle)
         scope.launch {
             delay(10.seconds)
-            redis.respondGameFinished(wonTeam, game)
+            network.respondGameFinished(wonTeam, game)
         }
     }
 
@@ -379,7 +379,7 @@ class GameController(
             logger.info("Updating defense flag stand position: $coords")
             // Сохраняем стейт и перезапускаем таймеры без изменения фазы
             this.state = updated
-            redis.storeState(updated)
+            network.storeState(updated)
         }
     }
 

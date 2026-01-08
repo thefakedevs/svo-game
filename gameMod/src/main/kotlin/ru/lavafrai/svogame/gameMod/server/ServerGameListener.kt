@@ -9,11 +9,18 @@ import ru.lavafrai.svogame.gameMod.data.GamePhase
 import ru.lavafrai.svogame.gameMod.data.GameServerState
 import ru.lavafrai.svogame.gameMod.util.toCoordinates
 import ru.lavafrai.svogame.shared.models.SvoTeam
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import ru.lavafrai.svogame.gameMod.config.ServerConfig
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
 
 
 class ServerGameListener(
     val controller: GameController,
-) {
+): KoinComponent {
+    private val config by inject<ServerConfig>()
+
     @SubscribeEvent
     fun onPlayerRespawn(event: PlayerEvent.PlayerRespawnEvent) {
         val player = (event.entity as? ServerPlayer) ?: return
@@ -24,6 +31,7 @@ class ServerGameListener(
     @SubscribeEvent
     fun onPlayerJoined(event: PlayerEvent.PlayerLoggedInEvent) {
         val player = (event.entity as? ServerPlayer) ?: return
+
         if (controller.state !is GameServerState.InGame) return
         controller.preparePlayer(player)
         controller.teleportPlayerToSpawn(player)

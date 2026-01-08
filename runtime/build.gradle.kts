@@ -85,7 +85,10 @@ tasks {
         configurations = listOf(project.configurations.getByName("shadow"))
         exclude("META-INF/kotlin*")
         exclude("kotlin/**")
-        exclude("kotlinx/**")
+        //exclude("kotlinx/**")
+        exclude("kotlinx/coroutines/**")
+        exclude("kotlinx/serialization/**")
+
         exclude("org/jetbrains/**")
         exclude("org/jetbrains/annotations/**")
         exclude("org/intellij/**")

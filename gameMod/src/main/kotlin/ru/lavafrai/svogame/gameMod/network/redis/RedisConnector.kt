@@ -13,6 +13,7 @@ import redis.clients.jedis.JedisPooled
 import redis.clients.jedis.JedisPubSub
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.data.GameServerState
+import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
@@ -27,8 +28,8 @@ class RedisConnector(
     val scope: CoroutineScope,
     val json: Json,
     val logger: Logger,
-) {
-    val events = Channel<RedisIncomingEvent>()
+): NetworkConnector {
+    override val events = Channel<RedisIncomingEvent>()
     val jedis: JedisPooled = JedisPooled(config.redisUrl)
 
     init {
@@ -67,7 +68,7 @@ class RedisConnector(
         }
     }
 
-    fun respondWipeCompleted() {
+    override fun respondWipeCompleted() {
         val response = PregameWipeResponse(
             success = true,
         )
@@ -75,13 +76,13 @@ class RedisConnector(
         jedis.publish(PREGAME_WIPE_RESPONSE_CHANNEL, responseText)
     }
 
-    fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?) {
+    override fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?) {
         val response = PrepareGameResponse(success = success, message = message, game = ongoingGame)
         val responseText = json.encodeToString(response)
         jedis.publish(PREPARE_GAME_RESPONSE_CHANNEL, responseText)
     }
 
-    fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame) {
+    override fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame) {
         val response = GameFinishedResponse(
             winner = wonTeam,
             game = ongoingGame,
@@ -90,7 +91,7 @@ class RedisConnector(
         jedis.publish(GAME_FINISHED_CHANNEL, responseText)
     }
 
-    fun clearState() {
+    override fun clearState() {
         jedis.del(SERVER_STATE_PATH)
     }
 
@@ -98,14 +99,14 @@ class RedisConnector(
         logger.error("Redis serialization error: ${e.message}", e)
     }
 
-    fun storeState(
+    override fun storeState(
         state: GameServerState,
     ) {
         val stateText = json.encodeToString(state)
         jedis.set(SERVER_STATE_PATH, stateText)
     }
 
-    fun loadStateOrNull(): GameServerState {
+    override fun loadStateOrNull(): GameServerState {
         val stateText = jedis.get(SERVER_STATE_PATH) ?: return GameServerState.Idle
         return try {
             json.decodeFromString<GameServerState>(stateText)
