@@ -167,13 +167,14 @@ tasks.shadowJar {
     exclude("org/slf4j/**")
     exclude("thedarkcolour/**")
     exclude("_COROUTINE/**")
+    exclude("kotlin/**")
     // exclude("io.netty")
 
     relocate("io.ktor", "$shadowPackage.io.ktor")
     // relocate("io.netty", "$shadowPackage.io.netty")
     relocate("kotlinx", "$shadowPackage.kotlinx")
-    relocate("kotlin", "$shadowPackage.kotlin")
     relocate("com.google.gson", "$shadowPackage.com.google.gson")
+    // relocate("kotlin", "$shadowPackage.kotlin")
 }
 
 configurations.named("shadow") {
