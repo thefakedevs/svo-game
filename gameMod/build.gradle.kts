@@ -131,18 +131,19 @@ sourceSets.named("main") {
 
 dependencies {
     implementation("thedarkcolour:kotlinforforge:4.10.0")
-
     minecraft("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
-    // implementation(libs.kotlin.forge)
-    shadow(libs.koin.core)
-    shadow(libs.kotlinx.serialization.json)
+
+    compileOnly(libs.koin.core)
+    compileOnly(libs.kotlinx.serialization.json)
+    compileOnly(libs.ktor.client.core)
+    compileOnly(libs.ktor.client.cio)
+    compileOnly(libs.kotlinx.datetime)
+    compileOnly(libs.jedis)
+
     implementation(libs.kotlin.stdlib.jdk8)
-    shadow(libs.ktor.client.core)
-    shadow(libs.ktor.client.cio)
-    shadow(libs.kotlinx.datetime)
-    shadow(libs.jedis)
-    shadow(projects.shared)
-    shadow(projects.startup)
+
+    compileOnly(projects.shared)
+    compileOnly(projects.startup)
 }
 
 
