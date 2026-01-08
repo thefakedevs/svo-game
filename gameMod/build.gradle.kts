@@ -1,20 +1,11 @@
 @file:Suppress("PropertyName")
 
-import org.gradle.api.tasks.compile.JavaCompile
+import net.minecraftforge.gradle.common.util.RunConfig
 import org.gradle.jvm.tasks.Jar
-import org.gradle.language.jvm.tasks.ProcessResources
+import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import org.gradle.api.artifacts.VersionCatalogsExtension
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import de.undercouch.gradle.tasks.download.Download
-import java.io.BufferedReader
-import java.io.InputStream
-import java.io.InputStreamReader
-import kotlin.concurrent.thread
-import org.gradle.api.GradleException
-import java.time.LocalDateTime
+import org.gradle.api.NamedDomainObjectContainer
 
 plugins {
     id("eclipse")

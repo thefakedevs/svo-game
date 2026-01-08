@@ -28,8 +28,17 @@ val mapping_version: String by project
 private val libsCatalog = extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
 val javaTarget: Int = libsCatalog.findVersion("java-target").get().requiredVersion.toInt()
 
+fun getGitCommitHash(): String {
+    val os = org.apache.commons.io.output.ByteArrayOutputStream()
+    project.exec {
+        commandLine = "git rev-parse --short HEAD".split(" ")
+        standardOutput = os
+    }
+    return String(os.toByteArray()).trim()
+}
+
 group = mod_group_id
-version = "${mod_version}-runtime"
+version = mod_version+"-"+getGitCommitHash()
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(javaTarget)
@@ -94,4 +103,10 @@ tasks {
     named<ProcessResources>("processResources") {
 
     }
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("")
+    archiveBaseName.set("svoruntime")
+    archiveExtension.set("jar")
 }
