@@ -14,6 +14,7 @@ import java.io.InputStream
 import java.io.InputStreamReader
 import kotlin.concurrent.thread
 import org.gradle.api.GradleException
+import java.time.LocalDateTime
 
 plugins {
     id("eclipse")
@@ -25,6 +26,8 @@ plugins {
     id("de.undercouch.download") version "5.1.0"
     id("com.github.johnrengelman.shadow") version "8.1.1"
 }
+
+evaluationDependsOn(":runtime")
 
 repositories {
     mavenCentral()
@@ -195,3 +198,43 @@ tasks.named<Jar>("jar") {
 }
 
 tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
+
+
+val runtimeJarTask = project(":runtime").tasks.named<Jar>("jar")
+val runtimeAssembleTask = project(":runtime").tasks.named("assemble")
+val buildTimestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+
+tasks.register<Copy>("copyRuntimeToMods") {
+    group = "forge"
+    description = "Copies the latest runtime.jar to run/mods"
+
+    dependsOn(runtimeAssembleTask)
+
+    from(runtimeJarTask)
+    into(file("run/mods"))
+
+    doFirst {
+        val modsDir = file("run/mods")
+        if (modsDir.exists()) {
+            modsDir.listFiles()?.forEach { file ->
+                if (file.isFile && file.name.startsWith("svoruntime-") && file.name.endsWith(".jar")) {
+                    println("Deleteting old runtime: ${file.name}")
+                    file.delete()
+                }
+            }
+        }
+    }
+
+    rename { "svoruntime-$buildTimestamp.jar" }
+}
+
+tasks.configureEach {
+    val runMinecraftTasks = listOf("runClient", "runServer")
+    if (name in runMinecraftTasks) {
+        dependsOn("copyRuntimeToMods")
+    }
+}
+
+tasks.named<Delete>("clean") {
+    delete(fileTree("run/mods") { include("svoruntime-*.jar") })
+}
