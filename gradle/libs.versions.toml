@@ -46,6 +46,7 @@ ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "k
 luckperms-api = { module = "net.luckperms:api", version.ref = "luckperms" }
 velocitab = { module = "net.william278:velocitab", version.ref = "velocitab" }
 jedis = { module = "redis.clients:jedis", version.ref = "jedis" }
+maven-publish = { module = "org.gradle.api.publish:maven-publish" }
 
 [plugins]
 multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

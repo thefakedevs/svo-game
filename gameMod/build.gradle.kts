@@ -7,11 +7,12 @@ import java.time.format.DateTimeFormatter
 
 plugins {
     id("idea")
+    id("maven-publish")
     alias(libs.plugins.gradleforge)
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.parchmentmc.mappings.plugin)
-    alias(libs.plugins.shadow)
+    // alias(libs.plugins.shadow)
 }
 
 evaluationDependsOn(":runtime")
@@ -192,4 +193,32 @@ tasks.configureEach {
 
 tasks.named<Delete>("clean") {
     delete(fileTree("run/mods") { include("svoruntime-*.jar") })
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+
+            groupId = project.group.toString()
+            artifactId = base.archivesName.get()
+            version = project.version.toString()
+        }
+    }
+
+    repositories {
+        maven {
+            name = "reposilite"
+            url = uri("https://reposilite.artembay.ru/releases")
+
+            credentials {
+                username = gradle.extra["reposilite.user"]?.toString() ?: error("reposilite.user is not defined")
+                password = gradle.extra["reposilite.token"]?.toString() ?: error("reposilite.token is not defined")
+            }
+
+            authentication {
+                create<BasicAuthentication>("basic")
+            }
+        }
+    }
 }
