@@ -1,6 +1,7 @@
 package ru.lavafrai.svogame.startup
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.LockFile

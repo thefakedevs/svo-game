@@ -201,9 +201,9 @@ class TeamSubcommand : Subcommand {
                     val defenseTeamComponent = getTeamNameComponent("defense")
                     val spectatorsTeamComponent = getTeamNameComponent("spectators")
 
-                    val attackOnlinePlayers = attackTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
-                    val defenseOnlinePlayers = defenseTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
-                    val spectatorsOnlinePlayers = spectatorsTeam.mapNotNull { member -> plugin.server.getPlayer(member.javaUuid).getOrNull() }
+                    val attackOnlinePlayers = attackTeam.mapNotNull { member -> plugin.server.getPlayer(member.uuid).getOrNull() }
+                    val defenseOnlinePlayers = defenseTeam.mapNotNull { member -> plugin.server.getPlayer(member.uuid).getOrNull() }
+                    val spectatorsOnlinePlayers = spectatorsTeam.mapNotNull { member -> plugin.server.getPlayer(member.uuid).getOrNull() }
 
                     // Получаем всех игроков в командах
                     val playersInTeams = (attackOnlinePlayers + defenseOnlinePlayers + spectatorsOnlinePlayers).toSet()

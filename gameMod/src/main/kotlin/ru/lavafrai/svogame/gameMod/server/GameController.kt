@@ -41,7 +41,7 @@ import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
-import kotlin.time.Clock
+import kotlinx.datetime.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -320,9 +320,9 @@ class GameController(
         if (teams.getPlayerTeam(player) != null) return
         val game = getOngoingGameOrNull() ?: return
         when {
-            game.attackTeam.any { it.javaUuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Attack)
-            game.defenseTeam.any { it.javaUuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Defense)
-            game.spectatorTeam.any { it.javaUuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Spectators)
+            game.attackTeam.any { it.uuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Attack)
+            game.defenseTeam.any { it.uuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Defense)
+            game.spectatorTeam.any { it.uuid == player.uuid } -> teams.addPlayerToTeam(player, SvoTeam.Spectators)
             else -> teams.addPlayerToTeam(player, SvoTeam.Spectators)
         }
     }
@@ -691,7 +691,7 @@ class GameController(
 
         // Проверяем у каждого игрока атаки есть ли флаг
         for (attackPlayer in st.game.attackTeam) {
-            val serverPlayer = server.playerList.getPlayer(attackPlayer.javaUuid) ?: continue
+            val serverPlayer = server.playerList.getPlayer(attackPlayer.uuid) ?: continue
             if (FlagUtils.isCarryingFlag(serverPlayer)) {
                 return true
             }

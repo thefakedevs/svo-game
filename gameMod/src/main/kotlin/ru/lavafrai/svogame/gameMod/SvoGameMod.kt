@@ -25,6 +25,7 @@ import ru.lavafrai.svogame.gameMod.mc.entity.FlagListener
 import ru.lavafrai.svogame.gameMod.mc.item.FlagStandItem
 import ru.lavafrai.svogame.gameMod.server.GameController
 import ru.lavafrai.svogame.gameMod.server.OvertimeGameListener
+import thedarkcolour.kotlinforforge.forge.MOD_CONTEXT
 
 @Mod(SvoGameMod.MOD_ID)
 class SvoGameMod {
@@ -33,7 +34,7 @@ class SvoGameMod {
 
     init {
         @Suppress("DEPRECATION", "REMOVAL")
-        val modBus: IEventBus = FMLJavaModLoadingContext.get().modEventBus
+        val modBus: IEventBus = MOD_CONTEXT.getKEventBus()
 
         Blocks.BLOCKS.register(modBus)
         Items.ITEMS.register(modBus)

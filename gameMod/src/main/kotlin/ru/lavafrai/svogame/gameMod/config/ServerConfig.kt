@@ -2,6 +2,7 @@ package ru.lavafrai.svogame.gameMod.config
 
 import com.mojang.logging.LogUtils
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 

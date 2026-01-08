@@ -19,7 +19,6 @@ kotlin {
     jvmToolchain(libs.versions.java.target.get().toInt())
 
     compilerOptions {
-        optIn.add("kotlin.uuid.ExperimentalUuidApi")
         optIn.add("kotlin.time.ExperimentalTime")
     }
 }

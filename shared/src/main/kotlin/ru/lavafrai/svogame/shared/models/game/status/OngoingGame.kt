@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import ru.lavafrai.svogame.shared.models.MapInfoResult
 import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.serializers.InstantSerializer
-import kotlin.time.Instant
+import kotlinx.datetime.Instant
 
 @Serializable
 data class OngoingGame(

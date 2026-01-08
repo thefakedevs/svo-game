@@ -1,15 +1,15 @@
 [versions]
-kotlin = "2.2.20"
-ktor = "3.1.2"
-kotlinx-serialization = "1.8.1"
+kotlin = "1.9.23"
+ktor = "2.3.12"
+kotlinx-serialization = "1.6.3"
 shadow = "8.1.1"
 run-velocity = "2.3.1"
 java-target = "17" # было 21, Forge 1.20.1 требует Java 17
 idea-ext = "1.1.9"
 velocity = "3.4.0-SNAPSHOT"
 rethis = "0.3.3"
-koin = "4.1.1"
-datetime = "0.7.1"
+koin = "3.5.6"
+datetime = "0.6.0"
 gradleforge = "6.0.36"
 parchmentmc-mappings-plugin = "1.+"
 parchmentmc-mappings = "2023.09.03-1.20.1"
@@ -19,8 +19,11 @@ kreds = "0.9.1"
 okhttp = "5.1.0"
 luckperms = "5.5"
 velocitab = "1.7.9"
+coroutines = "1.8.0"
+jedis = "5.1.0"
 
 [libraries]
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
@@ -41,6 +44,7 @@ ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", 
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 luckperms-api = { module = "net.luckperms:api", version.ref = "luckperms" }
 velocitab = { module = "net.william278:velocitab", version.ref = "velocitab" }
+jedis = { module = "redis.clients:jedis", version.ref = "jedis" }
 
 [plugins]
 multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
