@@ -1,10 +1,11 @@
 @file:Suppress("PropertyName")
 import org.gradle.language.jvm.tasks.ProcessResources
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.jvm.tasks.Jar
 
 plugins {
-    id("eclipse")
     id("idea")
+    id("maven-publish")
     alias(libs.plugins.gradleforge)
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlinx.serialization)
@@ -96,6 +97,10 @@ tasks {
         finalizedBy("reobfJar")
     }
 
+    named<Jar>("jar") {
+        archiveClassifier.set("lite")
+    }
+
     assemble {
         dependsOn(named("shadowJar"))
     }
@@ -109,4 +114,32 @@ tasks.shadowJar {
     archiveClassifier.set("")
     archiveBaseName.set("svoruntime")
     archiveExtension.set("jar")
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            artifact(tasks.shadowJar)
+
+            groupId = project.group.toString()
+            artifactId = "svoruntime"
+            version = project.version.toString()
+        }
+    }
+
+    repositories {
+        maven {
+            name = "reposilite"
+            url = uri("https://reposilite.artembay.ru/releases")
+
+            credentials {
+                username = gradle.extra["reposilite.user"]?.toString() ?: error("reposilite.user is not defined")
+                password = gradle.extra["reposilite.token"]?.toString() ?: error("reposilite.token is not defined")
+            }
+
+            authentication {
+                create<BasicAuthentication>("basic")
+            }
+        }
+    }
 }
