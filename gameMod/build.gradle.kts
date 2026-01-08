@@ -112,20 +112,14 @@ minecraft {
                 }
             }
         }
-        create("client") { property("forge.enabledGameTestNamespaces", mod_id) }
+
+        create("client") {
+            property("forge.enabledGameTestNamespaces", mod_id)
+        }
+
         create("server") {
             property("forge.enabledGameTestNamespaces", mod_id)
             args("--nogui")
-        }
-        create("gameTestServer") { property("forge.enabledGameTestNamespaces", mod_id) }
-        create("data") {
-            workingDirectory(project.file("run-data"))
-            args(
-                "--mod", mod_id,
-                "--all",
-                "--output", file("src/generated/resources/").absolutePath,
-                "--existing", file("src/main/resources/").absolutePath
-            )
         }
     }
 }
@@ -140,7 +134,6 @@ dependencies {
 
     minecraft("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
     // implementation(libs.kotlin.forge)
-    implementation(platform(libs.koin.bom))
     shadow(libs.koin.core)
     shadow(libs.kotlinx.serialization.json)
     implementation(libs.kotlin.stdlib.jdk8)
@@ -168,17 +161,11 @@ tasks.shadowJar {
     exclude("thedarkcolour/**")
     exclude("_COROUTINE/**")
     exclude("kotlin/**")
-    // exclude("io.netty")
+    exclude("kotlinx/**")
+    exclude("io.netty")
 
     relocate("io.ktor", "$shadowPackage.io.ktor")
-    // relocate("io.netty", "$shadowPackage.io.netty")
-    relocate("kotlinx", "$shadowPackage.kotlinx")
     relocate("com.google.gson", "$shadowPackage.com.google.gson")
-    // relocate("kotlin", "$shadowPackage.kotlin")
-}
-
-configurations.named("shadow") {
-    exclude(group = "io.netty")
 }
 
 tasks.assemble {
@@ -207,136 +194,3 @@ tasks.named<Jar>("jar") {
 }
 
 tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
-
-tasks.withType<KotlinCompile>().configureEach {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.fromTarget(javaTarget.toString()))
-        freeCompilerArgs.addAll("-Xjsr305=strict")
-    }
-}
-
-// Новые задачи для производственного сервера
-
-val forgeInstallerUrl = "https://maven.minecraftforge.net/net/minecraftforge/forge/${minecraft_version}-${forge_version}/forge-${minecraft_version}-${forge_version}-installer.jar"
-val productionDir = file("runProduction")
-// Маркерный файл для кэширования установки. Зависит от версий, чтобы при их смене установка перезапускалась.
-val installMarker = productionDir.resolve(".forge_installed_${minecraft_version}-${forge_version}.marker")
-
-tasks.register<Download>("downloadForgeInstaller") {
-    src(forgeInstallerUrl)
-    dest(buildDir.resolve("forge-installer.jar"))
-    overwrite(false)
-}
-
-// Отдельная и кэшируемая задача установки Forge сервера
-tasks.register<JavaExec>("setupProductionServer") {
-    group = "Setup"
-    description = "Installs/updates Forge server into ${productionDir} (cached with a marker)."
-
-    dependsOn("downloadForgeInstaller")
-
-    workingDir = productionDir
-
-    // Входы/выходы для up-to-date
-    inputs.file(buildDir.resolve("forge-installer.jar"))
-    inputs.property("minecraft_version", minecraft_version)
-    inputs.property("forge_version", forge_version)
-    outputs.file(installMarker)
-
-    doFirst {
-        if (!productionDir.exists()) {
-            productionDir.mkdirs()
-        }
-        if (!productionDir.resolve("eula.txt").exists()) {
-            productionDir.resolve("eula.txt").writeText("eula=true")
-        }
-    }
-
-    mainClass.set("net.minecraftforge.installer.SimpleInstaller")
-    classpath(files(buildDir.resolve("forge-installer.jar")))
-    args("--installServer")
-
-    doLast {
-        // Создаем/обновляем маркер установки с метаданными
-        installMarker.writeText(
-            "installedAt=${DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(ZonedDateTime.now())}\n" +
-                "minecraft=${minecraft_version}\nforge=${forge_version}\n"
-        )
-    }
-}
-
-
-// ИСПРАВЛЕННАЯ ЗАДАЧА С РУЧНЫМ УПРАВЛЕНИЕМ ПРОЦЕССОМ И ЛОГАМИ
-tasks.register("runProductionServer") {
-    dependsOn("assemble") // установка больше не запускается автоматически
-    group = "Application"
-    description = "Runs the production server via script and waits for it. Use setupProductionServer to install/update."
-
-    doLast {
-        val isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows
-        val expectedScript = if (isWindows) productionDir.resolve("run.bat") else productionDir.resolve("run.sh")
-        if (!expectedScript.exists()) {
-            throw GradleException("Forge сервер не установлен в '${productionDir}'. Сначала выполните задачу :${project.path.replace(":${project.name}", "").ifEmpty { project.name }}:setupProductionServer или вручную установите сервер.")
-        }
-
-        // --- Шаг 1: Копирование JAR-файла мода ---
-        val releaseJar = project.layout.buildDirectory.dir("libs").get().asFile
-            .resolve("${base.archivesName.get()}-${project.version}.jar")
-        val modsDir = productionDir.resolve("mods")
-        if (!modsDir.exists()) {
-            modsDir.mkdirs()
-        }
-        modsDir.listFiles()?.forEach {
-            if (it.name.startsWith(base.archivesName.get())) {
-                it.delete()
-            }
-        }
-        copy {
-            from(releaseJar)
-            into(modsDir)
-        }
-
-        // --- Шаг 2: Подготовка и запуск процесса ---
-        val command = if (isWindows) {
-            listOf("cmd", "/c", "run.bat", "--nogui")
-        } else {
-            listOf("sh", "run.sh", "--nogui")
-        }
-
-        logger.lifecycle("Starting server with command: ${command.joinToString(" ")}")
-
-        val process = ProcessBuilder(command)
-            .directory(productionDir)
-            .redirectInput(ProcessBuilder.Redirect.INHERIT) // Ввод из консоли IDE по-прежнему работает
-            .start()
-
-        // --- Шаг 3 (ИЗМЕНЕНО): Ручное чтение логов для отображения в реальном времени ---
-        fun pipeStreamToLogger(stream: InputStream, isError: Boolean) {
-            thread(isDaemon = false) {
-                BufferedReader(InputStreamReader(stream)).forEachLine { line ->
-                    if (isError) {
-                        logger.error(line)
-                    } else {
-                        logger.lifecycle(line)
-                    }
-                }
-            }
-        }
-
-        pipeStreamToLogger(process.inputStream, isError = false)
-        pipeStreamToLogger(process.errorStream, isError = true)
-
-        // --- Шаг 4: Гарантированное завершение процесса ---
-        val shutdownHook = thread(start = false, name = "ServerShutdownHook") {
-            logger.lifecycle("Shutdown hook triggered. Stopping server process...")
-            process.destroyForcibly()
-        }
-        Runtime.getRuntime().addShutdownHook(shutdownHook)
-
-        // --- Шаг 5: Ожидание завершения процесса ---
-        val exitCode = process.waitFor()
-        Runtime.getRuntime().removeShutdownHook(shutdownHook)
-
-        logger.lifecycle("Server process finished with exit code: $exitCode")
-    }
-}
