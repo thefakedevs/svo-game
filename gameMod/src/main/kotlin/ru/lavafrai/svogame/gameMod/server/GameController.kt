@@ -23,6 +23,7 @@ import org.koin.core.component.inject
 import ru.lavafrai.svogame.gameMod.api.events.FlagStandUpdatedEvent
 import ru.lavafrai.svogame.gameMod.api.events.GameEndedEvent
 import ru.lavafrai.svogame.gameMod.api.events.GamePhaseChangedEvent
+import ru.lavafrai.svogame.gameMod.api.events.GameResumedEvent
 import ru.lavafrai.svogame.gameMod.api.events.GameStartedEvent
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagUtils
 import org.koin.core.context.startKoin
@@ -111,6 +112,8 @@ class GameController(
             }
             is GameServerState.InGame -> {
                 // Re-arm timers according to the saved game timeline
+                logger.info("Game was restored from storage. Firing GameResumedEvent.")
+                MinecraftForge.EVENT_BUS.post(GameResumedEvent(loadedState.game))
                 scheduleJobsForCurrentState()
             }
             else -> {}

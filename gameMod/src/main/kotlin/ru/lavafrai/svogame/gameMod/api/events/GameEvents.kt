@@ -16,6 +16,11 @@ abstract class SvoGameEvent : Event()
 class GameStartedEvent(val game: OngoingGame) : SvoGameEvent()
 
 /**
+ * Fired when a game is resumed from storage during mod initialization.
+ */
+class GameResumedEvent(val game: OngoingGame) : SvoGameEvent()
+
+/**
  * Fired when the game phase changes (e.g. PREPARATION -> GAME, GAME -> OVERTIME).
  */
 class GamePhaseChangedEvent(

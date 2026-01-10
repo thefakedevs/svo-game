@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.shadow)
     alias(libs.plugins.idea.ext)
     alias(libs.plugins.run.velocity)
+    alias(libs.plugins.ktor)
 }
 
 fun getGitCommitHash(): String {
