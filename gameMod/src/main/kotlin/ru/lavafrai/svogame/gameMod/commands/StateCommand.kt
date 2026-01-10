@@ -14,7 +14,7 @@ class StateCommand {
     companion object {
         fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
             dispatcher.register(
-                Commands.literal("svogame")
+                Commands.literal("svoctf")
                     .requires { source -> source.hasPermission(2) }
                     .then(
                         Commands.literal("state")

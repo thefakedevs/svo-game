@@ -35,7 +35,7 @@ object TestModeCommands : KoinComponent {
 
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(
-            Commands.literal("svogame")
+            Commands.literal("svoctf")
                 .requires { it.hasPermission(2) } // Operators only
                 .then(
                     Commands.literal("wipe")
