@@ -2,13 +2,10 @@ package ru.lavafrai.svogame.gameMod.commands
 
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
-import net.minecraft.ChatFormatting
+import com.mojang.logging.LogUtils
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
-import net.minecraftforge.event.RegisterCommandsEvent
-import net.minecraftforge.event.entity.player.PlayerEvent
-import net.minecraftforge.eventbus.api.SubscribeEvent
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import ru.lavafrai.svogame.gameMod.config.loadConfig
@@ -24,31 +21,17 @@ import ru.lavafrai.svogame.shared.models.toPlayerId
 import java.util.UUID
 
 object TestModeCommands : KoinComponent {
+    private val logger = LogUtils.getLogger()
     private val network by inject<NetworkConnector>()
     private val startup by inject<StartupConnector>()
 
-    @SubscribeEvent
-    fun onRegisterCommands(event: RegisterCommandsEvent) {
+    fun registerCommands(dispatcher: CommandDispatcher<CommandSourceStack>) {
         val config = loadConfig()
         if (config?.testMode == true) {
-            register(event.dispatcher)
+            register(dispatcher)
         }
     }
 
-    @SubscribeEvent
-    fun onPlayerLogin(event: PlayerEvent.PlayerLoggedInEvent) {
-        val config = loadConfig()
-        if (config?.testMode == true) {
-            event.entity.sendSystemMessage(
-                Component.literal("[SVOGame] WARNING: Server is running in DEBUG/TEST MODE")
-                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-            )
-            event.entity.sendSystemMessage(
-                Component.literal("Some features are emulated. Use /svogame to control the game.")
-                    .withStyle(ChatFormatting.YELLOW)
-            )
-        }
-    }
 
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(
@@ -62,7 +45,7 @@ object TestModeCommands : KoinComponent {
                                 val mapId = StringArgumentType.getString(context, "map")
                                 val request = PregameWipeRequest(MapId(mapId))
                                 network.events.trySend(RedisIncomingEvent.WipeRequest(request))
-                                context.source.sendSystemMessage(net.minecraft.network.chat.Component.literal("Emulated WipeRequest for map $mapId"))
+                                context.source.sendSystemMessage(Component.literal("Emulated WipeRequest for map $mapId"))
                                 1
                             }
                     )
@@ -87,7 +70,7 @@ object TestModeCommands : KoinComponent {
                                 spectatorTeam = emptyList()
                             )
                             network.events.trySend(RedisIncomingEvent.PrepareGame(request))
-                            context.source.sendSystemMessage(net.minecraft.network.chat.Component.literal("Emulated PrepareGame request (GameID: ${request.gameId})"))
+                            context.source.sendSystemMessage(Component.literal("Emulated PrepareGame request (GameID: ${request.gameId})"))
                             1
                         }
                 )
@@ -96,7 +79,7 @@ object TestModeCommands : KoinComponent {
                         .executes { context ->
                             val player = context.source.player
                             if (player == null) {
-                                context.source.sendFailure(net.minecraft.network.chat.Component.literal("Command must be executed by a player"))
+                                context.source.sendFailure(Component.literal("Command must be executed by a player"))
                                 return@executes 0
                             }
 
@@ -117,7 +100,7 @@ object TestModeCommands : KoinComponent {
                             )
 
                             startup.setEmulatedMapInfo(mapInfo)
-                            context.source.sendSystemMessage(net.minecraft.network.chat.Component.literal("Enabled MapInfo emulation at current position"))
+                            context.source.sendSystemMessage(Component.literal("Enabled MapInfo emulation at current position"))
                             1
                         }
                 )

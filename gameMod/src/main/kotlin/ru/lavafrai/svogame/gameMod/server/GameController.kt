@@ -20,6 +20,10 @@ import net.minecraft.world.phys.AABB
 import net.minecraftforge.common.MinecraftForge
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import ru.lavafrai.svogame.gameMod.api.events.FlagStandUpdatedEvent
+import ru.lavafrai.svogame.gameMod.api.events.GameEndedEvent
+import ru.lavafrai.svogame.gameMod.api.events.GamePhaseChangedEvent
+import ru.lavafrai.svogame.gameMod.api.events.GameStartedEvent
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagUtils
 import org.koin.core.context.startKoin
 import ru.lavafrai.svogame.gameMod.NotificationManager
@@ -78,6 +82,7 @@ class GameController(
         logger.info("[${SvoGameMod.MOD_ID}] GameController initialized")
         MinecraftForge.EVENT_BUS.register(this)
         MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
+        MinecraftForge.EVENT_BUS.register(OvertimeGameListener(this))
 
         scope.launch {
             val redisConnector by inject<NetworkConnector>()
@@ -134,6 +139,7 @@ class GameController(
             return
         }
         val ongoingGame = OngoingGame(
+            gameId = request.gameId,
             startTime = now,
             players = request.players,
             attackTeam = request.attackTeam,
@@ -173,7 +179,21 @@ class GameController(
     }
 
     private fun turnState(state: GameServerState) {
+        val oldState = this.state
         logger.info("Transitioning to state: $state")
+
+        // Event Firing Logic
+        if (oldState !is GameServerState.InGame && state is GameServerState.InGame) {
+             // Started a new game
+             MinecraftForge.EVENT_BUS.post(GameStartedEvent(state.game))
+        }
+
+        if (oldState is GameServerState.InGame && state is GameServerState.InGame) {
+            if (oldState.phase != state.phase) {
+                MinecraftForge.EVENT_BUS.post(GamePhaseChangedEvent(state.game, oldState.phase, state.phase))
+            }
+        }
+
         this.state = state
         if (state is GameServerState.Idle) network.clearState()
         else network.storeState(state)
@@ -340,6 +360,8 @@ class GameController(
             return
         }
         val game = (state as GameServerState.InGame).game
+        MinecraftForge.EVENT_BUS.post(GameEndedEvent(game, wonTeam))
+
         logger.info("Finishing game, won team: $wonTeam")
         turnState(GameServerState.Idle)
         scope.launch {
@@ -380,6 +402,7 @@ class GameController(
             // Сохраняем стейт и перезапускаем таймеры без изменения фазы
             this.state = updated
             network.storeState(updated)
+            MinecraftForge.EVENT_BUS.post(FlagStandUpdatedEvent(coords))
         }
     }
 
