@@ -37,8 +37,8 @@ data class Coordinates(
 data class AABB(
     @SerialName("dimension") val dimension: String,
     @SerialName("min_x") val minX: Long,
-    @SerialName("min_y") val minZ: Long,
-    @SerialName("min_z") val minY: Long,
+    @SerialName("min_y") val minY: Long,
+    @SerialName("min_z") val minZ: Long,
     @SerialName("max_x") val maxX: Long,
     @SerialName("max_y") val maxY: Long,
     @SerialName("max_z") val maxZ: Long,
