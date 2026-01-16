@@ -40,5 +40,7 @@
   "overtime.started": "§c§lOVERTIME! §r§7Carry the flag, otherwise the attack will lose!",
 
   "bossbar.overtime.text": "§c§lOVERTIME",
-  "bossbar.overtime.time_ended": "§4§lOVERTIME (TIME'S UP)"
+  "bossbar.overtime.time_ended": "§4§lOVERTIME (TIME'S UP)",
+
+  "safezone.blockplace.denied": "You cannot place blocks in this zone"
 }

@@ -78,6 +78,7 @@ class GameController(
         logger.info("[${SvoGameMod.MOD_ID}] GameController initialized")
         MinecraftForge.EVENT_BUS.register(this)
         MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
+        MinecraftForge.EVENT_BUS.register(SafezoneListener(this))
 
         scope.launch {
             val redisConnector by inject<RedisConnector>()
@@ -168,6 +169,7 @@ class GameController(
         }
 
         turnState(GameServerState.InGame(adjustedGame, GamePhase.Game, stand))
+        teleportAttackPlayersIfTooFar(adjustedGame)
         notification.notifyGameEndTime(adjustedGame.expectedEnd)
         notification.notifyGameStarted()
     }
@@ -369,6 +371,36 @@ class GameController(
             player.yRot,
             player.xRot
         )
+    }
+
+    /**
+     * Телепортирует игроков атаки на спавн, если они находятся дальше 20 блоков от attackRespawnZone
+     */
+    private fun teleportAttackPlayersIfTooFar(game: OngoingGame) {
+        val attackRespawnZone = game.mapInfo.attackRespawnZone
+        val maxDistance = 20.0
+
+        for (playerId in game.attackTeam) {
+            val player = server.playerList.getPlayer(playerId.javaUuid) ?: continue
+
+            val playerX = player.x
+            val playerY = player.y
+            val playerZ = player.z
+
+            // Вычисляем расстояние до ближайшей точки attackRespawnZone
+            val closestX = playerX.coerceIn(attackRespawnZone.minX.toDouble(), attackRespawnZone.maxX.toDouble())
+            val closestY = playerY.coerceIn(attackRespawnZone.minY.toDouble(), attackRespawnZone.maxY.toDouble())
+            val closestZ = playerZ.coerceIn(attackRespawnZone.minZ.toDouble(), attackRespawnZone.maxZ.toDouble())
+
+            val distanceSquared = (playerX - closestX) * (playerX - closestX) +
+                                  (playerY - closestY) * (playerY - closestY) +
+                                  (playerZ - closestZ) * (playerZ - closestZ)
+
+            if (distanceSquared > maxDistance * maxDistance) {
+                logger.info("Attack player ${player.name.string} is too far from attackRespawnZone (distance=${kotlin.math.sqrt(distanceSquared)}). Teleporting to spawn.")
+                teleportPlayerToSpawn(player)
+            }
+        }
     }
 
     // === New logic for defense flag stand ===

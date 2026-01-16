@@ -40,5 +40,7 @@
   "overtime.started": "§c§lОВЕРТАЙМ! §r§7Донесите флаг иначе атака проиграет!",
 
   "bossbar.overtime.text": "§c§lДополнительное время",
-  "bossbar.overtime.time_ended": "§4§lДополнительное время (ВРЕМЯ ИСТЕКЛО)"
+  "bossbar.overtime.time_ended": "§4§lДополнительное время (ВРЕМЯ ИСТЕКЛО)",
+
+  "safezone.blockplace.denied": "В этой зоне нельзя ставить блоки"
 }
