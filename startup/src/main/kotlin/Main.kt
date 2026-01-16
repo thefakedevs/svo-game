@@ -258,7 +258,8 @@ fun main() {
             archivePath = mapInfo.archivePath,
             extractPath = mapInfo.extractPath,
             attackRespawn = mapInfo.respawns.attackRespawn,
-            defenseRespawn = mapInfo.respawns.defenseRespawn
+            defenseRespawn = mapInfo.respawns.defenseRespawn,
+            safezones = listOf(mapInfo.safezones)
         )
         mapLoader.saveMapInfoResult(mapInfoPath, mapInfoResult)
         mapLoader.deleteLockFile(lockFilePath)

@@ -12,7 +12,8 @@ sealed class MapInfoResult {
         @SerialName("archive_path") val archivePath: String,
         @SerialName("extract_path") val extractPath: String,
         @SerialName("attack_respawn") val attackRespawn: Coordinates,
-        @SerialName("defense_respawn") val defenseRespawn: Coordinates
+        @SerialName("defense_respawn") val defenseRespawn: Coordinates,
+        @SerialName("safezones") val safezones: List<Coordinates> = emptyList()
     ) : MapInfoResult()
 
     @Serializable
