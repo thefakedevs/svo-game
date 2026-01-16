@@ -1,3 +1,17 @@
+import java.util.Properties
+
+val localProperties = Properties()
+val localPropertiesFile = file("local.properties")
+
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use {
+        localProperties.load(it)
+    }
+    localProperties.forEach { key, value ->
+        gradle.extra[key.toString()] = value
+    }
+}
+
 rootProject.name = "svo-game"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
@@ -75,3 +89,4 @@ include(":startup")
 include(":velocityPlugin")
 include(":gameMod")
 include(":shared")
+include(":runtime")

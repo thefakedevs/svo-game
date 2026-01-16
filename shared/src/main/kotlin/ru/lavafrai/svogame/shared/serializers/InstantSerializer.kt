@@ -1,11 +1,21 @@
 package ru.lavafrai.svogame.shared.serializers
 
-import kotlinx.datetime.format.DateTimeComponents
-import kotlinx.datetime.serializers.FormattedInstantSerializer
-import kotlin.time.Instant
+import kotlinx.datetime.Instant
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
-class InstantSerializer: FormattedInstantSerializer(
-    "ru.lavafrai.svogame.shared.serializers.InstantSerializer",
-    DateTimeComponents.Formats.ISO_DATE_TIME_OFFSET
-) {
+object InstantSerializer : KSerializer<Instant> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("Instant", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: Instant) {
+        encoder.encodeString(value.toString())
+    }
+
+    override fun deserialize(decoder: Decoder): Instant {
+        return Instant.parse(decoder.decodeString())
+    }
 }

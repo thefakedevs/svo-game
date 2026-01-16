@@ -45,3 +45,4 @@ bin/
 /velocityPlugin/run/
 /gameMod/run/
 /gameMod/runProduction/
+/local.properties

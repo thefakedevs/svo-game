@@ -10,7 +10,9 @@ import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.NotificationManager
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.config.loadConfig
+import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
+import ru.lavafrai.svogame.gameMod.network.test.TestNetworkConnector
 import ru.lavafrai.svogame.gameMod.restarter.NaiveServerRestarter
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.server.GameController
@@ -25,7 +27,14 @@ fun gameModule(
     single<ServerConfig> { loadConfig() ?: error("Failed to load configuration. Please check svo_game_config.json") }
     single<ServerRestarter> { NaiveServerRestarter(get(), get()) }
     single<Logger> { LogUtils.getLogger() }
-    single<RedisConnector> { RedisConnector(get(), get(), get(), get()) }
+    single<NetworkConnector> {
+        val config = get<ServerConfig>()
+        if (config.testMode) {
+            TestNetworkConnector(get(), get(), get(), get())
+        } else {
+            RedisConnector(get(), get(), get(), get())
+        }
+    }
     single<CoroutineScope> { CoroutineScope(Dispatchers.Default) }
     single<StartupConnector> { StartupConnector(get()) }
     single<NotificationManager> { NotificationManager(get()) }

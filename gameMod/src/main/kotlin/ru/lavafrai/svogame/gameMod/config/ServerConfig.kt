@@ -2,6 +2,7 @@ package ru.lavafrai.svogame.gameMod.config
 
 import com.mojang.logging.LogUtils
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -9,6 +10,7 @@ import java.io.File
 data class ServerConfig(
     val redisUrl: String = "http://localhost:6379",
     val restartParam: String = "java -jar server.jar nogui",
+    val testMode: Boolean = true
 )
 
 fun loadConfig(): ServerConfig? {
@@ -23,7 +25,7 @@ fun loadConfig(): ServerConfig? {
             val exampleConfig = ServerConfig()
             LogUtils.getLogger().warn("Config file does not exist: ${configFile.absolutePath}")
             configFile.writeText(json.encodeToString(exampleConfig))
-            null
+            exampleConfig
         }
     } catch (e: Exception) {
         e.printStackTrace()

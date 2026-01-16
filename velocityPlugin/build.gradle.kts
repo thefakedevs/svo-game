@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.shadow)
     alias(libs.plugins.idea.ext)
     alias(libs.plugins.run.velocity)
+    alias(libs.plugins.ktor)
 }
 
 fun getGitCommitHash(): String {
@@ -28,10 +29,11 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.core)
-    implementation(libs.rethis)
+    implementation(libs.jedis)
     implementation(libs.koin.core)
     implementation(platform(libs.koin.bom))
     implementation(libs.kotlinx.datetime)
+    implementation(libs.kotlinx.coroutines.core)
 }
 
 tasks {
@@ -46,7 +48,6 @@ kotlin {
     jvmToolchain(targetJavaVersion)
 
     compilerOptions {
-        optIn.add("kotlin.uuid.ExperimentalUuidApi")
         optIn.add("kotlin.time.ExperimentalTime")
     }
 }

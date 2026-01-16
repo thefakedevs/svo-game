@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.server.command
+package ru.lavafrai.svogame.gameMod.commands
 
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.context.CommandContext
@@ -13,9 +13,12 @@ class SkipPrepCommand {
     companion object {
         fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
             dispatcher.register(
-                Commands.literal("skipprep")
+                Commands.literal("svoctf")
                     .requires { source -> source.hasPermission(2) } // Op level 2
-                    .executes { context -> skipPrep(context) }
+                    .then(
+                        Commands.literal("skipprep")
+                            .executes { context -> skipPrep(context) }
+                    )
             )
         }
 

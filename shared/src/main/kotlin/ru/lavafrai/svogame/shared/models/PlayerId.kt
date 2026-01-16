@@ -2,16 +2,12 @@ package ru.lavafrai.svogame.shared.models
 
 import kotlinx.serialization.Serializable
 import java.util.*
-import kotlin.uuid.Uuid
-import kotlin.uuid.toJavaUuid
-import kotlin.uuid.toKotlinUuid
+import ru.lavafrai.svogame.shared.serializers.UuidSerializer
 
 @Serializable
 data class PlayerId(
-    val uuid: Uuid,
-) {
-    val javaUuid
-        get() = uuid.toJavaUuid()
-}
+    @Serializable(UuidSerializer::class) val uuid: UUID,
+)
 
-fun UUID.toPlayerId() = PlayerId(this.toKotlinUuid())
+fun UUID.toPlayerId() = PlayerId(this)
+

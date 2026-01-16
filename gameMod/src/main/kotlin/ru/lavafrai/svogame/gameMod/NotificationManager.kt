@@ -11,7 +11,7 @@ import ru.lavafrai.svogame.gameMod.server.GameController
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
+import kotlinx.datetime.Instant
 
 class NotificationManager(
     val controller: GameController,

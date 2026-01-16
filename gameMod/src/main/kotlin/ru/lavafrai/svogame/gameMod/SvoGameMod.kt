@@ -12,19 +12,18 @@ import net.minecraftforge.eventbus.api.IEventBus
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
 import net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext
 import net.minecraftforge.fml.loading.FMLEnvironment
 import net.minecraftforge.registries.DeferredRegister
 import net.minecraftforge.registries.ForgeRegistries
 import net.minecraftforge.registries.RegistryObject
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
+import ru.lavafrai.svogame.gameMod.core.ModListeners
 import ru.lavafrai.svogame.gameMod.mc.block.FlagStandBlock
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
-import ru.lavafrai.svogame.gameMod.mc.entity.FlagListener
 import ru.lavafrai.svogame.gameMod.mc.item.FlagStandItem
 import ru.lavafrai.svogame.gameMod.server.GameController
-import ru.lavafrai.svogame.gameMod.server.OvertimeGameListener
+import thedarkcolour.kotlinforforge.forge.MOD_CONTEXT
 
 @Mod(SvoGameMod.MOD_ID)
 class SvoGameMod {
@@ -33,7 +32,7 @@ class SvoGameMod {
 
     init {
         @Suppress("DEPRECATION", "REMOVAL")
-        val modBus: IEventBus = FMLJavaModLoadingContext.get().modEventBus
+        val modBus: IEventBus = MOD_CONTEXT.getKEventBus()
 
         Blocks.BLOCKS.register(modBus)
         Items.ITEMS.register(modBus)
@@ -43,7 +42,9 @@ class SvoGameMod {
         modBus.register(ClientSetup)
         modBus.register(Entities)
 
-        MinecraftForge.EVENT_BUS.register(FlagListener)
+        // Unified Registry Initialization
+        ModListeners.register()
+        MinecraftForge.EVENT_BUS.register(ru.lavafrai.svogame.gameMod.commands.CommandManager)
     }
 
     @SubscribeEvent
@@ -52,8 +53,6 @@ class SvoGameMod {
         if (!this::gameController.isInitialized) {
             logger.info("[$MOD_ID] Initializing GameController (dist=${FMLEnvironment.dist})")
             gameController = GameController(this, event.server)
-            // Регистрируем OvertimeGameListener
-            MinecraftForge.EVENT_BUS.register(OvertimeGameListener(gameController))
         } else {
             logger.warn("[$MOD_ID] GameController is already initialized, skipping")
         }

@@ -9,6 +9,13 @@ import java.io.File
 class StartupConnector(
     val json: Json,
 ) {
+    private var emulatedMapInfo: MapInfoResult? = null
+
+    fun setEmulatedMapInfo(info: MapInfoResult) {
+        emulatedMapInfo = info
+        println("MapInfo emulation enabled")
+    }
+
     fun requestWipe(map: MapId) {
         val lockfile = LockFile(
             mapToLoad = map,
@@ -20,6 +27,8 @@ class StartupConnector(
     }
 
     fun loadMapInfo(): MapInfoResult {
+        if (emulatedMapInfo != null) return emulatedMapInfo!!
+
         val infoFile = File("mapinfo.json")
         if (!infoFile.exists()) {
             return MapInfoResult.Error("Map info file not found")

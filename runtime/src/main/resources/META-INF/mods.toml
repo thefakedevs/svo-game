@@ -1,0 +1,10 @@
+modLoader="javafml"
+loaderVersion="[0,)"
+license="MIT"
+
+[[mods]]
+modId="svoruntime"
+version="1.0.0"
+displayName="SVO Runtime Libraries"
+description='Provides shared libraries (Koin/Ktor/etc.) for other mods.'
+# optional: display = false (не во всех версиях поддержается)

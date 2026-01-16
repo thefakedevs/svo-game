@@ -4,10 +4,13 @@ import kotlinx.serialization.Serializable
 import ru.lavafrai.svogame.shared.models.MapInfoResult
 import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.serializers.InstantSerializer
-import kotlin.time.Instant
+import kotlinx.datetime.Instant
+import ru.lavafrai.svogame.shared.serializers.UuidSerializer
+import java.util.UUID
 
 @Serializable
 data class OngoingGame(
+    @Serializable(UuidSerializer::class) val gameId: UUID,
     @Serializable(InstantSerializer::class) val startTime: Instant,
     @Serializable(InstantSerializer::class) val expectedPreparationsEnd: Instant,
     @Serializable(InstantSerializer::class) val expectedEnd: Instant,

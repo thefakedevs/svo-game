@@ -4,6 +4,10 @@ import com.mojang.logging.LogUtils
 import net.minecraftforge.event.TickEvent
 import net.minecraftforge.event.entity.player.PlayerInteractEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
+import net.minecraftforge.common.MinecraftForge
+import ru.lavafrai.svogame.gameMod.api.events.FlagDeliveredEvent
+import ru.lavafrai.svogame.gameMod.api.events.FlagDroppedEvent
+import ru.lavafrai.svogame.gameMod.api.events.FlagPickedUpEvent
 import ru.lavafrai.svogame.gameMod.data.GamePhase
 import ru.lavafrai.svogame.gameMod.data.GameServerState
 import ru.lavafrai.svogame.gameMod.server.GameController
@@ -27,7 +31,8 @@ object FlagListener {
             logger.info("Player ${player.name.string} started carrying the flag")
             event.isCanceled = true
             val controller = GameController.getInstance() ?: return
-            controller.notification?.notifyFlagRaised(player)
+            controller.notification.notifyFlagRaised(player)
+            MinecraftForge.EVENT_BUS.post(FlagPickedUpEvent(player, entity))
 
             // Обработка для овертайма: флаг поднят
             val st = controller.state as? GameServerState.InGame
@@ -49,8 +54,10 @@ object FlagListener {
 
             if (stoppedCarry) {
                 val gameController = GameController.getInstance() ?: return
+
                 logger.info("Player ${player.name.string} stopped carrying the flag")
                 gameController.notification.notifyFlagDropped(player)
+                MinecraftForge.EVENT_BUS.post(FlagDroppedEvent(player, passenger))
 
                 // Обработка для овертайма: флаг сброшен
                 val st = gameController.state as? GameServerState.InGame
@@ -69,6 +76,7 @@ object FlagListener {
                 val flag = passenger
                 FlagUtils.stopCarryFlag(player, flag)
                 flag.discard()
+                MinecraftForge.EVENT_BUS.post(FlagDeliveredEvent(player, flag))
 
                 // Обработка для овертайма: флаг доставлен
                 if (game.phase == GamePhase.Overtime) {

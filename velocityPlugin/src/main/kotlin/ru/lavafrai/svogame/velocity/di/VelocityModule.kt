@@ -7,5 +7,5 @@ import ru.lavafrai.svogame.velocity.connector.impl.RedisGameServerConnectorImpl
 
 val velocityModule = module {
     single<Json> { Json { ignoreUnknownKeys = true; encodeDefaults = true } }
-    single<GameServerConnector> { RedisGameServerConnectorImpl(get(), get(), get()) }
+    single<GameServerConnector> { RedisGameServerConnectorImpl(get(), get(), get(), get(), get()) }
 }

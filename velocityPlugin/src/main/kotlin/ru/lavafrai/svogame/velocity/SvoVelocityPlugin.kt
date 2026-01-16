@@ -7,7 +7,7 @@ import com.velocitypowered.api.plugin.Plugin
 import com.velocitypowered.api.proxy.Player
 import com.velocitypowered.api.proxy.ProxyServer
 import com.velocitypowered.api.proxy.server.RegisteredServer
-import eu.vendeli.rethis.ReThis
+import redis.clients.jedis.JedisPooled
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.consumeEach
 import net.kyori.adventure.key.Key
@@ -57,7 +57,7 @@ class SvoVelocityPlugin @Inject constructor(
             single<Logger> { this@SvoVelocityPlugin.logger }
             single<ProxyServer> { this@SvoVelocityPlugin.server }
             single<SvoVelocityConfig> { config }
-            single<ReThis> { ReThis(config.redisUrl) }
+            single<JedisPooled> { JedisPooled(config.redisUrl) }
             single<CoroutineScope> { pluginScope }
         }
 
@@ -131,7 +131,7 @@ class SvoVelocityPlugin @Inject constructor(
     fun selectPlayerInitialServer(player: Player): RegisteredServer {
         if (getStatus() is SvoGameStatus.InGame) {
             val ongoingGame = (getStatus() as SvoGameStatus.InGame).ongoingGame
-            val playerInGame = ongoingGame.players.any { it.javaUuid == player.uniqueId }
+            val playerInGame = ongoingGame.players.any { it.uuid == player.uniqueId }
             if (playerInGame) {
                 return gameServer
             }
@@ -177,7 +177,7 @@ class SvoVelocityPlugin @Inject constructor(
         ).getOrThrow()
         showGamePreparedMessage()
         ongoingGame.players.forEach {
-            val player = lobbyServer.playersConnected.firstOrNull { p -> p.uniqueId == it.javaUuid } ?: return@forEach
+            val player = lobbyServer.playersConnected.firstOrNull { p -> p.uniqueId == it.uuid } ?: return@forEach
             player.createConnectionRequest(gameServer).fireAndForget()
         }
         return ongoingGame
@@ -185,7 +185,7 @@ class SvoVelocityPlugin @Inject constructor(
 
     fun finishGame(gameFinishedResponse: GameFinishedResponse) {
         gameFinishedResponse.game.players.forEach {
-            val player = gameServer.playersConnected.firstOrNull { p -> p.uniqueId == it.javaUuid } ?: return@forEach
+            val player = gameServer.playersConnected.firstOrNull { p -> p.uniqueId == it.uuid } ?: return@forEach
             player.createConnectionRequest(lobbyServer).fireAndForget()
         }
         gameStatus = SvoGameStatus.Idle()
@@ -267,7 +267,7 @@ class SvoVelocityPlugin @Inject constructor(
             is SvoGameStatus.InGame -> {
                 val ongoing = status.ongoingGame
                 ongoing.players.forEach { pl ->
-                    val player = gameServer.playersConnected.firstOrNull { p -> p.uniqueId == pl.javaUuid } ?: return@forEach
+                    val player = gameServer.playersConnected.firstOrNull { p -> p.uniqueId == pl.uuid } ?: return@forEach
                     player.createConnectionRequest(lobbyServer).fireAndForget()
                 }
                 gameStatus = SvoGameStatus.Idle()

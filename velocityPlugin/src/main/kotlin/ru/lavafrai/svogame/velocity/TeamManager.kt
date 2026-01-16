@@ -44,7 +44,7 @@ class TeamManager(private val server: ProxyServer? = null) {
 
         targetTeam.add(player)
         
-        server?.getPlayer(player.javaUuid)?.orElse(null)?.let { velocityPlayer ->
+        server?.getPlayer(player.uuid)?.orElse(null)?.let { velocityPlayer ->
             updatePlayerTabColor(velocityPlayer)
         }
         
@@ -57,7 +57,7 @@ class TeamManager(private val server: ProxyServer? = null) {
     fun removeFromTeams(player: PlayerId) {
         teams.forEach { teamList -> teamList.removeIf { it.uuid == player.uuid } }
         
-        server?.getPlayer(player.javaUuid)?.orElse(null)?.let { velocityPlayer ->
+        server?.getPlayer(player.uuid)?.orElse(null)?.let { velocityPlayer ->
             updatePlayerTabColor(velocityPlayer)
         }
     }
@@ -97,7 +97,7 @@ class TeamManager(private val server: ProxyServer? = null) {
         // Update TAB colors for all swapped players
         server?.let { srv ->
             (attackTeam + defenseTeam).forEach { playerId ->
-                srv.getPlayer(playerId.javaUuid)?.orElse(null)?.let { velocityPlayer ->
+                srv.getPlayer(playerId.uuid)?.orElse(null)?.let { velocityPlayer ->
                     updatePlayerTabColor(velocityPlayer)
                 }
             }
