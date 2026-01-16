@@ -91,12 +91,29 @@ object TestModeCommands : KoinComponent {
                                 z = pos.z.toLong()
                             )
 
+                            val zones = listOf(
+                                Coordinates(
+                                    dimension = player.level().dimension().location().toString(),
+                                    x = pos.x.toLong() + 10,
+                                    y = pos.y.toLong(),
+                                    z = pos.z.toLong() + 10
+                                ),
+                                Coordinates(
+                                    dimension = player.level().dimension().location().toString(),
+                                    x = pos.x.toLong() - 10,
+                                    y = pos.y.toLong(),
+                                    z = pos.z.toLong() - 10
+                                )
+                            )
+
                             val mapInfo = MapInfoResult.Success(
                                 mapId = "emulated_map",
                                 archivePath = "none",
                                 extractPath = "none",
                                 attackRespawn = coords,
-                                defenseRespawn = coords
+                                defenseRespawn = coords,
+                                safezones = emptyList(),
+                                attackRespawnZone = zones
                             )
 
                             startup.setEmulatedMapInfo(mapInfo)
