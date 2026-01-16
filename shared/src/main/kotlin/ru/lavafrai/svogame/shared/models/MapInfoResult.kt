@@ -13,7 +13,8 @@ sealed class MapInfoResult {
         @SerialName("extract_path") val extractPath: String,
         @SerialName("attack_respawn") val attackRespawn: Coordinates,
         @SerialName("defense_respawn") val defenseRespawn: Coordinates,
-        @SerialName("safezones") val safezones: List<Coordinates> = emptyList()
+        @SerialName("safezones") val safezones: List<AABB> = emptyList(),
+        @SerialName("attackRespawnZone") val attackRespawnZone: AABB
     ) : MapInfoResult()
 
     @Serializable
@@ -31,3 +32,15 @@ data class Coordinates(
     @SerialName("y") val y: Long,
     @SerialName("z") val z: Long,
 )
+
+@Serializable
+data class AABB(
+    @SerialName("dimension") val dimension: String,
+    @SerialName("min_x") val minX: Long,
+    @SerialName("min_y") val minZ: Long,
+    @SerialName("min_z") val minY: Long,
+    @SerialName("max_x") val maxX: Long,
+    @SerialName("max_y") val maxY: Long,
+    @SerialName("max_z") val maxZ: Long,
+)
+

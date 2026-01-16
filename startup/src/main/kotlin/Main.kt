@@ -2,6 +2,7 @@ package ru.lavafrai.svogame.startup
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import ru.lavafrai.svogame.shared.models.AABB
 import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.LockFile
 import ru.lavafrai.svogame.shared.models.MapId
@@ -16,7 +17,9 @@ data class MapInfo(
     val id: MapId? = null,
     val archivePath: String,
     val extractPath: String,
-    val respawns: RespawnList
+    val respawns: RespawnList,
+    val safezones: List<AABB>,
+    val attackRespawnZone: AABB
 )
 
 @Serializable
@@ -59,7 +62,9 @@ class MapLoader {
                     respawns = RespawnList(
                         defenseRespawn = Coordinates("overworld", 0,0,0),
                         attackRespawn = Coordinates("overworld", 1,1,1)
-                    )
+                    ),
+                    safezones = listOf(AABB("overworld", 0,0,0, 10,10,10), AABB("overworld", 20,20,20, 30,30,30)),
+                    attackRespawnZone = AABB("overworld", 5,5,5, 15,15,15)
                 ),
                 MapInfo(
                     id = MapId("forest_map"),
@@ -68,7 +73,9 @@ class MapLoader {
                     respawns = RespawnList(
                         defenseRespawn = Coordinates("overworld", 0,0,0),
                         attackRespawn = Coordinates("overworld", 1,1,1)
-                    )
+                    ),
+                    safezones = listOf(AABB("overworld", 0,0,0, 10,10,10), AABB("overworld", 20,20,20, 30,30,30)),
+                    attackRespawnZone = AABB("overworld", 5,5,5, 15,15,15)
                 ),
                 MapInfo(
                     id = MapId("city_map"),
@@ -77,7 +84,9 @@ class MapLoader {
                     respawns = RespawnList(
                         defenseRespawn = Coordinates("overworld", 0,0,0),
                         attackRespawn = Coordinates("overworld", 1,1,1)
-                    )
+                    ),
+                    safezones = listOf(AABB("overworld", 0,0,0, 10,10,10), AABB("overworld", 20,20,20, 30,30,30)),
+                    attackRespawnZone = AABB("overworld", 5,5,5, 15,15,15)
                 )
             ),
             serverArgs = listOf(
@@ -259,7 +268,8 @@ fun main() {
             extractPath = mapInfo.extractPath,
             attackRespawn = mapInfo.respawns.attackRespawn,
             defenseRespawn = mapInfo.respawns.defenseRespawn,
-            safezones = listOf(mapInfo.safezones)
+            safezones = mapInfo.safezones,
+            attackRespawnZone = mapInfo.attackRespawnZone
         )
         mapLoader.saveMapInfoResult(mapInfoPath, mapInfoResult)
         mapLoader.deleteLockFile(lockFilePath)
