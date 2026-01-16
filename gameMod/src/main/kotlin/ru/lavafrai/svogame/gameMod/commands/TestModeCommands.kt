@@ -12,6 +12,7 @@ import ru.lavafrai.svogame.gameMod.config.loadConfig
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
+import ru.lavafrai.svogame.shared.models.AABB
 import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.MapInfoResult
@@ -91,20 +92,7 @@ object TestModeCommands : KoinComponent {
                                 z = pos.z.toLong()
                             )
 
-                            val zones = listOf(
-                                Coordinates(
-                                    dimension = player.level().dimension().location().toString(),
-                                    x = pos.x.toLong() + 10,
-                                    y = pos.y.toLong(),
-                                    z = pos.z.toLong() + 10
-                                ),
-                                Coordinates(
-                                    dimension = player.level().dimension().location().toString(),
-                                    x = pos.x.toLong() - 10,
-                                    y = pos.y.toLong(),
-                                    z = pos.z.toLong() - 10
-                                )
-                            )
+
 
                             val mapInfo = MapInfoResult.Success(
                                 mapId = "emulated_map",
@@ -113,7 +101,15 @@ object TestModeCommands : KoinComponent {
                                 attackRespawn = coords,
                                 defenseRespawn = coords,
                                 safezones = emptyList(),
-                                attackRespawnZone = zones
+                                attackRespawnZone = AABB(
+                                    dimension = coords.dimension,
+                                    minX = coords.x - 5L,
+                                    minY = coords.y - 5L,
+                                    minZ = coords.z - 5L,
+                                    maxX = coords.x + 5L,
+                                    maxY = coords.y + 5L,
+                                    maxZ = coords.z + 5L,
+                                )
                             )
 
                             startup.setEmulatedMapInfo(mapInfo)
