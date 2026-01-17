@@ -416,10 +416,11 @@ class GameController(
         val maxDistance = 20.0
 
         for (playerId in game.players) {
-            if (teams.getPlayerTeam(playerId) != SvoTeam.Attack) {
+            val player = server.playerList.getPlayer(playerId.uuid) ?: continue
+
+            if (teams.getPlayerTeam(player) != SvoTeam.Attack) {
                 continue
             }
-            val player = server.playerList.getPlayer(playerId.uuid) ?: continue
 
             val playerX = player.x
             val playerY = player.y
