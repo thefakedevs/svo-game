@@ -415,7 +415,10 @@ class GameController(
         val attackRespawnZone = game.mapInfo.attackRespawnZone
         val maxDistance = 20.0
 
-        for (playerId in game.attackTeam) {
+        for (playerId in game.players) {
+            if (teams.getPlayerTeam(playerId) != SvoTeam.Attack) {
+                continue
+            }
             val player = server.playerList.getPlayer(playerId.uuid) ?: continue
 
             val playerX = player.x

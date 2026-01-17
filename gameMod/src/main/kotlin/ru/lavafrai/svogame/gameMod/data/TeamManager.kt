@@ -27,6 +27,14 @@ class TeamManager(val server: MinecraftServer) {
             spectatorTeam.displayName = net.minecraft.network.chat.Component.translatable("svocraft.team.spectator")
             spectatorTeam.nameTagVisibility = Team.Visibility.ALWAYS
         }
+        // Clear all offline players from svo teams
+        for (team in scoreboard.playerTeams) {
+            if (team.name.startsWith("svo_")) {
+                team.players.forEach { playerName ->
+                    scoreboard.removePlayerFromTeam(playerName, team)
+                }
+            }
+        }
     }
 
     fun addPlayerToTeam(player: Player, team: SvoTeam) {
