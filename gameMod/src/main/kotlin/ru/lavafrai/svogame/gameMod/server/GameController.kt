@@ -87,11 +87,14 @@ class GameController(
         MinecraftForge.EVENT_BUS.register(this)
         MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
         MinecraftForge.EVENT_BUS.register(OvertimeGameListener(this))
-
-        // Регистрация SafezoneListener с проверкой
-        safezoneListener = SafezoneListener(this)
-        MinecraftForge.EVENT_BUS.register(safezoneListener)
-        logger.info("[${SvoGameMod.MOD_ID}] SafezoneListener registered successfully")
+        
+        try {
+            safezoneListener = SafezoneListener(this)
+            MinecraftForge.EVENT_BUS.register(safezoneListener)
+            logger.info("[${SvoGameMod.MOD_ID}] SafezoneListener registered successfully")
+        } catch (e: Exception) {
+            logger.error("[${SvoGameMod.MOD_ID}] Failed to register SafezoneListener", e)
+        }
 
         scope.launch {
             val redisConnector by inject<NetworkConnector>()

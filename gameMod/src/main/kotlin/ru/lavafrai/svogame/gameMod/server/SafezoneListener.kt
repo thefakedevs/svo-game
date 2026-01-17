@@ -18,15 +18,30 @@ class SafezoneListener(
         logger.info("[SafezoneListener] Listener initialized and registered")
     }
     /**
+     * Нормализует dimension, убирая префикс minecraft: если он есть
+     */
+    private fun normalizeDimension(dimension: String): String {
+        return dimension.removePrefix("minecraft:")
+    }
+
+    /**
      * Проверяет, находится ли позиция внутри указанной сейфзоны
      */
     private fun isInsideSafezone(dimension: String, x: Long, y: Long, z: Long, safezone: AABB): Boolean {
-        if (safezone.dimension != dimension) {
+        val normalizedDim = normalizeDimension(dimension)
+        val safeDim = normalizeDimension(safezone.dimension)
+        if (safeDim != normalizedDim) {
+            logger.info("[SafezoneListener] Dimension mismatch: {} vs {}", normalizedDim, safeDim)
             return false
         }
-        val isInside = x in safezone.minX..safezone.maxX &&
-               y in safezone.minY..safezone.maxY &&
-               z in safezone.minZ..safezone.maxZ
+        val inX = x in safezone.minX..safezone.maxX
+        val inY = y in safezone.minY..safezone.maxY
+        val inZ = z in safezone.minZ..safezone.maxZ
+//        logger.info("[SafezoneListener] Safezone check: x({} in {}..{})={}, y({} in {}..{})={}, z({} in {}..{})={}",
+//            x, safezone.minX, safezone.maxX, inX,
+//            y, safezone.minY, safezone.maxY, inY,
+//            z, safezone.minZ, safezone.maxZ, inZ)
+        val isInside = inX && inY && inZ
         return isInside
     }
 
@@ -42,11 +57,16 @@ class SafezoneListener(
      * Получает список сейфзон из текущего состояния игры
      */
     private fun getSafezones(): List<AABB> {
-        val st = controller.state as? GameServerState.InGame
+        val state = controller.state
+//        logger.info("[SafezoneListener] Current state: {}", state::class.simpleName)
+        val st = state as? GameServerState.InGame
         if (st == null) {
+            logger.info("[SafezoneListener] State is not InGame, no safezones")
             return emptyList()
         }
-        return st.game.mapInfo.safezones
+        val safezones = st.game.mapInfo.safezones
+//        logger.info("[SafezoneListener] Found {} safezones", safezones.size)
+        return safezones
     }
 
     /**
@@ -96,9 +116,14 @@ class SafezoneListener(
      */
     @SubscribeEvent
     fun onBlockPlace(event: BlockEvent.EntityPlaceEvent) {
-        val level = event.level as? ServerLevel ?: return
+//        logger.info("[SafezoneListener] onBlockPlace triggered")
+        val level = event.level as? ServerLevel ?: run {
+            logger.info("[SafezoneListener] level is not ServerLevel, skipping")
+            return
+        }
 
         val safezones = getSafezones()
+//        logger.info("[SafezoneListener] safezones count: {}", safezones.size)
         if (safezones.isEmpty()) return
 
         val dimension = level.dimension().location().toString()
@@ -106,13 +131,16 @@ class SafezoneListener(
         val x = pos.x.toLong()
         val y = pos.y.toLong()
         val z = pos.z.toLong()
+//        logger.info("[SafezoneListener] Checking position: dim={}, x={}, y={}, z={}", dimension, x, y, z)
         if (isInAnySafezone(dimension, x, y, z, safezones)) {
             event.isCanceled = true
-            logger.debug("[SafezoneListener] Cancelled block place at ({}, {}, {})", x, y, z)
+            logger.info("[SafezoneListener] Cancelled block place at ({}, {}, {})", x, y, z)
             val player = event.entity as? net.minecraft.server.level.ServerPlayer
             if (player != null) {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("safezone.blockplace.denied"))
             }
+        } else {
+//            logger.info("[SafezoneListener] Position not in safezone")
         }
     }
 
