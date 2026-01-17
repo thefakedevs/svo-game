@@ -73,6 +73,9 @@ class GameController(
     private var gameBoss: ServerBossEvent? = null
     private var overtimeBoss: ServerBossEvent? = null
 
+    // SafezoneListener для защиты безопасных зон
+    private lateinit var safezoneListener: SafezoneListener
+
     init {
         instance = this
 
@@ -84,7 +87,11 @@ class GameController(
         MinecraftForge.EVENT_BUS.register(this)
         MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
         MinecraftForge.EVENT_BUS.register(OvertimeGameListener(this))
-        MinecraftForge.EVENT_BUS.register(SafezoneListener(this))
+
+        // Регистрация SafezoneListener с проверкой
+        safezoneListener = SafezoneListener(this)
+        MinecraftForge.EVENT_BUS.register(safezoneListener)
+        logger.info("[${SvoGameMod.MOD_ID}] SafezoneListener registered successfully")
 
         scope.launch {
             val redisConnector by inject<NetworkConnector>()
