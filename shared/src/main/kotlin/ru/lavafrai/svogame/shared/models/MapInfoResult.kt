@@ -36,11 +36,19 @@ data class Coordinates(
 @Serializable
 data class AABB(
     @SerialName("dimension") val dimension: String,
-    @SerialName("min_x") val minX: Long,
-    @SerialName("min_y") val minY: Long,
-    @SerialName("min_z") val minZ: Long,
-    @SerialName("max_x") val maxX: Long,
-    @SerialName("max_y") val maxY: Long,
-    @SerialName("max_z") val maxZ: Long,
-)
+    @SerialName("x1") val x1: Long,
+    @SerialName("y1") val y1: Long,
+    @SerialName("z1") val z1: Long,
+    @SerialName("x2") val x2: Long,
+    @SerialName("y2") val y2: Long,
+    @SerialName("z2") val z2: Long,
+) {
+    // Вычисляемые свойства для получения минимальных и максимальных значений
+    val minX: Long get() = minOf(x1, x2)
+    val maxX: Long get() = maxOf(x1, x2)
+    val minY: Long get() = minOf(y1, y2)
+    val maxY: Long get() = maxOf(y1, y2)
+    val minZ: Long get() = minOf(z1, z2)
+    val maxZ: Long get() = maxOf(z1, z2)
+}
 

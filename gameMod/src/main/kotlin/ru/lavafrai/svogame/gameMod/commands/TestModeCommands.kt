@@ -103,12 +103,12 @@ object TestModeCommands : KoinComponent {
                                 safezones = emptyList(),
                                 attackRespawnZone = AABB(
                                     dimension = coords.dimension,
-                                    minX = coords.x - 5L,
-                                    minY = coords.y - 5L,
-                                    minZ = coords.z - 5L,
-                                    maxX = coords.x + 5L,
-                                    maxY = coords.y + 5L,
-                                    maxZ = coords.z + 5L,
+                                    x1 = coords.x - 5L,
+                                    y1 = coords.y - 5L,
+                                    z1 = coords.z - 5L,
+                                    x2 = coords.x + 5L,
+                                    y2 = coords.y + 5L,
+                                    z2 = coords.z + 5L,
                                 )
                             )
 

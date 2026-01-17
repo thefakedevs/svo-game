@@ -57,31 +57,9 @@ class MapLoader {
         val defaultConfig = MapsConfig(
             maps = listOf(
                 MapInfo(
-                    id = MapId("desert_map"),
-                    archivePath = "maps/desert_map.zip",
-                    extractPath = "extracted/desert_map",
-                    respawns = RespawnList(
-                        defenseRespawn = Coordinates("overworld", 0,0,0),
-                        attackRespawn = Coordinates("overworld", 1,1,1)
-                    ),
-                    safezones = listOf(AABB("overworld", 0,0,0, 10,10,10), AABB("overworld", 20,20,20, 30,30,30)),
-                    attackRespawnZone = AABB("overworld", 5,5,5, 15,15,15)
-                ),
-                MapInfo(
-                    id = MapId("forest_map"),
-                    archivePath = "maps/forest_map.zip",
-                    extractPath = "extracted/forest_map",
-                    respawns = RespawnList(
-                        defenseRespawn = Coordinates("overworld", 0,0,0),
-                        attackRespawn = Coordinates("overworld", 1,1,1)
-                    ),
-                    safezones = listOf(AABB("overworld", 0,0,0, 10,10,10), AABB("overworld", 20,20,20, 30,30,30)),
-                    attackRespawnZone = AABB("overworld", 5,5,5, 15,15,15)
-                ),
-                MapInfo(
-                    id = MapId("city_map"),
-                    archivePath = "maps/city_map.zip",
-                    extractPath = "extracted/city_map",
+                    id = MapId("svo_new2"),
+                    archivePath = "maps/svo.zip",
+                    extractPath = "world",
                     respawns = RespawnList(
                         defenseRespawn = Coordinates("overworld", 0,0,0),
                         attackRespawn = Coordinates("overworld", 1,1,1)
@@ -137,7 +115,7 @@ class MapLoader {
 
     private fun generateDefaultLockFile(lockFilePath: String) {
         val defaultLockFile = LockFile(
-            mapToLoad = MapId("svo"),
+            mapToLoad = MapId("svo_new2"),
             wipe = false,
         )
 
