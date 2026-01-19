@@ -146,7 +146,7 @@ dependencies {
     minecraft("net.minecraftforge:forge:${libs.versions.forge.get()}")
 
     implementation(fg.deobf("curse.maven:superb-warfare-1218165:6982132"))
-    implementation("curse.maven:geckolib-388172:7025129")
+    implementation(fg.deobf("curse.maven:geckolib-388172:7025129"))
     implementation(fg.deobf("curse.maven:curios-309927:5680164"))
 
     compileOnly(libs.koin.core)
