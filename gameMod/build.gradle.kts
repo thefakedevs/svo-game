@@ -23,6 +23,21 @@ repositories {
     maven("https://thedarkcolour.github.io/KotlinForForge/") {
         name = "Kotlin for Forge"
     }
+    maven {
+        name = "svocraftRepository"
+        url = uri("https://reposilite.artembay.ru/releases")
+    }
+    maven("https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/") {
+        name = "GeckoLib Maven"
+    }
+
+    maven {
+        name = "Curse Maven"
+        url = uri("https://www.cursemaven.com")
+        content {
+            includeGroup("curse.maven")
+        }
+    }
 }
 
 val mod_version: String by project
@@ -130,6 +145,10 @@ dependencies {
     implementation(libs.kotlin.forge)
     minecraft("net.minecraftforge:forge:${libs.versions.forge.get()}")
 
+    implementation(fg.deobf("curse.maven:superb-warfare-1218165:6982132"))
+    implementation("curse.maven:geckolib-388172:7025129")
+    implementation(fg.deobf("curse.maven:curios-309927:5680164"))
+
     compileOnly(libs.koin.core)
     compileOnly(libs.kotlinx.serialization.json)
     compileOnly(libs.ktor.client.core)
@@ -143,11 +162,6 @@ dependencies {
     compileOnly(projects.startup)
 
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
-}
-
-mixin {
-    add(sourceSets.main.get(), "mixins.svocraft.refmap.json")
-    config("mixins.svocraft.json")
 }
 
 /*

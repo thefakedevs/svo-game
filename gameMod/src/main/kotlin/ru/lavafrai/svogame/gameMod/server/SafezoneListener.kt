@@ -156,23 +156,28 @@ class SafezoneListener(
             return
         }
 
+        var preventedEntities = 0
+        var preventedBlocks = 0
         affectedBlocks.removeIf { pos ->
             val x = pos.x.toLong()
             val y = pos.y.toLong()
             val z = pos.z.toLong()
-            isInAnySafezone(dimension, x, y, z, safezones)
+            val toBePrevented = isInAnySafezone(dimension, x, y, z, safezones)
+            preventedBlocks += if (toBePrevented) 1 else 0
+            toBePrevented
         }
         affectedEntities.removeIf { entity ->
             val pos = entity.blockPosition()
             val x = pos.x.toLong()
             val y = pos.y.toLong()
             val z = pos.z.toLong()
-            isInAnySafezone(dimension, x, y, z, safezones)
+            val toBePrevented = isInAnySafezone(dimension, x, y, z, safezones)
+            preventedEntities += if (toBePrevented) 1 else 0
+            toBePrevented
         }
 
-        val removedCount = initialCount - affectedBlocks.size
-        if (removedCount > 0) {
-            logger.debug("[SafezoneListener] Protected {} blocks from explosion in safezone", removedCount)
+        if (preventedEntities > 0 || preventedBlocks > 0) {
+            logger.debug("[SafezoneListener] Protected {} blocks and {} entities from explosion at ({}, {}, {})", preventedBlocks, preventedEntities, explosionPos.x, explosionPos.y, explosionPos.z)
         }
     }
 
