@@ -76,6 +76,10 @@ class GameController(
     // SafezoneListener для защиты безопасных зон
     private lateinit var safezoneListener: SafezoneListener
 
+    fun isStateInitialized(): Boolean {
+        return this::state.isInitialized
+    }
+
     init {
         instance = this
 

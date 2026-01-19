@@ -28,13 +28,18 @@ class TeamManager(val server: MinecraftServer) {
             spectatorTeam.nameTagVisibility = Team.Visibility.ALWAYS
         }
         // Clear all offline players from svo teams
-        for (team in scoreboard.playerTeams) {
-            if (team.name.startsWith("svo_")) {
-                team.players.forEach { playerName ->
-                    scoreboard.removePlayerFromTeam(playerName, team)
+        val knownPlayers = server.playerList.players.map { it.scoreboardName }.toSet()
+        val svoTeams = listOf(ATTACK_TEAM_NAME, DEFENCE_TEAM_NAME, SPECTATOR_TEAM_NAME)
+        for (teamName in svoTeams) {
+            val team = scoreboard.getPlayerTeam(teamName) ?: continue
+            val members = team.players.toList()
+            for (member in members) {
+                if (member !in knownPlayers) {
+                    scoreboard.removePlayerFromTeam(member, team)
                 }
             }
         }
+
     }
 
     fun addPlayerToTeam(player: Player, team: SvoTeam) {

@@ -47,6 +47,7 @@ luckperms-api = { module = "net.luckperms:api", version.ref = "luckperms" }
 velocitab = { module = "net.william278:velocitab", version.ref = "velocitab" }
 jedis = { module = "redis.clients:jedis", version.ref = "jedis" }
 maven-publish = { module = "org.gradle.api.publish:maven-publish" }
+mixin-gradle = { module = "org.spongepowered:mixingradle", version = "0.7-SNAPSHOT" }
 
 [plugins]
 multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -59,3 +60,4 @@ run-velocity = { id = "xyz.jpenilla.run-velocity", version.ref = "run-velocity" 
 idea-ext = { id = "org.jetbrains.gradle.plugin.idea-ext", version.ref = "idea-ext" }
 gradleforge = { id = "net.minecraftforge.gradle", version.ref = "gradleforge" }
 parchmentmc-mappings-plugin = { id = "org.parchmentmc.librarian.forgegradle", version.ref = "parchmentmc-mappings-plugin" }
+mixin = { id = "org.spongepowered.mixin", version = "0.7-SNAPSHOT" }

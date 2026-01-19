@@ -2,7 +2,8 @@ package ru.lavafrai.svogame.gameMod.server
 
 import com.mojang.logging.LogUtils
 import net.minecraft.server.level.ServerLevel
-import net.minecraftforge.event.entity.living.LivingDamageEvent
+import net.minecraft.world.entity.decoration.ItemFrame
+import net.minecraftforge.event.entity.living.LivingAttackEvent
 import net.minecraftforge.event.level.BlockEvent
 import net.minecraftforge.event.level.ExplosionEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
@@ -37,10 +38,6 @@ class SafezoneListener(
         val inX = x in safezone.minX..safezone.maxX
         val inY = y in safezone.minY..safezone.maxY
         val inZ = z in safezone.minZ..safezone.maxZ
-//        logger.info("[SafezoneListener] Safezone check: x({} in {}..{})={}, y({} in {}..{})={}, z({} in {}..{})={}",
-//            x, safezone.minX, safezone.maxX, inX,
-//            y, safezone.minY, safezone.maxY, inY,
-//            z, safezone.minZ, safezone.maxZ, inZ)
         val isInside = inX && inY && inZ
         return isInside
     }
@@ -58,14 +55,12 @@ class SafezoneListener(
      */
     private fun getSafezones(): List<AABB> {
         val state = controller.state
-//        logger.info("[SafezoneListener] Current state: {}", state::class.simpleName)
         val st = state as? GameServerState.InGame
         if (st == null) {
             logger.info("[SafezoneListener] State is not InGame, no safezones")
             return emptyList()
         }
         val safezones = st.game.mapInfo.safezones
-//        logger.info("[SafezoneListener] Found {} safezones", safezones.size)
         return safezones
     }
 
@@ -73,7 +68,7 @@ class SafezoneListener(
      * Отменяет урон для сущностей, находящихся в сейфзонах
      */
     @SubscribeEvent
-    fun onLivingDamage(event: LivingDamageEvent) {
+    fun onLivingDamage(event: LivingAttackEvent) {
         val entity = event.entity
         val level = entity.level() as? ServerLevel ?: return
 
@@ -116,14 +111,12 @@ class SafezoneListener(
      */
     @SubscribeEvent
     fun onBlockPlace(event: BlockEvent.EntityPlaceEvent) {
-//        logger.info("[SafezoneListener] onBlockPlace triggered")
         val level = event.level as? ServerLevel ?: run {
             logger.info("[SafezoneListener] level is not ServerLevel, skipping")
             return
         }
 
         val safezones = getSafezones()
-//        logger.info("[SafezoneListener] safezones count: {}", safezones.size)
         if (safezones.isEmpty()) return
 
         val dimension = level.dimension().location().toString()
@@ -131,7 +124,6 @@ class SafezoneListener(
         val x = pos.x.toLong()
         val y = pos.y.toLong()
         val z = pos.z.toLong()
-//        logger.info("[SafezoneListener] Checking position: dim={}, x={}, y={}, z={}", dimension, x, y, z)
         if (isInAnySafezone(dimension, x, y, z, safezones)) {
             event.isCanceled = true
             logger.info("[SafezoneListener] Cancelled block place at ({}, {}, {})", x, y, z)
@@ -139,8 +131,6 @@ class SafezoneListener(
             if (player != null) {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("safezone.blockplace.denied"))
             }
-        } else {
-//            logger.info("[SafezoneListener] Position not in safezone")
         }
     }
 
@@ -149,16 +139,31 @@ class SafezoneListener(
      */
     @SubscribeEvent
     fun onExplosion(event: ExplosionEvent.Detonate) {
+        logger.debug("[SafezoneListener] onExplosion.Detonate triggered")
         val level = event.level as? ServerLevel ?: return
         val safezones = getSafezones()
         if (safezones.isEmpty()) return
 
         val dimension = level.dimension().location().toString()
         val affectedBlocks = event.affectedBlocks
+        val affectedEntities = event.affectedEntities
         val initialCount = affectedBlocks.size
+        val explosionPos = event.explosion.position
+        if (isInAnySafezone(dimension, explosionPos.x.toLong(), explosionPos.y.toLong(), explosionPos.z.toLong(), safezones)) {
+            affectedBlocks.clear()
+            affectedEntities.clear()
+            logger.debug("[SafezoneListener] Explosion inside safezone - all effects cancelled")
+            return
+        }
 
-        // Удаляем из списка все блоки, которые находятся в сейфзонах
         affectedBlocks.removeIf { pos ->
+            val x = pos.x.toLong()
+            val y = pos.y.toLong()
+            val z = pos.z.toLong()
+            isInAnySafezone(dimension, x, y, z, safezones)
+        }
+        affectedEntities.removeIf { entity ->
+            val pos = entity.blockPosition()
             val x = pos.x.toLong()
             val y = pos.y.toLong()
             val z = pos.z.toLong()
@@ -169,5 +174,10 @@ class SafezoneListener(
         if (removedCount > 0) {
             logger.debug("[SafezoneListener] Protected {} blocks from explosion in safezone", removedCount)
         }
+    }
+
+    @SubscribeEvent
+    fun onExplosion(event: ExplosionEvent.Start) {
+        logger.debug("[SafezoneListener] onExplosion.start triggered")
     }
 }

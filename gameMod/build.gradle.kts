@@ -12,6 +12,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.parchmentmc.mappings.plugin)
+    alias(libs.plugins.mixin)
     // alias(libs.plugins.shadow)
 }
 
@@ -93,6 +94,10 @@ minecraft {
             workingDirectory(project.file("run"))
             property("forge.logging.markers", "REGISTRIES")
             property("forge.logging.console.level", "debug")
+            property("mixin.env.remapRefMap", "true")
+            property("mixin.env.refMapRemappingFile", "${projectDir}/build/createSrgToMcp/output.srg")
+            args("-mixin.config=mixins.svocraft.json")
+
             mods {
                 register(mod_id) {
                     source(sourceSets.main.get())
@@ -115,6 +120,12 @@ sourceSets.named("main") {
     resources { srcDir("src/generated/resources") }
 }
 
+mixin {
+    add(sourceSets.main.get(), "mixins.svocraft.refmap.json")
+    config("mixins.svocraft.json")
+    dumpTargetOnFailure = true
+}
+
 dependencies {
     implementation(libs.kotlin.forge)
     minecraft("net.minecraftforge:forge:${libs.versions.forge.get()}")
@@ -130,6 +141,13 @@ dependencies {
 
     compileOnly(projects.shared)
     compileOnly(projects.startup)
+
+    annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
+}
+
+mixin {
+    add(sourceSets.main.get(), "mixins.svocraft.refmap.json")
+    config("mixins.svocraft.json")
 }
 
 /*
@@ -149,18 +167,21 @@ tasks.named<Jar>("jar") {
         attributes(
             "Specification-Title" to mod_id,
             "Specification-Vendor" to mod_authors,
-            "Specification-Version" to "1",
+            "Specification-Version" to "1", // We are version 1 of ourselves
             "Implementation-Title" to project.name,
-            "Implementation-Version" to archiveVersion.get(),
+            "Implementation-Version" to project.version,
             "Implementation-Vendor" to mod_authors,
-            "Implementation-Timestamp" to DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ").format(ZonedDateTime.now())
+            "Implementation-Timestamp" to ZonedDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")),
+            "MixinConfigs" to "mixins.svocraft.json"
         )
     }
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }
 
-tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+}
 
 val runtimeAssembleTask = project(":runtime").tasks.named("assemble")
 val runtimeJarTask = project(":runtime").tasks.named<Jar>("shadowJar")

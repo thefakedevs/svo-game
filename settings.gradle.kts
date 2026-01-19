@@ -18,6 +18,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 pluginManagement {
     repositories {
         maven("https://jitpack.io")
+        maven("https://repo.spongepowered.org/repository/maven-public/")
         google {
             content {
                 includeGroupByRegex("com\\.android.*")

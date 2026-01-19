@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.lavafrai.svogame.gameMod.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "mixins.svocraft.refmap.json",
+  "mixins": [
+    "MixinExplosion"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+
