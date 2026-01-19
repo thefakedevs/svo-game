@@ -1,0 +1,66 @@
+package ru.lavafrai.svogame.gameMod.mixin;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import org.slf4j.Logger;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import ru.lavafrai.svogame.gameMod.server.SafezoneUtils;
+
+import javax.annotation.Nullable;
+
+@Mixin(Level.class)
+public abstract class MixinLevelDestroyBlock {
+    @Unique
+    private static final Logger svo_game$LOGGER = org.slf4j.LoggerFactory.getLogger("SvoSafezone");
+
+    @Inject(
+            method = "destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z",
+            at = @At("HEAD"),
+            cancellable = true
+    )
+    private void svo$cancelDestroyBlock(
+            BlockPos pos,
+            boolean dropBlock,
+            @Nullable Entity entity,
+            int recursionLeft,
+            CallbackInfoReturnable<Boolean> cir
+    ) {
+        Level level = (Level) (Object) this;
+        svo_game$LOGGER.info(
+                "Attempting destroyBlock at [{}, {}, {}]",
+                pos.getX(), pos.getY(), pos.getZ()
+        );
+
+        if (level.isClientSide()) {
+            return;
+        }
+
+        if (SafezoneUtils.INSTANCE.shouldCancelBlockChange(
+                level,
+                pos.getX(),
+                pos.getY(),
+                pos.getZ()
+        )) {
+            if (entity != null) {
+                svo_game$LOGGER.info(
+                        "Blocked destroyBlock at [{}, {}, {}] by {} canceled",
+                        pos.getX(), pos.getY(), pos.getZ(),
+                        entity.getType().toString()
+                );
+            } else {
+                svo_game$LOGGER.info(
+                        "Blocked destroyBlock at [{}, {}, {}] (no entity) canceled",
+                        pos.getX(), pos.getY(), pos.getZ()
+                );
+            }
+
+            cir.setReturnValue(false);
+            cir.cancel();
+        }
+    }
+}

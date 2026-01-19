@@ -6,7 +6,9 @@
   "refmap": "mixins.svocraft.refmap.json",
   "mixins": [
     "MixinCustomExplosion",
-    "MixinExplosion"
+    "MixinCustomExplosionBuilder",
+    "MixinExplosion",
+    "MixinLevelDestroyBlock"
   ],
   "injectors": {
     "defaultRequire": 1

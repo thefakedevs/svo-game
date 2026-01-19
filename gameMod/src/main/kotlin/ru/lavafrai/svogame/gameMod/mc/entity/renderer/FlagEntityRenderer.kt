@@ -14,7 +14,8 @@ import ru.lavafrai.svogame.gameMod.mc.entity.model.FlagEntityModel
 class FlagEntityRenderer(
     context: EntityRendererProvider.Context,
 ): EntityRenderer<FlagEntity>(context) {
-    private val textureLocation: ResourceLocation = ResourceLocation.parse("svocraft:textures/entity/flag.png")
+    @Suppress("DEPRECATION", "removal")
+    private val textureLocation: ResourceLocation = ResourceLocation("svocraft:textures/entity/flag.png")
 
     private val model = FlagEntityModel(
         context.bakeLayer(FlagEntityModel.LAYER_LOCATION)

@@ -27,6 +27,20 @@ object SafezoneUtils {
         }
     }
 
+    fun shouldCancelBlockChange(level: Level, x: Double, y: Double, z: Double): Boolean {
+        val controller = GameController.getInstance() ?: return false
+        if (!controller.isStateInitialized()) return false
+        val state = controller.state
+        val inGame = state as? GameServerState.InGame ?: return false
+
+        val safezones = inGame.game.mapInfo.safezones
+        val dimension = level.dimension().location().toString()
+
+        return safezones.any { safezone ->
+            isInsideSafezone(dimension, x, y, z, safezone)
+        }
+    }
+
     private fun isInsideSafezone(dimension: String, x: Double, y: Double, z: Double, safezone: AABB): Boolean {
         val normalizedDim = dimension.removePrefix("minecraft:")
         val safeDim = safezone.dimension.removePrefix("minecraft:")
