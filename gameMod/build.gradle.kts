@@ -56,6 +56,7 @@ val mod_authors: String by project
 val mod_description: String by project
 
 val javaTarget = libs.versions.java.target.get().toInt()
+val generatedResources = layout.buildDirectory.dir("generated/sources/annotationProcessor/java/main")
 
 val modTomlTokens = mapOf(
     "minecraft_version" to minecraft_version,
@@ -132,7 +133,10 @@ minecraft {
 }
 
 sourceSets.named("main") {
-    resources { srcDir("src/generated/resources") }
+    resources {
+        srcDir("src/generated/resources")
+        srcDir(generatedResources)
+    }
 }
 
 mixin {
@@ -170,6 +174,7 @@ tasks.assemble {
 }*/
 
 tasks.named<ProcessResources>("processResources") {
+    dependsOn("compileJava")
     inputs.properties(modTomlTokens)
     filesMatching(listOf("META-INF/mods.toml", "pack.mcmeta")) {
         expand(modTomlTokens + mapOf("project" to project))
@@ -195,6 +200,7 @@ tasks.named<Jar>("jar") {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
+    options.compilerArgs.add("-AoutRefMapFile=${generatedResources.get().asFile}/mixins.svocraft.refmap.json")
 }
 
 val runtimeAssembleTask = project(":runtime").tasks.named("assemble")
