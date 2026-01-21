@@ -1,6 +1,9 @@
 package ru.lavafrai.svogame.gameMod.mixin;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
@@ -31,7 +34,7 @@ public abstract class MixinLevelDestroyBlock {
             CallbackInfoReturnable<Boolean> cir
     ) {
         Level level = (Level) (Object) this;
-        svo_game$LOGGER.info(
+        svo_game$LOGGER.debug(
                 "Attempting destroyBlock at [{}, {}, {}]",
                 pos.getX(), pos.getY(), pos.getZ()
         );
@@ -57,6 +60,17 @@ public abstract class MixinLevelDestroyBlock {
                         "Blocked destroyBlock at [{}, {}, {}] (no entity) canceled",
                         pos.getX(), pos.getY(), pos.getZ()
                 );
+            }
+
+            if (level instanceof ServerLevel serverLevel) {
+                ClientboundBlockUpdatePacket packet = new ClientboundBlockUpdatePacket(level, pos);
+                double distSqrLimit = (16 * 32 * 16 * 32); // 32 chunks distance squared
+
+                for (ServerPlayer player : serverLevel.players()) {
+                    if (player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) < distSqrLimit) {
+                        player.connection.send(packet);
+                    }
+                }
             }
 
             cir.setReturnValue(false);
