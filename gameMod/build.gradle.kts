@@ -241,40 +241,44 @@ tasks.named<Delete>("clean") {
     delete(fileTree("run/mods") { include("svoruntime-*.jar") })
 }
 
-publishing {
-    publications {
-        create<MavenPublication>("minimalCurseLike") {
-            artifact(tasks.named("jar").get())
-            tasks.findByName("sourcesJar")?.let { artifact(it) }
+afterEvaluate {
+    publishing {
+        publications {
+            create<MavenPublication>("minimalCurseLike") {
+                artifact(tasks.named<org.gradle.api.tasks.bundling.Jar>("jar")) {
+                    builtBy(tasks.named("reobfJar"))
+                }
+                tasks.findByName("sourcesJar")?.let { artifact(it) }
 
-            groupId = project.group.toString()
-            artifactId = base.archivesName.get()
-            version = project.version.toString()
+                groupId = project.group.toString()
+                artifactId = base.archivesName.get()
+                version = project.version.toString()
 
-            pom.withXml {
-                val root = asNode()
-                root.children().clear()
+                pom.withXml {
+                    val root = asNode()
+                    root.children().clear()
 
-                root.appendNode("modelVersion", "4.0.0")
-                root.appendNode("groupId", groupId)
-                root.appendNode("artifactId", artifactId)
-                root.appendNode("version", version)
+                    root.appendNode("modelVersion", "4.0.0")
+                    root.appendNode("groupId", groupId)
+                    root.appendNode("artifactId", artifactId)
+                    root.appendNode("version", version)
+                }
             }
         }
-    }
 
-    repositories {
-        maven {
-            name = "reposilite"
-            url = uri("https://reposilite.artembay.ru/releases")
+        repositories {
+            maven {
+                name = "reposilite"
+                url = uri("https://reposilite.artembay.ru/releases")
 
-            credentials {
-                username = gradle.extra["reposilite.user"]?.toString() ?: error("reposilite.user is not defined")
-                password = gradle.extra["reposilite.token"]?.toString() ?: error("reposilite.token is not defined")
-            }
+                credentials {
+                    username = gradle.extra["reposilite.user"]?.toString() ?: error("reposilite.user is not defined")
+                    password = gradle.extra["reposilite.token"]?.toString() ?: error("reposilite.token is not defined")
+                }
 
-            authentication {
-                create<BasicAuthentication>("basic")
+                authentication {
+                    create<BasicAuthentication>("basic")
+                }
             }
         }
     }
