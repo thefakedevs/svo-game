@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.server
+package ru.lavafrai.svogame.gameMod.listeners
 
 import net.minecraft.server.level.ServerPlayer
 import net.minecraftforge.event.entity.living.LivingDeathEvent
@@ -8,6 +8,7 @@ import ru.lavafrai.svogame.gameMod.data.GamePhase
 import ru.lavafrai.svogame.gameMod.data.GameServerState
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagUtils
+import ru.lavafrai.svogame.gameMod.server.GameController
 
 /**
  * Обработчик событий для системы овертаймов

@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.server
+package ru.lavafrai.svogame.gameMod.listeners
 
 import net.minecraft.server.level.ServerPlayer
 import net.minecraftforge.event.entity.player.PlayerEvent
@@ -12,8 +12,7 @@ import ru.lavafrai.svogame.shared.models.SvoTeam
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import ru.lavafrai.svogame.gameMod.config.ServerConfig
-import net.minecraft.network.chat.Component
-import net.minecraft.ChatFormatting
+import ru.lavafrai.svogame.gameMod.server.GameController
 
 
 class ServerGameListener(

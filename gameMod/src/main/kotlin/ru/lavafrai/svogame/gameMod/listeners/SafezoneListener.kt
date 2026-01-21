@@ -1,13 +1,16 @@
-package ru.lavafrai.svogame.gameMod.server
+package ru.lavafrai.svogame.gameMod.listeners
 
 import com.mojang.logging.LogUtils
+import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.world.entity.decoration.ItemFrame
+import net.minecraft.server.level.ServerPlayer
 import net.minecraftforge.event.entity.living.LivingAttackEvent
 import net.minecraftforge.event.level.BlockEvent
 import net.minecraftforge.event.level.ExplosionEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import ru.lavafrai.svogame.gameMod.data.GameServerState
+import ru.lavafrai.svogame.gameMod.server.GameController
 import ru.lavafrai.svogame.shared.models.AABB
 
 class SafezoneListener(
@@ -102,6 +105,10 @@ class SafezoneListener(
         val z = pos.z.toLong()
         if (isInAnySafezone(dimension, x, y, z, safezones)) {
             event.isCanceled = true
+
+            val player = event.player as? ServerPlayer
+            player?.connection?.send(ClientboundBlockUpdatePacket(level, pos))
+
             logger.debug("[SafezoneListener] Cancelled block break at ({}, {}, {})", x, y, z)
         }
     }
@@ -127,9 +134,10 @@ class SafezoneListener(
         if (isInAnySafezone(dimension, x, y, z, safezones)) {
             event.isCanceled = true
             logger.info("[SafezoneListener] Cancelled block place at ({}, {}, {})", x, y, z)
-            val player = event.entity as? net.minecraft.server.level.ServerPlayer
+            val player = event.entity as? ServerPlayer
             if (player != null) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("safezone.blockplace.denied"))
+                player.sendSystemMessage(Component.translatable("safezone.blockplace.denied"))
+                player.connection.send(ClientboundBlockUpdatePacket(level, pos))
             }
         }
     }
