@@ -24,7 +24,7 @@ public abstract class MixinCustomExplosion {
     @Shadow(remap = false) @Final private double z;
 
     @Inject(
-            method = "explode",
+            method = "",
             at = @At("HEAD"),
             cancellable = true,
             require = 1

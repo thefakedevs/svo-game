@@ -27,8 +27,13 @@ repositories {
         name = "svocraftRepository"
         url = uri("https://reposilite.artembay.ru/releases")
     }
-    maven("https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/") {
-        name = "GeckoLib Maven"
+    maven {
+        name = "GeckoLib"
+        url = uri("https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/")
+        content {
+            includeGroupByRegex("software\\.bernie.*")
+            includeGroup("com.eliotlash.mclib")
+        }
     }
 
     maven {
@@ -149,9 +154,9 @@ dependencies {
     implementation(libs.kotlin.forge)
     minecraft("net.minecraftforge:forge:${libs.versions.forge.get()}")
 
-    implementation(fg.deobf("curse.maven:superb-warfare-1218165:6982132"))
-    implementation(fg.deobf("curse.maven:geckolib-388172:7025129"))
+    implementation(fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:4.4.6"))
     implementation(fg.deobf("curse.maven:curios-309927:5680164"))
+    implementation(fg.deobf("com.atsushio.superbwarfare:superbwarfare:svocraft-1.20.1-0.8.8-ff6136f9c"))
 
     compileOnly(libs.koin.core)
     compileOnly(libs.kotlinx.serialization.json)
@@ -238,12 +243,23 @@ tasks.named<Delete>("clean") {
 
 publishing {
     publications {
-        create<MavenPublication>("mavenJava") {
-            from(components["java"])
+        create<MavenPublication>("minimalCurseLike") {
+            artifact(tasks.named("jar").get())
+            tasks.findByName("sourcesJar")?.let { artifact(it) }
 
             groupId = project.group.toString()
             artifactId = base.archivesName.get()
             version = project.version.toString()
+
+            pom.withXml {
+                val root = asNode()
+                root.children().clear()
+
+                root.appendNode("modelVersion", "4.0.0")
+                root.appendNode("groupId", groupId)
+                root.appendNode("artifactId", artifactId)
+                root.appendNode("version", version)
+            }
         }
     }
 
