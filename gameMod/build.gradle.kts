@@ -156,7 +156,7 @@ dependencies {
 
     implementation(fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:4.4.6"))
     implementation(fg.deobf("curse.maven:curios-309927:5680164"))
-    implementation(fg.deobf("com.atsushio.superbwarfare:superbwarfare:svocraft-1.20.1-0.8.8-ff6136f9c"))
+    implementation(fg.deobf("com.atsushio.superbwarfare:superbwarfare:svocraft-1.20.1-0.8.8-c7570ac14"))
 
     compileOnly(libs.koin.core)
     compileOnly(libs.kotlinx.serialization.json)
