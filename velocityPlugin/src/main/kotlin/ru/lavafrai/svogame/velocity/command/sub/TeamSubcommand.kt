@@ -50,7 +50,7 @@ class TeamSubcommand : Subcommand {
                         val teamId = StringArgumentType.getString(it, "team")
                         val team = try {
                             plugin.teamManager.getTeamById(teamId)
-                        } catch (e: IllegalStateException) {
+                        } catch (_: IllegalStateException) {
                             val message = Component.translatable("team.error.unknown", Component.text(teamId)).color(NamedTextColor.RED)
                             it.source.sendMessage(message)
                             return@executes 0
@@ -96,7 +96,7 @@ class TeamSubcommand : Subcommand {
                             val teamId = StringArgumentType.getString(it, "team")
                             val team = try {
                                 plugin.teamManager.getTeamById(teamId)
-                            } catch (e: IllegalStateException) {
+                            } catch (_: IllegalStateException) {
                                 val message = Component.translatable("team.error.unknown", Component.text(teamId)).color(NamedTextColor.RED)
                                 source.sendMessage(message)
                                 return@executes 0
@@ -234,10 +234,7 @@ class TeamSubcommand : Subcommand {
                     return@executes 0
                 }
 
-                val players = plugin.lobbyServer.playersConnected
-                    .mapNotNull { player -> player.username }
-                    .sorted()
-                    .toMutableList()
+                val players = plugin.teamManager.playersNotInTeams().toMutableList()
 
                 players.shuffle()
 
@@ -246,21 +243,21 @@ class TeamSubcommand : Subcommand {
                 val newAttackTeam = players.subList(0, halfSize)
                 val newDefenseTeam = players.subList(halfSize, players.size)
 
-                for (player in newAttackTeam) {
-                    val p = plugin.server.getPlayer(player).getOrNull() ?: continue
+                for (playerId in newAttackTeam) {
+                    val p = plugin.server.getPlayer(playerId.uuid).getOrNull() ?: continue
                     val teamNameComponent = getTeamNameComponent("attack")
                     val personalMessage = Component.translatable("team.added", teamNameComponent)
                     p.sendMessage(personalMessage)
-                    plugin.teamManager.removeFromTeams(p.toPlayerId());
+                    plugin.teamManager.removeFromTeams(p.toPlayerId())
                     plugin.teamManager.addToTeam(p.toPlayerId(), plugin.teamManager.getTeamById("attack"))
                 }
 
-                for (player in newDefenseTeam) {
-                    val p = plugin.server.getPlayer(player).getOrNull() ?: continue
+                for (playerId in newDefenseTeam) {
+                    val p = plugin.server.getPlayer(playerId.uuid).getOrNull() ?: continue
                     val teamNameComponent = getTeamNameComponent("defense")
                     val personalMessage = Component.translatable("team.added", teamNameComponent)
                     p.sendMessage(personalMessage)
-                    plugin.teamManager.removeFromTeams(p.toPlayerId());
+                    plugin.teamManager.removeFromTeams(p.toPlayerId())
                     plugin.teamManager.addToTeam(p.toPlayerId(), plugin.teamManager.getTeamById("defense"))
                 }
 

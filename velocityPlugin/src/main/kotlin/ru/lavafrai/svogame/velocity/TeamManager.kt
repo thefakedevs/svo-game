@@ -129,4 +129,11 @@ class TeamManager(private val server: ProxyServer? = null) {
         
         velocitabAPI.setCustomPlayerName(player, colorCode + player.username)
     }
+
+    fun playersNotInTeams(): List<PlayerId> {
+        val allPlayers = server?.allPlayers?.map { it.uniqueId.toPlayerId() } ?: return emptyList()
+        return allPlayers.filter { playerId ->
+            teams.none { teamList -> teamList.any { it.uuid == playerId.uuid } }
+        }
+    }
 }

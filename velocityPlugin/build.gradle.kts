@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.shadow)
     alias(libs.plugins.idea.ext)
     alias(libs.plugins.run.velocity)
-    alias(libs.plugins.ktor)
 }
 
 fun getGitCommitHash(): String {
@@ -39,6 +38,14 @@ dependencies {
 tasks {
   runVelocity {
     velocityVersion(libs.versions.velocity.get())
+  }
+
+  shadowJar {
+      archiveClassifier.set("")
+      // Velocity plugin doesn't need a main class
+      manifest {
+          attributes.remove("Main-Class")
+      }
   }
 }
 
