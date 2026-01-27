@@ -10,7 +10,8 @@ import java.io.File
 data class ServerConfig(
     val redisUrl: String = "http://localhost:6379",
     val restartParam: String = "java -jar server.jar nogui",
-    val testMode: Boolean = true
+    val testMode: Boolean = true,
+    val disableTestModeLoginMessage: Boolean = false
 )
 
 fun loadConfig(): ServerConfig? {

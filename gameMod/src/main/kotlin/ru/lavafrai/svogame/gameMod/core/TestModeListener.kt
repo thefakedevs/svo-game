@@ -15,6 +15,10 @@ object TestModeListener {
         return loadConfig()?.testMode == true
     }
 
+    private fun isDisabledLoginMessage(): Boolean {
+        return loadConfig()?.disableTestModeLoginMessage == true
+    }
+
     @SubscribeEvent
     fun onFlagPickup(event: FlagPickedUpEvent) {
         if (!isTestMode()) return
@@ -60,6 +64,7 @@ object TestModeListener {
     @SubscribeEvent
     fun onPlayerLogin(event: PlayerEvent.PlayerLoggedInEvent) {
         if (!isTestMode()) return
+        if (isDisabledLoginMessage()) return
 
         logger.info("[TEST MODE] Player ${event.entity.name.string} logged in while server is in TEST MODE")
         event.entity.sendSystemMessage(
