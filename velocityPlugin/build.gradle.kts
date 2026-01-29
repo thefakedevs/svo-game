@@ -36,17 +36,28 @@ dependencies {
 }
 
 tasks {
-  runVelocity {
-    velocityVersion(libs.versions.velocity.get())
-  }
+    runVelocity {
+        velocityVersion(libs.versions.velocity.get())
+    }
 
-  shadowJar {
-      archiveClassifier.set("")
-      // Velocity plugin doesn't need a main class
-      manifest {
-          attributes.remove("Main-Class")
-      }
-  }
+    jar {
+        enabled = false
+    }
+
+    shadowJar {
+        archiveClassifier.set("")
+        // Velocity plugin doesn't need a main class
+        manifest {
+            attributes.remove("Main-Class")
+        }
+
+        relocate("org.koin", "ru.lavafrai.svogame.velocity.libs.koin")
+        relocate("kotlin", "ru.lavafrai.svogame.velocity.libs.kotlin")
+    }
+
+    build {
+        dependsOn(shadowJar)
+    }
 }
 
 // Use Java 21 for velocity plugin. Velocitab needs this (his mom is kinda homeless)
