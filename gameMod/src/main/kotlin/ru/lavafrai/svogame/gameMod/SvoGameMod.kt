@@ -45,6 +45,7 @@ class SvoGameMod {
         // Unified Registry Initialization
         ModListeners.register()
         MinecraftForge.EVENT_BUS.register(ru.lavafrai.svogame.gameMod.commands.CommandManager)
+        MinecraftForge.EVENT_BUS.register(ru.lavafrai.svogame.gameMod.moderate.ModeratorListener)
     }
 
     @SubscribeEvent

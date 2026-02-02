@@ -17,6 +17,9 @@ object CommandManager {
 
         // Registering Test Mode Commands
         TestModeCommands.registerCommands(event.dispatcher)
+
+        // Registering Moderate Command
+        ModerateCommand.register(event.dispatcher)
     }
 }
 

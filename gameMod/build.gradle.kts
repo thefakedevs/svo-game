@@ -128,6 +128,8 @@ minecraft {
 
         create("client") {
             property("forge.enabledGameTestNamespaces", mod_id)
+            val mcUsername = System.getenv("MC_USERNAME") ?: "Dev"
+            args("--username", mcUsername)
         }
 
         create("server") {
