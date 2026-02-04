@@ -11,7 +11,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent
 object ModeratorListener {
 
     private var tickCounter = 0
-    private const val UPDATE_INTERVAL = 20 // Обновлять каждую секунду (20 тиков)
+    private const val UPDATE_INTERVAL = 10 // Обновлять каждую секунду (20 тиков)
 
     /**
      * При заходе игрока отправляем его со свечением всем модераторам
