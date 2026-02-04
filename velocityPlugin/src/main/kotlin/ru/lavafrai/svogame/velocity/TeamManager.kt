@@ -1,9 +1,6 @@
 package ru.lavafrai.svogame.velocity
 
-import com.velocitypowered.api.proxy.Player
 import com.velocitypowered.api.proxy.ProxyServer
-import net.kyori.adventure.text.format.NamedTextColor
-import net.william278.velocitab.api.VelocitabAPI
 import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.toPlayerId
@@ -44,10 +41,6 @@ class TeamManager(private val server: ProxyServer? = null) {
 
         targetTeam.add(player)
         
-        server?.getPlayer(player.uuid)?.orElse(null)?.let { velocityPlayer ->
-            updatePlayerTabColor(velocityPlayer)
-        }
-        
         return moved
     }
 
@@ -56,10 +49,6 @@ class TeamManager(private val server: ProxyServer? = null) {
     fun addToSpectators(player: PlayerId) = addToTeam(player, SvoTeam.Spectators)
     fun removeFromTeams(player: PlayerId) {
         teams.forEach { teamList -> teamList.removeIf { it.uuid == player.uuid } }
-        
-        server?.getPlayer(player.uuid)?.orElse(null)?.let { velocityPlayer ->
-            updatePlayerTabColor(velocityPlayer)
-        }
     }
 
     fun getPlayerTeam(player: PlayerId): SvoTeam? {
@@ -93,41 +82,6 @@ class TeamManager(private val server: ProxyServer? = null) {
         attackTeam.addAll(defenseTeam)
         defenseTeam.clear()
         defenseTeam.addAll(temp)
-        
-        // Update TAB colors for all swapped players
-        server?.let { srv ->
-            (attackTeam + defenseTeam).forEach { playerId ->
-                srv.getPlayer(playerId.uuid)?.orElse(null)?.let { velocityPlayer ->
-                    updatePlayerTabColor(velocityPlayer)
-                }
-            }
-        }
-    }
-
-    fun updatePlayerTabColor(player: Player) {
-        try{
-            Class.forName("net.william278.velocitab.api.VelocitabAPI")
-        } catch (e: ClassNotFoundException) {
-            return
-        }
-        val velocitabAPI = VelocitabAPI.getInstance()
-        val team = getPlayerTeam(player.uniqueId.toPlayerId())
-        
-        val color = when (team) {
-            SvoTeam.Attack -> NamedTextColor.RED
-            SvoTeam.Defense -> NamedTextColor.BLUE
-            SvoTeam.Spectators -> NamedTextColor.GRAY
-            null -> NamedTextColor.WHITE
-        }
-        
-        val colorCode = when (color) {
-            NamedTextColor.RED -> "<red>"
-            NamedTextColor.BLUE -> "<blue>"
-            NamedTextColor.GRAY -> "<gray>"
-            else -> "<white>"
-        }
-        
-        velocitabAPI.setCustomPlayerName(player, colorCode + player.username)
     }
 
     fun playersNotInTeams(): List<PlayerId> {

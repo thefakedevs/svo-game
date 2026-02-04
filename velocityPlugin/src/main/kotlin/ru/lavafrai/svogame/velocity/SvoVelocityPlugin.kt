@@ -93,12 +93,14 @@ class SvoVelocityPlugin @Inject constructor(
 
         initTranslations()
 
-        server.eventManager.register(this, SvoVelocityPluginListener(this))
+
         try {
-            server.eventManager.register(this, VelocitabIntegration(this))
+            SvoPlaceholderExpansion(teamManager).register()
+            logger.info("MiniPlaceholders expansion registered")
         } catch (e: NoClassDefFoundError) {
-            logger.warn("Velocitab not found, skipping Velocitab integration")
+            logger.warn("MiniPlaceholders not found, skipping placeholder expansion registration")
         }
+
         commands.register()
     }
 
