@@ -49,6 +49,7 @@ import kotlinx.datetime.Clock
 import ru.lavafrai.svogame.gameMod.listeners.OvertimeGameListener
 import ru.lavafrai.svogame.gameMod.listeners.SafezoneListener
 import ru.lavafrai.svogame.gameMod.listeners.ServerGameListener
+import ru.lavafrai.svogame.gameMod.listeners.TeamListener
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -94,6 +95,7 @@ class GameController(
         MinecraftForge.EVENT_BUS.register(this)
         MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
         MinecraftForge.EVENT_BUS.register(OvertimeGameListener(this))
+        MinecraftForge.EVENT_BUS.register(TeamListener())
         
         try {
             safezoneListener = SafezoneListener(this)
