@@ -17,23 +17,11 @@ public abstract class MixinExplosion {
     @Unique
     private static final Logger svo_game$LOGGER = org.slf4j.LoggerFactory.getLogger("SvoSafezone");
 
-    @Shadow @Final private Level level;
-    @Shadow @Final private double x;
-    @Shadow @Final private double y;
-    @Shadow @Final private double z;
-
-    @Inject(
-        method = "explode",
-        at = @At("HEAD"),
-        cancellable = true,
-        require = 1
-    )
+    @Inject(method = "explode", at = @At("HEAD"), cancellable = true)
     private void onExplode(CallbackInfo ci) {
-        if (SafezoneUtils.INSTANCE.shouldCancelExplosion(level, x, y, z)) {
-            svo_game$LOGGER.info("Cancelled explosion at [{}, {}, {}] in safezone", x, y, z);
+        ExplosionAccessor acc = (ExplosionAccessor) this;
+        if (SafezoneUtils.INSTANCE.shouldCancelExplosion(acc.getLevel(), acc.getX(), acc.getY(), acc.getZ())) {
             ci.cancel();
-        } else {
-            svo_game$LOGGER.info("Allowed explosion at [{}, {}, {}]", x, y, z);
         }
     }
 }

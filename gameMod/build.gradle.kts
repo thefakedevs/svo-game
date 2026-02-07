@@ -61,7 +61,7 @@ val mod_authors: String by project
 val mod_description: String by project
 
 val javaTarget = libs.versions.java.target.get().toInt()
-val generatedResources = layout.buildDirectory.dir("generated/sources/annotationProcessor/java/main")
+//val generatedResources = layout.buildDirectory.dir("generated/sources/annotationProcessor/java/main")
 
 val modTomlTokens = mapOf(
     "minecraft_version" to minecraft_version,
@@ -139,12 +139,12 @@ minecraft {
     }
 }
 
-sourceSets.named("main") {
-    resources {
-        srcDir("src/generated/resources")
-        srcDir(generatedResources)
-    }
-}
+//sourceSets.named("main") {
+//    resources {
+//        srcDir("src/generated/resources")
+//        srcDir(generatedResources)
+//    }
+//}
 
 mixin {
     add(sourceSets.main.get(), "mixins.svocraft.refmap.json")
@@ -173,6 +173,10 @@ dependencies {
     compileOnly(projects.startup)
 
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
+
+    // MiniPlaceholders (compileOnly) - provides Expansion API to register placeholders
+    compileOnly("io.github.miniplaceholders:miniplaceholders-api:2.2.3")
+    compileOnly("io.github.miniplaceholders:miniplaceholders-kotlin-ext:2.2.3")
 }
 
 /*
@@ -181,7 +185,7 @@ tasks.assemble {
 }*/
 
 tasks.named<ProcessResources>("processResources") {
-    dependsOn("compileJava")
+//    dependsOn("compileJava")
     inputs.properties(modTomlTokens)
     filesMatching(listOf("META-INF/mods.toml", "pack.mcmeta")) {
         expand(modTomlTokens + mapOf("project" to project))
@@ -205,10 +209,10 @@ tasks.named<Jar>("jar") {
     isReproducibleFileOrder = true
 }
 
-tasks.withType<JavaCompile>().configureEach {
-    options.encoding = "UTF-8"
-    options.compilerArgs.add("-AoutRefMapFile=${generatedResources.get().asFile}/mixins.svocraft.refmap.json")
-}
+//tasks.withType<JavaCompile>().configureEach {
+//    options.encoding = "UTF-8"
+//    options.compilerArgs.add("-AoutRefMapFile=${project.layout.buildDirectory.get().asFile}/classes/java/main/mixins.svocraft.refmap.json")
+//}
 
 val runtimeAssembleTask = project(":runtime").tasks.named("assemble")
 val runtimeJarTask = project(":runtime").tasks.named<Jar>("shadowJar")
