@@ -95,7 +95,7 @@ class GameController(
         MinecraftForge.EVENT_BUS.register(this)
         MinecraftForge.EVENT_BUS.register(ServerGameListener(this))
         MinecraftForge.EVENT_BUS.register(OvertimeGameListener(this))
-        MinecraftForge.EVENT_BUS.register(TeamListener())
+        MinecraftForge.EVENT_BUS.register(TeamListener(this))
         
         try {
             safezoneListener = SafezoneListener(this)

@@ -177,6 +177,10 @@ dependencies {
     // MiniPlaceholders (compileOnly) - provides Expansion API to register placeholders
     compileOnly("io.github.miniplaceholders:miniplaceholders-api:2.2.3")
     compileOnly("io.github.miniplaceholders:miniplaceholders-kotlin-ext:2.2.3")
+
+    // Kyori Adventure (compileOnly) - required for MiniPlaceholders expansion
+    compileOnly("net.kyori:adventure-api:4.14.0")
+    compileOnly("net.kyori:adventure-text-minimessage:4.14.0")
 }
 
 /*
