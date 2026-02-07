@@ -93,6 +93,7 @@ class SvoVelocityPlugin @Inject constructor(
 
         initTranslations()
 
+        server.eventManager.register(this, SvoVelocityPluginListener(this))
 
         try {
             SvoPlaceholderExpansion(teamManager).register()
