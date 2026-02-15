@@ -278,6 +278,7 @@ class TeamSubcommand : Subcommand {
         val teamComponent = if (playersComponents.isEmpty()) {
             teamNameComponent.append(Component.text(": ").append(Component.translatable("team.list.no_players").color(NamedTextColor.RED)))
         } else {
+            teamNameComponent.append(Component.text(" (${playersComponents.size})"))
             teamNameComponent.append(Component.text(": "))
                 .append(playersComponents.reduce { acc, component -> acc.append(Component.text(", ")).append(component) })
         }
@@ -295,6 +296,7 @@ class TeamSubcommand : Subcommand {
 
         val noTeamLabel = Component.translatable("team.list.no_team").color(NamedTextColor.GRAY)
         return noTeamLabel
+            .append(Component.text(" (${playersComponents.size})"))
             .append(Component.text(": "))
             .append(playersComponents.reduce { acc, component -> acc.append(Component.text(", ")).append(component) })
             .append(Component.newline())
