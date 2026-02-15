@@ -55,6 +55,21 @@ class TeamSubcommand : Subcommand {
                             it.source.sendMessage(message)
                             return@executes 0
                         }
+
+                        // Если защита >= 40% от лобби и игрок хочет в defense, перенаправляем в attack для баланса
+                        if (teamId.equals("defense", ignoreCase = true)) {
+                            val defenseTeamSize = plugin.teamManager.defenseTeam.size
+                            val lobbyPlayersSize = plugin.lobbyServer.playersConnected.size.toDouble() // toDouble для точности
+                            val maxDefenseSize = (lobbyPlayersSize * 0.4).toInt() // 40% макс для защиты (атака ~60%)
+
+                            if (defenseTeamSize >= maxDefenseSize) {
+                                val message = Component.translatable("team.join.error.defense_full")
+                                    .color(NamedTextColor.RED)
+                                it.source.sendMessage(message)
+                                return@executes 0
+                            }
+                        }
+
                         plugin.teamManager.removeFromTeams(player.toPlayerId())
                         plugin.teamManager.addToTeam(player.toPlayerId(), team)
                         val teamNameComponent = getTeamNameComponent(teamId)
