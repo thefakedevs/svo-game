@@ -13,6 +13,7 @@ import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
 import ru.lavafrai.svogame.velocity.command.api.Subcommand
 import ru.lavafrai.svogame.velocity.command.suggestion.LobbyPlayerSuggestionProvider
 import ru.lavafrai.svogame.velocity.command.suggestion.TeamNameSuggestion
+import ru.lavafrai.svogame.velocity.command.suggestion.TeamNameSuggestion2
 import ru.lavafrai.svogame.velocity.hasAnyPermission
 import ru.lavafrai.svogame.velocity.util.toPlayerId
 import kotlin.jvm.optionals.getOrNull
@@ -21,6 +22,7 @@ class TeamSubcommand : Subcommand {
     override fun getNode(plugin: SvoVelocityPlugin): LiteralArgumentBuilder<CommandSource> {
         val lobbyPlayerSuggestionProvider = LobbyPlayerSuggestionProvider(plugin)
         val teamNameSuggestion = TeamNameSuggestion()
+        val teamNameSuggestion2 = TeamNameSuggestion2()
 
         return BrigadierCommand.literalArgumentBuilder("team")
             .requires { source -> source is Player }
@@ -39,7 +41,7 @@ class TeamSubcommand : Subcommand {
             .then(BrigadierCommand.literalArgumentBuilder("join")
                 .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE_SELF) && source is Player }
                 .then(BrigadierCommand.requiredArgumentBuilder("team", StringArgumentType.string())
-                    .suggests(teamNameSuggestion)
+                    .suggests(teamNameSuggestion2)
                     .executes {
                         if (!plugin.isIdle()) {
                             val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
