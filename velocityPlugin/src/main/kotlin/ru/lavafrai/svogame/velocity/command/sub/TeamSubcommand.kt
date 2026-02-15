@@ -21,6 +21,8 @@ class TeamSubcommand : Subcommand {
     override fun getNode(plugin: SvoVelocityPlugin): LiteralArgumentBuilder<CommandSource> {
         val lobbyPlayerSuggestionProvider = LobbyPlayerSuggestionProvider(plugin)
         val teamNameSuggestion = TeamNameSuggestion()
+        val attackDefenseRatio = 1.0..8.0/6.0
+
 
         return BrigadierCommand.literalArgumentBuilder("team")
             .requires { source -> source is Player }
@@ -51,35 +53,53 @@ class TeamSubcommand : Subcommand {
                         val team = try {
                             plugin.teamManager.getTeamById(teamId)
                         } catch (_: IllegalStateException) {
-                            val message = Component.translatable("team.error.unknown", Component.text(teamId)).color(NamedTextColor.RED)
+                            val message = Component.translatable("team.error.unknown", Component.text(teamId))
+                                .color(NamedTextColor.RED)
                             it.source.sendMessage(message)
                             return@executes 0
                         }
 
-                        // Если защита >= 40% от лобби и игрок хочет в defense, перенаправляем в attack для баланса
-                        if (teamId.equals("defense", ignoreCase = true)) {
-                            val defenseTeamSize = plugin.teamManager.defenseTeam.size
-                            val lobbyPlayersSize = plugin.lobbyServer.playersConnected.size.toDouble() // toDouble для точности
-                            val maxDefenseSize = (lobbyPlayersSize * 0.4).toInt() // 40% макс для защиты (атака ~60%)
+                        //Рассчитываем находимся ли мы все еще в диапазоне attackDefenseRatio если игрок присоединился к одной из команд, если игроков меньше 5, то не учитываем teamRatio, так как в таком случае будет слишком жесткое ограничение и игроки не смогут присоединиться к командам
 
-                            if (lobbyPlayersSize < 5) {
-                                //skip
-                            } else {
-                                if (defenseTeamSize >= maxDefenseSize) {
-                                    val message = Component.translatable("team.join.error.defense_full")
-                                        .color(NamedTextColor.RED)
-                                    it.source.sendMessage(message)
-                                    return@executes 0
-                                }
-                            }
+                        if (teamId.equals("spectators", ignoreCase = true)) {
+                            plugin.teamManager.removeFromTeams(player.toPlayerId())
+                            plugin.teamManager.addToTeam(player.toPlayerId(), team)
+                            val teamNameComponent = getTeamNameComponent(teamId)
+                            val message = Component.translatable("team.joined", teamNameComponent).color(NamedTextColor.YELLOW)
+                            it.source.sendMessage(message)
+                            return@executes Command.SINGLE_SUCCESS
                         }
 
-                        plugin.teamManager.removeFromTeams(player.toPlayerId())
-                        plugin.teamManager.addToTeam(player.toPlayerId(), team)
-                        val teamNameComponent = getTeamNameComponent(teamId)
-                        val message = Component.translatable("team.joined", teamNameComponent).color(NamedTextColor.YELLOW)
-                        it.source.sendMessage(message)
-                        Command.SINGLE_SUCCESS
+                        var attackCount = plugin.teamManager.attackTeam.size
+                        var defenseCount = plugin.teamManager.defenseTeam.size
+                        if (teamId.equals("defense", ignoreCase = true)) {
+                            defenseCount += 1
+                        }
+                        if (teamId.equals("attack", ignoreCase = true)) {
+                            attackCount += 1
+                        }
+
+                        val ratio = if (defenseCount == 0) {
+                            Double.MAX_VALUE
+                        } else {
+                            attackCount.toDouble() / defenseCount.toDouble()
+                        }
+
+                        val playersExcludeSpectators = plugin.lobbyServer.playersConnected.size - plugin.teamManager.spectatorsTeam.size
+
+                        if (ratio in attackDefenseRatio || playersExcludeSpectators < 5) {
+                            plugin.teamManager.removeFromTeams(player.toPlayerId())
+                            plugin.teamManager.addToTeam(player.toPlayerId(), team)
+                            val teamNameComponent = getTeamNameComponent(teamId)
+                            val message = Component.translatable("team.joined", teamNameComponent).color(NamedTextColor.YELLOW)
+                            it.source.sendMessage(message)
+                            Command.SINGLE_SUCCESS
+                        } else {
+                            val message = Component.translatable("team.join.error.ratio", Component.text(attackDefenseRatio.start), Component.text(attackDefenseRatio.endInclusive))
+                                .color(NamedTextColor.RED)
+                            it.source.sendMessage(message)
+                            return@executes 0
+                        }
                     }
                 )
             )
