@@ -59,6 +59,7 @@ class TeamManager(val server: MinecraftServer) {
         return when (team.name) {
             ATTACK_TEAM_NAME -> SvoTeam.Attack
             DEFENCE_TEAM_NAME -> SvoTeam.Defense
+            SPECTATOR_TEAM_NAME -> SvoTeam.Spectators
             else -> null
         }
     }
