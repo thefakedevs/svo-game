@@ -298,7 +298,7 @@ class TeamSubcommand : Subcommand {
             teamNameComponent.append(Component.text(": ").append(Component.translatable("team.list.no_players").color(NamedTextColor.RED)))
         } else {
             teamNameComponent.append(Component.text(" (${playersComponents.size})"))
-            teamNameComponent.append(Component.text(": "))
+            .append(Component.text(": "))
                 .append(playersComponents.reduce { acc, component -> acc.append(Component.text(", ")).append(component) })
         }
         return teamComponent.append(Component.newline())
