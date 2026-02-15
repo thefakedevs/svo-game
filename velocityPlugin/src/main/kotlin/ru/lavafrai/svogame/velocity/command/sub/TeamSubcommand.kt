@@ -255,27 +255,24 @@ class TeamSubcommand : Subcommand {
 
                 val players = plugin.teamManager.playersNotInTeams().toMutableList()
 
-                players.shuffle()
+                val shuffledPlayers = players.shuffled()
+                val totalSize = shuffledPlayers.size
+                val maxDefenseSize = (totalSize * 0.4).toInt()
+                val newAttackTeam = shuffledPlayers.subList(0, totalSize - maxDefenseSize)
+                val newDefenseTeam = shuffledPlayers.subList(totalSize - maxDefenseSize, totalSize)
 
-                //Make teams evenly
-                val halfSize = players.size / 2
-                val newAttackTeam = players.subList(0, halfSize)
-                val newDefenseTeam = players.subList(halfSize, players.size)
-
-                for (playerId in newAttackTeam) {
-                    val p = plugin.server.getPlayer(playerId.uuid).getOrNull() ?: continue
+                newAttackTeam.forEach { playerId ->
+                    val p = plugin.server.getPlayer(playerId.uuid).getOrNull() ?: return@forEach
                     val teamNameComponent = getTeamNameComponent("attack")
-                    val personalMessage = Component.translatable("team.added", teamNameComponent)
-                    p.sendMessage(personalMessage)
+                    p.sendMessage(Component.translatable("team.added", teamNameComponent))
                     plugin.teamManager.removeFromTeams(p.toPlayerId())
                     plugin.teamManager.addToTeam(p.toPlayerId(), plugin.teamManager.getTeamById("attack"))
                 }
 
-                for (playerId in newDefenseTeam) {
-                    val p = plugin.server.getPlayer(playerId.uuid).getOrNull() ?: continue
+                newDefenseTeam.forEach { playerId ->
+                    val p = plugin.server.getPlayer(playerId.uuid).getOrNull() ?: return@forEach
                     val teamNameComponent = getTeamNameComponent("defense")
-                    val personalMessage = Component.translatable("team.added", teamNameComponent)
-                    p.sendMessage(personalMessage)
+                    p.sendMessage(Component.translatable("team.added", teamNameComponent))
                     plugin.teamManager.removeFromTeams(p.toPlayerId())
                     plugin.teamManager.addToTeam(p.toPlayerId(), plugin.teamManager.getTeamById("defense"))
                 }
