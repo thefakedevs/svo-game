@@ -46,11 +46,13 @@ import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import kotlinx.datetime.Clock
+import net.minecraft.world.level.GameType
 import ru.lavafrai.svogame.gameMod.listeners.OvertimeGameListener
 import ru.lavafrai.svogame.gameMod.listeners.SafezoneListener
 import ru.lavafrai.svogame.gameMod.listeners.ServerGameListener
 import ru.lavafrai.svogame.gameMod.listeners.TeamListener
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
+import ru.lavafrai.svogame.gameMod.util.toCoordinates
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -358,6 +360,9 @@ class GameController(
         player.foodData.foodLevel = 20
         player.removeAllEffects()
         addPlayerToTeamIfRequired(player)
+        if (teams.getPlayerTeam(player) == SvoTeam.Spectators) {
+            player.setGameMode(GameType.SPECTATOR)
+        }
     }
 
     private fun addPlayerToTeamIfRequired(player: ServerPlayer) {
@@ -404,7 +409,7 @@ class GameController(
         val spawnPos = when (team) {
             SvoTeam.Attack -> game.mapInfo.attackRespawn
             SvoTeam.Defense -> game.mapInfo.defenseRespawn
-            SvoTeam.Spectators -> randomOne(game.mapInfo.defenseRespawn, game.mapInfo.defenseRespawn)
+            SvoTeam.Spectators -> toCoordinates(server.overworld(), server.overworld().sharedSpawnPos)
         }
         val level = server.overworld() // TODO: support multiple dimensions
         player.teleportTo(
