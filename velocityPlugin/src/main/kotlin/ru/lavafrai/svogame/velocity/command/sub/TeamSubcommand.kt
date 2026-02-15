@@ -63,14 +63,14 @@ class TeamSubcommand : Subcommand {
                             val maxDefenseSize = (lobbyPlayersSize * 0.4).toInt() // 40% макс для защиты (атака ~60%)
 
                             if (lobbyPlayersSize < 5) {
-                                return@executes 0
-                            }
-
-                            if (defenseTeamSize >= maxDefenseSize) {
-                                val message = Component.translatable("team.join.error.defense_full")
-                                    .color(NamedTextColor.RED)
-                                it.source.sendMessage(message)
-                                return@executes 0
+                                //skip
+                            } else {
+                                if (defenseTeamSize >= maxDefenseSize) {
+                                    val message = Component.translatable("team.join.error.defense_full")
+                                        .color(NamedTextColor.RED)
+                                    it.source.sendMessage(message)
+                                    return@executes 0
+                                }
                             }
                         }
 
