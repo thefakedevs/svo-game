@@ -62,6 +62,10 @@ class TeamSubcommand : Subcommand {
                             val lobbyPlayersSize = plugin.lobbyServer.playersConnected.size.toDouble() // toDouble для точности
                             val maxDefenseSize = (lobbyPlayersSize * 0.4).toInt() // 40% макс для защиты (атака ~60%)
 
+                            if (lobbyPlayersSize < 5) {
+                                return@executes 0
+                            }
+
                             if (defenseTeamSize >= maxDefenseSize) {
                                 val message = Component.translatable("team.join.error.defense_full")
                                     .color(NamedTextColor.RED)
