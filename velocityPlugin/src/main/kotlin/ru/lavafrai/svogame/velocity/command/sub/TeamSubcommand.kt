@@ -21,7 +21,7 @@ class TeamSubcommand : Subcommand {
     override fun getNode(plugin: SvoVelocityPlugin): LiteralArgumentBuilder<CommandSource> {
         val lobbyPlayerSuggestionProvider = LobbyPlayerSuggestionProvider(plugin)
         val teamNameSuggestion = TeamNameSuggestion()
-        val attackDefenseRatio = 1.0..8.0/6.0
+        val attackDefenseRatio = 1.0..7.0/6.0
 
 
         return BrigadierCommand.literalArgumentBuilder("team")
