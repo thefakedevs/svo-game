@@ -21,7 +21,7 @@ class TeamSubcommand : Subcommand {
     override fun getNode(plugin: SvoVelocityPlugin): LiteralArgumentBuilder<CommandSource> {
         val lobbyPlayerSuggestionProvider = LobbyPlayerSuggestionProvider(plugin)
         val teamNameSuggestion = TeamNameSuggestion()
-        val attackDefenseRatio = 1.0..7.0/6.0
+        val attackDefenseRatio = 1.0..9.0/6.0
 
 
         return BrigadierCommand.literalArgumentBuilder("team")
@@ -59,8 +59,6 @@ class TeamSubcommand : Subcommand {
                             return@executes 0
                         }
 
-                        //Рассчитываем находимся ли мы все еще в диапазоне attackDefenseRatio если игрок присоединился к одной из команд, если игроков меньше 5, то не учитываем teamRatio, так как в таком случае будет слишком жесткое ограничение и игроки не смогут присоединиться к командам
-
                         if (teamId.equals("spectators", ignoreCase = true)) {
                             plugin.teamManager.removeFromTeams(player.toPlayerId())
                             plugin.teamManager.addToTeam(player.toPlayerId(), team)
@@ -70,8 +68,15 @@ class TeamSubcommand : Subcommand {
                             return@executes Command.SINGLE_SUCCESS
                         }
 
+                        val playerId = player.toPlayerId()
                         var attackCount = plugin.teamManager.attackTeam.size
                         var defenseCount = plugin.teamManager.defenseTeam.size
+                        if (plugin.teamManager.attackTeam.contains(playerId)) {
+                            attackCount -= 1
+                        } else if (plugin.teamManager.defenseTeam.contains(playerId)) {
+                            defenseCount -= 1
+                        }
+
                         if (teamId.equals("defense", ignoreCase = true)) {
                             defenseCount += 1
                         }
@@ -85,18 +90,24 @@ class TeamSubcommand : Subcommand {
                             attackCount.toDouble() / defenseCount.toDouble()
                         }
 
-                        val playersExcludeSpectators = plugin.lobbyServer.playersConnected.size - plugin.teamManager.spectatorsTeam.size
+                        val diff = kotlin.math.abs(attackCount - defenseCount)
 
-                        if (ratio in attackDefenseRatio || playersExcludeSpectators < 5) {
-                            plugin.teamManager.removeFromTeams(player.toPlayerId())
-                            plugin.teamManager.addToTeam(player.toPlayerId(), team)
+                        if (ratio in attackDefenseRatio || diff <= 1) {
+                            plugin.teamManager.removeFromTeams(playerId)
+                            plugin.teamManager.addToTeam(playerId, team)
+
                             val teamNameComponent = getTeamNameComponent(teamId)
                             val message = Component.translatable("team.joined", teamNameComponent).color(NamedTextColor.YELLOW)
                             it.source.sendMessage(message)
-                            Command.SINGLE_SUCCESS
+
+                            return@executes Command.SINGLE_SUCCESS
                         } else {
-                            val message = Component.translatable("team.join.error.ratio", Component.text(attackDefenseRatio.start), Component.text(attackDefenseRatio.endInclusive))
-                                .color(NamedTextColor.RED)
+                            val message = Component.translatable(
+                                "team.join.error.ratio",
+                                Component.text(attackDefenseRatio.start),
+                                Component.text(attackDefenseRatio.endInclusive)
+                            ).color(NamedTextColor.RED)
+
                             it.source.sendMessage(message)
                             return@executes 0
                         }
