@@ -43,6 +43,7 @@ import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.MapInfoResult
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import kotlinx.datetime.Clock
@@ -113,6 +114,7 @@ class GameController(
                 when (event) {
                     is RedisIncomingEvent.WipeRequest -> { onWipeRequest(event.request) }
                     is RedisIncomingEvent.PrepareGame -> { onPrepareGame(event.request) }
+                    is RedisIncomingEvent.AddPlayer -> { onAddPlayer(event.request) }
                 }
             }
         }
@@ -180,6 +182,62 @@ class GameController(
         turnState(GameServerState.InGame(ongoingGame, GamePhase.Preparation))
     }
 
+    fun onAddPlayer(request: AddPlayerRequest) {
+        logger.info("Received add player request: $request")
+        val currentState = state
+        if (currentState !is GameServerState.InGame) {
+            logger.warn("Cannot add player while not in InGame state, current state: $currentState")
+            network.respondAddPlayer(success = false, message = "Server is not in InGame state")
+            return
+        }
+
+        val game = currentState.game
+        val playerId = request.player
+        val team = request.team
+
+        // Check if player is already in the game
+        if (game.players.any { it.uuid == playerId.uuid }) {
+            logger.warn("Player ${playerId.uuid} is already in the game")
+            network.respondAddPlayer(success = false, message = "Player is already in the game")
+            return
+        }
+
+        // Add player to the appropriate team list
+        val updatedGame = when (team) {
+            SvoTeam.Attack -> game.copy(
+                players = game.players + playerId,
+                attackTeam = game.attackTeam + playerId
+            )
+            SvoTeam.Defense -> game.copy(
+                players = game.players + playerId,
+                defenseTeam = game.defenseTeam + playerId
+            )
+            SvoTeam.Spectators -> game.copy(
+                players = game.players + playerId,
+                spectatorTeam = game.spectatorTeam + playerId
+            )
+        }
+
+        // Update state with the new game
+        val updatedState = currentState.copy(game = updatedGame)
+        this.state = updatedState
+        network.storeState(updatedState)
+
+        // If player is online, add them to scoreboard team and prepare them
+        val player = server.playerList.getPlayer(playerId.uuid)
+        if (player != null) {
+            teams.addPlayerToTeam(player, team)
+            preparePlayer(player)
+            teleportPlayerToSpawn(player)
+            logger.info("Player ${player.name.string} added to game and team ${team.name}")
+        } else {
+            logger.info("Player ${playerId.uuid} added to game but is not online yet")
+        }
+
+        network.respondAddPlayer(success = true, message = null)
+        logger.info("Player ${playerId.uuid} successfully added to team ${team.name}")
+    }
+
     fun beginGameOrTechnicalDefeat(game: OngoingGame) {
         val st = state as? GameServerState.InGame
         val stand = st?.defenseFlagStand
@@ -221,8 +279,10 @@ class GameController(
         }
 
         this.state = state
-        if (state is GameServerState.Idle) network.clearState()
-        else network.storeState(state)
+        if (state is GameServerState.Idle) {
+            network.clearState()
+            teams.clearAllSvoTeams()
+        } else network.storeState(state)
 
         cancelTimers()
         scheduleJobsForCurrentState()

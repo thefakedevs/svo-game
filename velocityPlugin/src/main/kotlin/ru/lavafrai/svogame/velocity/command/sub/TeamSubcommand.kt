@@ -13,11 +13,17 @@ import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
 import ru.lavafrai.svogame.velocity.command.api.Subcommand
 import ru.lavafrai.svogame.velocity.command.suggestion.LobbyPlayerSuggestionProvider
 import ru.lavafrai.svogame.velocity.command.suggestion.TeamNameSuggestion
+import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.hasAnyPermission
 import ru.lavafrai.svogame.velocity.util.toPlayerId
+import kotlinx.coroutines.launch
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import ru.lavafrai.svogame.shared.models.SvoTeam
+import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import kotlin.jvm.optionals.getOrNull
 
-class TeamSubcommand : Subcommand {
+class TeamSubcommand : Subcommand, KoinComponent {
     override fun getNode(plugin: SvoVelocityPlugin): LiteralArgumentBuilder<CommandSource> {
         val lobbyPlayerSuggestionProvider = LobbyPlayerSuggestionProvider(plugin)
         val teamNameSuggestion = TeamNameSuggestion()
@@ -136,12 +142,7 @@ class TeamSubcommand : Subcommand {
                     .then(BrigadierCommand.requiredArgumentBuilder("team", StringArgumentType.string())
                         .suggests(teamNameSuggestion)
                         .executes {
-                            if (!plugin.isIdle()) {
-                                val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
-                                it.source.sendMessage(message)
-                                return@executes 0
-                            }
-                                val source = it.source
+                            val source = it.source
                             val playerName = StringArgumentType.getString(it, "player")
                             val teamId = StringArgumentType.getString(it, "team")
                             val team = try {
@@ -157,6 +158,62 @@ class TeamSubcommand : Subcommand {
                                 source.sendMessage(message)
                                 return@executes 0
                             }
+
+                            // Handle case when game is in progress
+                            if (plugin.isInGame()) {
+                                val connector: GameServerConnector by inject()
+                                plugin.pluginScope.launch {
+                                    try {
+                                        // Send request to game server to add player
+                                        val result = connector.addPlayer(player.toPlayerId(), team)
+                                        result.getOrThrow()
+
+                                        // Add to team manager on proxy side
+                                        plugin.teamManager.removeFromTeams(player.toPlayerId())
+                                        plugin.teamManager.addToTeam(player.toPlayerId(), team)
+
+                                        // Update the ongoing game in plugin's gameStatus
+                                        val currentStatus = plugin.getStatus()
+                                        if (currentStatus is SvoGameStatus.InGame) {
+                                            val currentGame = currentStatus.ongoingGame
+                                            val playerId = player.toPlayerId()
+                                            val updatedGame = when (team) {
+                                                SvoTeam.Attack -> currentGame.copy(
+                                                    players = currentGame.players + playerId,
+                                                    attackTeam = currentGame.attackTeam + playerId
+                                                )
+                                                SvoTeam.Defense -> currentGame.copy(
+                                                    players = currentGame.players + playerId,
+                                                    defenseTeam = currentGame.defenseTeam + playerId
+                                                )
+                                                SvoTeam.Spectators -> currentGame.copy(
+                                                    players = currentGame.players + playerId,
+                                                    spectatorTeam = currentGame.spectatorTeam + playerId
+                                                )
+                                            }
+                                            plugin.updateGameStatus(SvoGameStatus.InGame(updatedGame))
+                                        }
+
+                                        // Transfer player to game server
+                                        player.createConnectionRequest(plugin.gameServer).fireAndForget()
+
+                                        val teamNameComponent = getTeamNameComponent(teamId)
+                                        val message = Component.translatable("team.add", Component.text(player.username), teamNameComponent)
+                                        source.sendMessage(message)
+                                        if (player != source) {
+                                            val personalMessage = Component.translatable("team.added", teamNameComponent)
+                                            player.sendMessage(personalMessage)
+                                        }
+                                    } catch (e: Exception) {
+                                        val errorMessage = Component.translatable("team.add.error", Component.text(e.message ?: "Unknown error"))
+                                            .color(NamedTextColor.RED)
+                                        source.sendMessage(errorMessage)
+                                    }
+                                }
+                                return@executes Command.SINGLE_SUCCESS
+                            }
+
+                            // Normal case when game is idle
                             plugin.teamManager.removeFromTeams(player.toPlayerId())
                             plugin.teamManager.addToTeam(player.toPlayerId(), team)
                             val teamNameComponent = getTeamNameComponent(teamId)

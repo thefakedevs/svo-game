@@ -14,6 +14,7 @@ interface GameServerConnector {
         defensePlayers: List<PlayerId>,
         spectatorPlayers: List<PlayerId>,
     ): Result<OngoingGame>
+    suspend fun addPlayer(player: PlayerId, team: ru.lavafrai.svogame.shared.models.SvoTeam): Result<Unit>
 }
 
 sealed class GameServerEvent {

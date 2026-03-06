@@ -46,3 +46,5 @@ bin/
 /gameMod/run/
 /gameMod/runProduction/
 /local.properties
+CLAUDE.md
+.claude/

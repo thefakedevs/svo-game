@@ -202,6 +202,10 @@ class SvoVelocityPlugin @Inject constructor(
         return gameStatus
     }
 
+    fun updateGameStatus(newStatus: SvoGameStatus) {
+        gameStatus = newStatus
+    }
+
     fun showGameFinishedMessage(wonTeam: SvoTeam?) {
         lobbyServer.playersConnected.forEach { p ->
             val titleText = Component.translatable("messages.game-finished.title").color(NamedTextColor.GOLD)

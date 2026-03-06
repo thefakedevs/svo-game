@@ -45,6 +45,13 @@ class TestNetworkConnector(
         }
     }
 
+    override fun respondAddPlayer(success: Boolean, message: String?) {
+        scope.launch {
+            delay(500)
+            broadcast("Player Added: success=$success, message=$message")
+        }
+    }
+
     override fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame) {
         scope.launch {
             delay(1000)

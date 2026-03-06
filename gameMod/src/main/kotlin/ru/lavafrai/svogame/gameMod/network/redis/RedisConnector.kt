@@ -16,8 +16,10 @@ import ru.lavafrai.svogame.gameMod.data.GameServerState
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
+import ru.lavafrai.svogame.shared.models.responses.AddPlayerResponse
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
@@ -49,6 +51,10 @@ class RedisConnector(
                                         val message = json.decodeFromString<PrepareGameRequest>(messageText)
                                         events.send(RedisIncomingEvent.PrepareGame(message))
                                     }
+                                    ADD_PLAYER_REQUEST_CHANNEL -> {
+                                        val message = json.decodeFromString<AddPlayerRequest>(messageText)
+                                        events.send(RedisIncomingEvent.AddPlayer(message))
+                                    }
                                 }
                             } catch (e: SerializationException) {
                                 onSerializationError(e)
@@ -60,7 +66,7 @@ class RedisConnector(
                 }
 
                 Jedis(config.redisUrl).use { subscriberJedis ->
-                    subscriberJedis.subscribe(subscriber, PREGAME_WIPE_REQUEST_CHANNEL, PREPARE_GAME_REQUEST_CHANNEL)
+                    subscriberJedis.subscribe(subscriber, PREGAME_WIPE_REQUEST_CHANNEL, PREPARE_GAME_REQUEST_CHANNEL, ADD_PLAYER_REQUEST_CHANNEL)
                 }
             } catch (e: Exception) {
                 logger.error("Redis subscription failed/ended: ${e.message}", e)
@@ -80,6 +86,12 @@ class RedisConnector(
         val response = PrepareGameResponse(success = success, message = message, game = ongoingGame)
         val responseText = json.encodeToString(response)
         jedis.publish(PREPARE_GAME_RESPONSE_CHANNEL, responseText)
+    }
+
+    override fun respondAddPlayer(success: Boolean, message: String?) {
+        val response = AddPlayerResponse(success = success, message = message)
+        val responseText = json.encodeToString(response)
+        jedis.publish(ADD_PLAYER_RESPONSE_CHANNEL, responseText)
     }
 
     override fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame) {
@@ -121,6 +133,8 @@ class RedisConnector(
         const val PREGAME_WIPE_RESPONSE_CHANNEL = RedisPaths.PREGAME_WIPE_RESPONSE_CHANNEL
         const val PREPARE_GAME_REQUEST_CHANNEL = RedisPaths.PREPARE_GAME_REQUEST_CHANNEL
         const val PREPARE_GAME_RESPONSE_CHANNEL = RedisPaths.PREPARE_GAME_RESPONSE_CHANNEL
+        const val ADD_PLAYER_REQUEST_CHANNEL = RedisPaths.ADD_PLAYER_REQUEST_CHANNEL
+        const val ADD_PLAYER_RESPONSE_CHANNEL = RedisPaths.ADD_PLAYER_RESPONSE_CHANNEL
         const val GAME_FINISHED_CHANNEL = RedisPaths.GAME_FINISHED_CHANNEL
         const val SERVER_STATE_PATH = RedisPaths.SERVER_STATE_PATH
     }

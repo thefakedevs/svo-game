@@ -16,11 +16,14 @@ import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
+import ru.lavafrai.svogame.shared.models.responses.AddPlayerResponse
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
+import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.redis.RedisPaths
 import ru.lavafrai.svogame.velocity.connector.DomainErrors
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
@@ -116,6 +119,28 @@ class RedisGameServerConnectorImpl(
         )
     }
 
+    override suspend fun addPlayer(player: PlayerId, team: SvoTeam): Result<Unit> {
+        val request = AddPlayerRequest(
+            player = player,
+            team = team,
+        )
+
+        return requestResponse(
+            requestChannel = ADD_PLAYER_REQUEST_CHANNEL,
+            responseChannel = ADD_PLAYER_RESPONSE_CHANNEL,
+            requestMessage = json.encodeToString(request),
+            timeout = ADD_PLAYER_TIMEOUT,
+            onTimeoutError = { DomainErrors.NoResponseFromGameServer() },
+            transform = { message ->
+                val response = json.decodeFromString<AddPlayerResponse>(message)
+                when {
+                    response.success -> Result.success(Unit)
+                    else -> Result.failure(DomainErrors.AddPlayerFailed(response.message))
+                }
+            }
+        )
+    }
+
 
     private suspend fun <T> requestResponse(
         requestChannel: String,
@@ -189,9 +214,12 @@ class RedisGameServerConnectorImpl(
     companion object {
         private val PREGAME_WIPE_TIMEOUT = 180.seconds
         private val PREPARE_GAME_TIMEOUT = 10.seconds
+        private val ADD_PLAYER_TIMEOUT = 10.seconds
         private const val PREGAME_WIPE_REQUEST_CHANNEL = RedisPaths.PREGAME_WIPE_REQUEST_CHANNEL
         private const val PREGAME_WIPE_RESPONSE_CHANNEL = RedisPaths.PREGAME_WIPE_RESPONSE_CHANNEL
         private const val PREPARE_GAME_REQUEST_CHANNEL = RedisPaths.PREPARE_GAME_REQUEST_CHANNEL
         private const val PREPARE_GAME_RESPONSE_CHANNEL = RedisPaths.PREPARE_GAME_RESPONSE_CHANNEL
+        private const val ADD_PLAYER_REQUEST_CHANNEL = RedisPaths.ADD_PLAYER_REQUEST_CHANNEL
+        private const val ADD_PLAYER_RESPONSE_CHANNEL = RedisPaths.ADD_PLAYER_RESPONSE_CHANNEL
     }
 }
