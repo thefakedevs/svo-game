@@ -96,8 +96,8 @@ class TeamListener(val controller: GameController) {
             val prev = LAST_TEAM.get(player.getUUID())
 
             // Отправляем пакет если: 1) игрок впервые присоединился (prev == null && current != null)
-            // или 2) команда игрока изменилась (prev != current && current != null)
-            if ((prev == null && current != null) || (prev != current && current != null)) {
+            // или 2) команда игрока изменилась (prev != current)
+            if ((prev == null && current != null) || (prev != current)) {
                 val colorCode = when (team?.name) {
                     "svo_attack" -> "<red>"
                     "svo_defence" -> "<blue>"
