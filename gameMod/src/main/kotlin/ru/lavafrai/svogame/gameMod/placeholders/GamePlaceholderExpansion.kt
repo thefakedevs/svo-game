@@ -8,6 +8,7 @@ import net.kyori.adventure.text.minimessage.tag.Tag
 import net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue
 import net.minecraft.server.level.ServerPlayer
 import ru.lavafrai.svogame.gameMod.server.GameController
+import ru.lavafrai.svogame.shared.models.SvoTeam
 
 /**
  * Expansion для MiniPlaceholders, возвращающая префикс команды игрока.
@@ -42,11 +43,11 @@ class GamePlaceholderExpansion {
             // Получаем команду игрока через TeamManager
             val team = controller.teams.getPlayerTeam(serverPlayer)
 
-            val colorCode = when (team?.name) {
-                "svo_attack" -> "<red>"
-                "svo_defence" -> "<blue>"
-                "svo_spectators" -> "<gray>"
-                else -> "<white>"
+            val colorCode = when (team) {
+                SvoTeam.Attack -> "<red>"
+                SvoTeam.Defense -> "<blue>"
+                SvoTeam.Spectators -> "<gray>"
+                null -> "<white>"
             }
 
             Tag.preProcessParsed(colorCode)

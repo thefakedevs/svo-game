@@ -53,6 +53,16 @@ class TeamManager(val server: MinecraftServer) {
         scoreboard.addPlayerToTeam(player.scoreboardName, mcTeam)
     }
 
+    fun clearAllSvoTeams() {
+        val scoreboard = server.overworld().scoreboard
+        listOf(ATTACK_TEAM_NAME, DEFENCE_TEAM_NAME, SPECTATOR_TEAM_NAME).forEach { teamName ->
+            val team = scoreboard.getPlayerTeam(teamName) ?: return@forEach
+            team.players.toList().forEach { player ->
+                scoreboard.removePlayerFromTeam(player, team)
+            }
+        }
+    }
+
     fun getPlayerTeam(player: Player): SvoTeam? {
         val scoreboard = server.overworld().scoreboard
         val team = scoreboard.getPlayersTeam(player.scoreboardName) ?: return null
