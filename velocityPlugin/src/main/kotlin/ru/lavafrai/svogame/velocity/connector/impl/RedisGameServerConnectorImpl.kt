@@ -119,9 +119,10 @@ class RedisGameServerConnectorImpl(
         )
     }
 
-    override suspend fun addPlayer(player: PlayerId, team: SvoTeam): Result<Unit> {
+    override suspend fun addPlayer(player: PlayerId, playerName: String, team: SvoTeam): Result<Unit> {
         val request = AddPlayerRequest(
             player = player,
+            playerName = playerName,
             team = team,
         )
 

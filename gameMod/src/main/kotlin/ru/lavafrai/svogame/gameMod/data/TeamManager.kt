@@ -43,6 +43,10 @@ class TeamManager(val server: MinecraftServer) {
     }
 
     fun addPlayerToTeam(player: Player, team: SvoTeam) {
+        addPlayerToTeamByName(player.scoreboardName, team)
+    }
+
+    fun addPlayerToTeamByName(playerName: String, team: SvoTeam) {
         val scoreboard = server.overworld().scoreboard
         val teamName = when (team) {
             SvoTeam.Attack -> ATTACK_TEAM_NAME
@@ -50,7 +54,7 @@ class TeamManager(val server: MinecraftServer) {
             SvoTeam.Spectators -> SPECTATOR_TEAM_NAME
         }
         val mcTeam = scoreboard.getPlayerTeam(teamName) ?: return
-        scoreboard.addPlayerToTeam(player.scoreboardName, mcTeam)
+        scoreboard.addPlayerToTeam(playerName, mcTeam)
     }
 
     fun clearAllSvoTeams() {

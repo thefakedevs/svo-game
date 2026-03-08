@@ -165,7 +165,7 @@ class TeamSubcommand : Subcommand, KoinComponent {
                                 plugin.pluginScope.launch {
                                     try {
                                         // Send request to game server to add player
-                                        val result = connector.addPlayer(player.toPlayerId(), team)
+                                        val result = connector.addPlayer(player.toPlayerId(), player.username, team)
                                         result.getOrThrow()
 
                                         // Add to team manager on proxy side

@@ -218,20 +218,25 @@ class GameController(
             )
         }
 
-        // Update state with the new game
+        // Update state with the new game — must go through turnState() to keep timers alive.
+        // Direct assignment would create a new game object reference, breaking all coroutine
+        // loop guards that check `st.game == game` (data class structural equality).
         val updatedState = currentState.copy(game = updatedGame)
-        this.state = updatedState
-        network.storeState(updatedState)
+        turnState(updatedState)
 
-        // If player is online, add them to scoreboard team and prepare them
+        // Always assign the scoreboard team by name — works even before the player joins,
+        // so all listeners that check team membership see the correct team on first join event.
+        teams.addPlayerToTeamByName(request.playerName, team)
+        logger.info("Player ${request.playerName} pre-assigned to scoreboard team ${team.name}")
+
+        // If player is already online, fully prepare and teleport them
         val player = server.playerList.getPlayer(playerId.uuid)
         if (player != null) {
-            teams.addPlayerToTeam(player, team)
             preparePlayer(player)
             teleportPlayerToSpawn(player)
-            logger.info("Player ${player.name.string} added to game and team ${team.name}")
+            logger.info("Player ${player.name.string} prepared and teleported to spawn for team ${team.name}")
         } else {
-            logger.info("Player ${playerId.uuid} added to game but is not online yet")
+            logger.info("Player ${request.playerName} added to game but is not online yet — team pre-assigned, will be prepared on join")
         }
 
         network.respondAddPlayer(success = true, message = null)
@@ -710,9 +715,7 @@ class GameController(
         notification.broadcastChat(Component.translatable("overtime.started"))
 
         // Запускаем боссбар в корутине (turnState уже запустил scheduleJobsForCurrentState)
-        scope.launch {
-            showOvertimeBossBar(game)
-        }
+        scope.launch {showOvertimeBossBar(game)}
     }
 
     private suspend fun showOvertimeBossBar(game: OngoingGame) {
