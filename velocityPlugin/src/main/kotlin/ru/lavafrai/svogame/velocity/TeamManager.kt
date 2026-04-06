@@ -51,6 +51,13 @@ class TeamManager(private val server: ProxyServer? = null) {
         teams.forEach { teamList -> teamList.removeIf { it.uuid == player.uuid } }
     }
 
+    /** Clears every roster slot (attack, defense, spectators), including offline players. */
+    fun clearAllTeams() {
+        attackTeam.clear()
+        defenseTeam.clear()
+        spectatorsTeam.clear()
+    }
+
     fun getPlayerTeam(player: PlayerId): SvoTeam? {
         return when {
             attackTeam.any { it.uuid == player.uuid } -> SvoTeam.Attack

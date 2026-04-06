@@ -8,4 +8,5 @@ data class SvoVelocityConfig(
     val lobbyServerName: String = "lobby",
     val gameServerName: String = "game",
     val redisUrl: String = "http://localhost:6379",
+    val duel: DuelVelocitySettings = DuelVelocitySettings(),
 )

@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.kapt)
     alias(libs.plugins.shadow)
     alias(libs.plugins.idea.ext)
@@ -34,6 +35,8 @@ dependencies {
     implementation(platform(libs.koin.bom))
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.coroutines.core)
+    // OkHttp 5.x тянет Kotlin 2.2 metadata; проект на Kotlin 1.9
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
 
 tasks {
@@ -54,6 +57,8 @@ tasks {
 
         relocate("org.koin", "ru.lavafrai.svogame.velocity.libs.koin")
         relocate("kotlin", "ru.lavafrai.svogame.velocity.libs.kotlin")
+        relocate("okhttp3", "ru.lavafrai.svogame.velocity.libs.okhttp3")
+        relocate("okio", "ru.lavafrai.svogame.velocity.libs.okio")
     }
 
     build {

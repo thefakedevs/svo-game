@@ -7,7 +7,6 @@ import com.velocitypowered.api.plugin.Plugin
 import com.velocitypowered.api.proxy.Player
 import com.velocitypowered.api.proxy.ProxyServer
 import com.velocitypowered.api.proxy.server.RegisteredServer
-import redis.clients.jedis.JedisPooled
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.consumeEach
 import net.kyori.adventure.key.Key
@@ -17,23 +16,35 @@ import net.kyori.adventure.title.Title
 import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.translation.TranslationStore
 import net.kyori.adventure.util.UTF8ResourceBundleControl
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.slf4j.Logger
 import ru.lavafrai.svogame.shared.models.MapId
+import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.models.SvoTeam
-import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
+import ru.lavafrai.svogame.velocity.command.DuelCommand
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.connector.GameServerEvent
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import ru.lavafrai.svogame.velocity.duel.DuelLeaderboardPublisher
+import ru.lavafrai.svogame.velocity.duel.DuelStatsStore
+import ru.lavafrai.svogame.velocity.duel.DuelPitRegionPublisher
+import ru.lavafrai.svogame.velocity.duel.DuelManager
+import ru.lavafrai.svogame.velocity.duel.DuelRedisSubscriber
+import ru.lavafrai.svogame.velocity.duel.PlayerRoutingService
+import ru.lavafrai.svogame.velocity.spatia.SpatiaEventPoller
 import ru.lavafrai.svogame.velocity.di.velocityModule
+import ru.lavafrai.svogame.velocity.util.JedisConnectionHolder
+import ru.lavafrai.svogame.velocity.util.VelocityConfigHolder
 import ru.lavafrai.svogame.velocity.util.tryToLoadConfig
+import ru.lavafrai.svogame.shared.redis.RedisPaths
 import java.util.*
+import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration.Companion.seconds
 
 @Plugin(
@@ -45,19 +56,21 @@ class SvoVelocityPlugin @Inject constructor(
     val server: ProxyServer,
     val logger: Logger,
 ): KoinComponent {
+    private val jedisHolder: JedisConnectionHolder by inject()
+
     val pluginScope = CoroutineScope(Dispatchers.Default)
 
     // Job текущего запуска/подготовки игры, чтобы можно было отменить
     private var startGameJob: Job? = null
 
     init {
-        val config = try { tryToLoadConfig() } catch (e: Throwable) { server.shutdown(); throw e }
+        val initialConfig = try { tryToLoadConfig() } catch (e: Throwable) { server.shutdown(); throw e }
         val module = module {
             single<SvoVelocityPlugin> { this@SvoVelocityPlugin }
             single<Logger> { this@SvoVelocityPlugin.logger }
             single<ProxyServer> { this@SvoVelocityPlugin.server }
-            single<SvoVelocityConfig> { config }
-            single<JedisPooled> { JedisPooled(config.redisUrl) }
+            single { VelocityConfigHolder(initialConfig) }
+            single { JedisConnectionHolder(get()) }
             single<CoroutineScope> { pluginScope }
         }
 
@@ -84,12 +97,26 @@ class SvoVelocityPlugin @Inject constructor(
     lateinit var lobbyServer: RegisteredServer
     lateinit var gameServer: RegisteredServer
 
+    private val playerRoutingService: PlayerRoutingService by inject()
+
     @Subscribe
     fun onProxyInitialization(event: ProxyInitializeEvent) {
-        val config: SvoVelocityConfig by inject()
+        val configHolder: VelocityConfigHolder by inject()
+        val config = configHolder.config
         logger.info("Initializing SvoVelocityPlugin version ${BuildConstants.VERSION}")
         lobbyServer = findServerByName(config.lobbyServerName)
         gameServer = findServerByName(config.gameServerName)
+
+        val duelStats: DuelStatsStore by inject()
+        duelStats.load()
+        val pitPublisher: DuelPitRegionPublisher by inject()
+        pitPublisher.publishPitRegionIfEnabled()
+        val duelLeaderboardPublisher: DuelLeaderboardPublisher by inject()
+        duelLeaderboardPublisher.start()
+        val duelRedis: DuelRedisSubscriber by inject()
+        duelRedis.start()
+        val spatiaPoller: SpatiaEventPoller by inject()
+        spatiaPoller.start()
 
         initTranslations()
 
@@ -103,6 +130,8 @@ class SvoVelocityPlugin @Inject constructor(
         }
 
         commands.register()
+        val duelManager: DuelManager by inject()
+        DuelCommand.register(this, duelManager)
     }
 
     private fun initTranslations() {
@@ -132,14 +161,7 @@ class SvoVelocityPlugin @Inject constructor(
     }
 
     fun selectPlayerInitialServer(player: Player): RegisteredServer {
-        if (getStatus() is SvoGameStatus.InGame) {
-            val ongoingGame = (getStatus() as SvoGameStatus.InGame).ongoingGame
-            val playerInGame = ongoingGame.players.any { it.uuid == player.uniqueId }
-            if (playerInGame) {
-                return gameServer
-            }
-        }
-        return lobbyServer
+        return playerRoutingService.resolveInitialServer(player)
     }
 
     fun startGame(map: MapId) {
@@ -179,6 +201,8 @@ class SvoVelocityPlugin @Inject constructor(
             spectatorPlayers = teamManager.spectatorsTeam,
         ).getOrThrow()
         showGamePreparedMessage()
+        queueLobbySpawnTeleportBeforeCtf(ongoingGame.players.map { it.uuid })
+        delay(800)
         ongoingGame.players.forEach {
             val player = lobbyServer.playersConnected.firstOrNull { p -> p.uniqueId == it.uuid } ?: return@forEach
             player.createConnectionRequest(gameServer).fireAndForget()
@@ -186,11 +210,23 @@ class SvoVelocityPlugin @Inject constructor(
         return ongoingGame
     }
 
-    fun finishGame(gameFinishedResponse: GameFinishedResponse) {
-        gameFinishedResponse.game.players.forEach {
-            val player = gameServer.playersConnected.firstOrNull { p -> p.uniqueId == it.uuid } ?: return@forEach
-            player.createConnectionRequest(lobbyServer).fireAndForget()
+    /**
+     * Тот же механизм, что возврат с дуэли: лобби-мод по ключу [RedisPaths.DUEL_LOBBY_SPAWN_TELEPORT_PREFIX]
+     * телепортирует на спавн overworld — выводит из ямы, чтобы не ломать отсчёт/КД дуэлей перед CTF.
+     */
+    private fun queueLobbySpawnTeleportBeforeCtf(uuids: Collection<UUID>) {
+        val prefix = RedisPaths.DUEL_LOBBY_SPAWN_TELEPORT_PREFIX
+        uuids.distinct().forEach { uuid ->
+            try {
+                jedisHolder.pooled().setex("$prefix$uuid", 120, "1")
+            } catch (e: Exception) {
+                logger.warn("CTF pre-start lobby spawn teleport flag: {}", e.message)
+            }
         }
+    }
+
+    fun finishGame(gameFinishedResponse: GameFinishedResponse) {
+        sendParticipantsToLobby(gameFinishedResponse.game.players)
         gameStatus = SvoGameStatus.Idle()
         runBlocking {
             delay(7.seconds)
@@ -258,6 +294,15 @@ class SvoVelocityPlugin @Inject constructor(
         }
     }
 
+    fun showDuelFinishedMessageToLobby(winnerDisplayName: String) {
+        lobbyServer.playersConnected.forEach { p ->
+            val titleText = Component.translatable("messages.duel.finished.title").color(NamedTextColor.GOLD)
+            val subtitleText = Component.translatable("messages.duel.finished.subtitle", winnerDisplayName)
+                .color(NamedTextColor.YELLOW)
+            p.showTitle(Title.title(titleText, subtitleText))
+        }
+    }
+
     fun isIdle() = gameStatus is SvoGameStatus.Idle
     fun isInGame() = gameStatus is SvoGameStatus.InGame
 
@@ -273,15 +318,79 @@ class SvoVelocityPlugin @Inject constructor(
             }
             is SvoGameStatus.InGame -> {
                 val ongoing = status.ongoingGame
-                ongoing.players.forEach { pl ->
-                    val player = gameServer.playersConnected.firstOrNull { p -> p.uniqueId == pl.uuid } ?: return@forEach
-                    player.createConnectionRequest(lobbyServer).fireAndForget()
-                }
+                sendParticipantsToLobby(ongoing.players)
                 gameStatus = SvoGameStatus.Idle()
                 showGameCancelledMessage()
                 true
             }
             else -> false
         }
+    }
+
+    /**
+     * Sends everyone listed in the match to the lobby. Uses proxy-wide lookup so players are moved
+     * even if they are not currently on [gameServer] (e.g. another backend or routing edge case).
+     */
+    private fun sendParticipantsToLobby(participants: Collection<PlayerId>) {
+        sendPlayerUuidsToLobby(participants.map { it.uuid })
+    }
+
+    /**
+     * Перенос на сервер лобби (имя лобби из конфига) — CTF, дуэли Spatia и т.д.
+     * Перед переключением ставит ключ в Redis — лобби-мод телепортирует на спавн overworld после входа.
+     */
+    fun sendPlayerUuidsToLobby(uuids: Collection<UUID>) {
+        val lobbyName = lobbyServer.serverInfo.name
+        val prefix = RedisPaths.DUEL_LOBBY_SPAWN_TELEPORT_PREFIX
+        uuids.distinct().forEach { uuid ->
+            try {
+                jedisHolder.pooled().setex("$prefix$uuid", 120, "1")
+            } catch (e: Exception) {
+                logger.warn("Redis lobby spawn flag: {}", e.message)
+            }
+            val player = server.getPlayer(uuid).getOrNull() ?: return@forEach
+            val currentName = player.currentServer.getOrNull()?.server?.serverInfo?.name
+            if (currentName != lobbyName) {
+                player.createConnectionRequest(lobbyServer).fireAndForget()
+            }
+        }
+    }
+
+    fun reloadVelocityConfig(): ConfigReloadResult {
+        val holder: VelocityConfigHolder by inject()
+        return try {
+            holder.reload()
+            val jh: JedisConnectionHolder by inject()
+            jh.reloadAfterConfigChange()
+            val cfg = holder.config
+            val warnings = mutableListOf<String>()
+            val lobby = server.allServers.firstOrNull { it.serverInfo.name == cfg.lobbyServerName }
+            if (lobby != null) {
+                lobbyServer = lobby
+            } else {
+                warnings.add("Lobby server \"${cfg.lobbyServerName}\" not found")
+            }
+            val game = server.allServers.firstOrNull { it.serverInfo.name == cfg.gameServerName }
+            if (game != null) {
+                gameServer = game
+            } else {
+                warnings.add("Game server \"${cfg.gameServerName}\" not found")
+            }
+            val pitPublisher: DuelPitRegionPublisher by inject()
+            pitPublisher.publishPitRegionIfEnabled()
+            val duelLeaderboardPublisher: DuelLeaderboardPublisher by inject()
+            duelLeaderboardPublisher.publishConfig()
+            duelLeaderboardPublisher.publishSnapshot()
+            logger.info("Reloaded svo-velocity-config.json (warnings: {})", warnings.size)
+            ConfigReloadResult.Success(warnings)
+        } catch (e: Throwable) {
+            logger.error("Config reload failed", e)
+            ConfigReloadResult.Failure(e.message ?: e.toString())
+        }
+    }
+
+    sealed class ConfigReloadResult {
+        data class Success(val warnings: List<String>) : ConfigReloadResult()
+        data class Failure(val message: String) : ConfigReloadResult()
     }
 }

@@ -10,11 +10,11 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.slf4j.Logger
 import redis.clients.jedis.Jedis
-import redis.clients.jedis.JedisPooled
 import redis.clients.jedis.JedisPubSub
 import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.PlayerId
-import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
+import ru.lavafrai.svogame.velocity.util.JedisConnectionHolder
+import ru.lavafrai.svogame.velocity.util.VelocityConfigHolder
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
@@ -33,12 +33,14 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class RedisGameServerConnectorImpl(
-    val redis: JedisPooled,
-    val config: SvoVelocityConfig,
+    private val jedisHolder: JedisConnectionHolder,
+    private val configHolder: VelocityConfigHolder,
     val json: Json,
     val scope: CoroutineScope,
     val logger: Logger
 ) : GameServerConnector {
+    private val config get() = configHolder.config
+
     override val eventChannel: Channel<GameServerEvent> = Channel(Channel.UNLIMITED)
 
     init {
@@ -57,7 +59,7 @@ class RedisGameServerConnectorImpl(
                         }
                     }
                 }
-                Jedis(config.redisUrl).use { jedis ->
+                Jedis(configHolder.config.redisUrl).use { jedis ->
                     jedis.subscribe(subscriber, RedisPaths.GAME_FINISHED_CHANNEL)
                 }
             } catch (e: Exception) {
@@ -157,7 +159,7 @@ class RedisGameServerConnectorImpl(
         val job = subScope.launch {
             try {
                 logger.info("Subscribing to $responseChannel for response...")
-                Jedis(config.redisUrl).use { jedis ->
+                Jedis(configHolder.config.redisUrl).use { jedis ->
                     val subscriber = object : JedisPubSub() {
                         override fun onMessage(channel: String, message: String) {
                             if (!deferred.isCompleted) {
@@ -196,7 +198,7 @@ class RedisGameServerConnectorImpl(
 
         try {
             logger.info("Publishing request to $requestChannel")
-            redis.publish(requestChannel, requestMessage)
+            jedisHolder.pooled().publish(requestChannel, requestMessage)
         } catch (e: Exception) {
              job.cancel()
              return Result.failure(e)

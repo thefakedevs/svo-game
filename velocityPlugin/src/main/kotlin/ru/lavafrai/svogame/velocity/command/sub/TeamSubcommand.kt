@@ -239,15 +239,12 @@ class TeamSubcommand : Subcommand, KoinComponent {
                             return@executes 0
                         }
 
-                        val players = plugin.lobbyServer.playersConnected
-                            .mapNotNull { player -> player.username }
-                            .sorted()
-
-                        for (player in players) {
-                            val p = plugin.server.getPlayer(player).getOrNull() ?: continue
-                            plugin.teamManager.removeFromTeams(p.toPlayerId())
-                            val personalMessage = Component.translatable("team.removed")
-                            p.sendMessage(personalMessage)
+                        val onlineHadTeam = plugin.server.allPlayers.filter { p ->
+                            plugin.teamManager.getPlayerTeam(p.toPlayerId()) != null
+                        }
+                        plugin.teamManager.clearAllTeams()
+                        onlineHadTeam.forEach { p ->
+                            p.sendMessage(Component.translatable("team.removed"))
                         }
 
                         source.sendMessage(Component.translatable("team.remove.all").color(NamedTextColor.YELLOW))

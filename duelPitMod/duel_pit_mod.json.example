@@ -1,0 +1,14 @@
+{
+  "redisUrl": "redis://127.0.0.1:6379",
+  "particles": {
+    "enabled": true,
+    "intervalTicksMin": 8,
+    "intervalTicksMax": 26,
+    "secondParticleChance": 0.14,
+    "upwardVelocityMin": 0.012,
+    "upwardVelocityMax": 0.038,
+    "horizontalSwayStrength": 0.11,
+    "speedScaleMin": 0.55,
+    "speedScaleMax": 1.05
+  }
+}

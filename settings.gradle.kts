@@ -89,5 +89,6 @@ dependencyResolutionManagement {
 include(":startup")
 include(":velocityPlugin")
 include(":gameMod")
+include(":duelPitMod")
 include(":shared")
 include(":runtime")
