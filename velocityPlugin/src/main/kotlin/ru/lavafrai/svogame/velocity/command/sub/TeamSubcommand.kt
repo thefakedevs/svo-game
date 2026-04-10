@@ -15,6 +15,8 @@ import ru.lavafrai.svogame.velocity.command.suggestion.LobbyPlayerSuggestionProv
 import ru.lavafrai.svogame.velocity.command.suggestion.TeamNameSuggestion
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.hasAnyPermission
+import ru.lavafrai.svogame.velocity.matchmaking.MatchmakingResult
+import ru.lavafrai.svogame.velocity.matchmaking.TeamMatchmaker
 import ru.lavafrai.svogame.velocity.util.toPlayerId
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
@@ -24,6 +26,8 @@ import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import kotlin.jvm.optionals.getOrNull
 
 class TeamSubcommand : Subcommand, KoinComponent {
+    private val teamMatchmaker: TeamMatchmaker by inject()
+
     override fun getNode(plugin: SvoVelocityPlugin): LiteralArgumentBuilder<CommandSource> {
         val lobbyPlayerSuggestionProvider = LobbyPlayerSuggestionProvider(plugin)
         val teamNameSuggestion = TeamNameSuggestion()
@@ -279,6 +283,29 @@ class TeamSubcommand : Subcommand, KoinComponent {
                     }
                 )
             )
+            .then(BrigadierCommand.literalArgumentBuilder("wipe")
+                .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
+                .executes {
+                    if (!plugin.isIdle()) {
+                        val message = Component.translatable("team.join.error.not_idle").color(NamedTextColor.RED)
+                        it.source.sendMessage(message)
+                        return@executes 0
+                    }
+
+                    val attackCount = plugin.teamManager.attackTeam.size
+                    val defenseCount = plugin.teamManager.defenseTeam.size
+                    val spectatorsCount = plugin.teamManager.spectatorsTeam.size
+                    plugin.teamManager.clearAllTeams()
+
+                    it.source.sendMessage(
+                        Component.text(
+                            "All team lists were wiped: attack=$attackCount, defense=$defenseCount, spectators=$spectatorsCount",
+                            NamedTextColor.YELLOW,
+                        ),
+                    )
+                    Command.SINGLE_SUCCESS
+                }
+            )
             .then(BrigadierCommand.literalArgumentBuilder("swap")
                 .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
                 .executes {
@@ -328,6 +355,33 @@ class TeamSubcommand : Subcommand, KoinComponent {
 
                     Command.SINGLE_SUCCESS
                 })
+            .then(BrigadierCommand.literalArgumentBuilder("mm")
+                .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
+                .executes {
+                    val source = it.source
+                    if (!plugin.isIdle()) {
+                        val message = Component.translatable("team.shuffle.error.not_idle").color(NamedTextColor.RED)
+                        source.sendMessage(message)
+                        return@executes 0
+                    }
+
+                    source.sendMessage(Component.text("Running team matchmaking...", NamedTextColor.YELLOW))
+                    plugin.pluginScope.launch {
+                        try {
+                            val result = teamMatchmaker.run(plugin)
+                            source.sendMessage(buildMatchmakingResultComponent(plugin, result))
+                        } catch (e: Exception) {
+                            source.sendMessage(
+                                Component.text(
+                                    "Team matchmaking failed: ${e.message ?: "unknown error"}",
+                                    NamedTextColor.RED,
+                                ),
+                            )
+                        }
+                    }
+                    Command.SINGLE_SUCCESS
+                }
+            )
             .then(BrigadierCommand.literalArgumentBuilder("shuffle")
             .requires { source -> source.hasAnyPermission(Permission.TEAM_MANAGE) && source is Player }
             .executes {
@@ -401,6 +455,78 @@ class TeamSubcommand : Subcommand, KoinComponent {
             .append(Component.text(": "))
             .append(playersComponents.reduce { acc, component -> acc.append(Component.text(", ")).append(component) })
             .append(Component.newline())
+    }
+
+    private fun buildMatchmakingResultComponent(
+        plugin: SvoVelocityPlugin,
+        result: MatchmakingResult,
+    ): Component {
+        val attackNames = result.assignedToAttack
+            .mapNotNull { plugin.server.getPlayer(it.uuid).getOrNull()?.username }
+            .sortedBy { it.lowercase() }
+        val defenseNames = result.assignedToDefense
+            .mapNotNull { plugin.server.getPlayer(it.uuid).getOrNull()?.username }
+            .sortedBy { it.lowercase() }
+
+        var component = Component.text("Team matchmaking complete", NamedTextColor.GOLD)
+            .append(Component.newline())
+            .append(
+                Component.text(
+                    "Attack ${result.finalAttackSize} vs Defense ${result.finalDefenseSize}",
+                    NamedTextColor.YELLOW,
+                ),
+            )
+            .append(Component.newline())
+
+        if (result.cleanup.totalRemoved > 0) {
+            component = component.append(
+                Component.text(
+                    "Removed offline assignments: ${result.cleanup.totalRemoved} " +
+                        "(A:${result.cleanup.attackRemoved}, D:${result.cleanup.defenseRemoved}, S:${result.cleanup.spectatorsRemoved})",
+                    NamedTextColor.GRAY,
+                ),
+            ).append(Component.newline())
+        }
+
+        component = component
+            .append(
+                Component.text(
+                    "Forced squads -> attack: ${result.forcedAttackSquads}, defense: ${result.forcedDefenseSquads}, free squads placed: ${result.freeSquadsPlaced}, solos assigned: ${result.soloAssigned}",
+                    NamedTextColor.GRAY,
+                ),
+            )
+            .append(Component.newline())
+
+        if (result.brokenSquads.isNotEmpty()) {
+            component = component
+                .append(Component.text("Broken squads treated as solo: ", NamedTextColor.RED))
+                .append(Component.text(result.brokenSquads.sorted().joinToString(", "), NamedTextColor.YELLOW))
+                .append(Component.newline())
+        }
+
+        component = component
+            .append(buildAssignmentLine("Added to attack", attackNames, NamedTextColor.RED))
+            .append(Component.newline())
+            .append(buildAssignmentLine("Added to defense", defenseNames, NamedTextColor.BLUE))
+
+        return component
+    }
+
+    private fun buildAssignmentLine(
+        label: String,
+        usernames: List<String>,
+        color: NamedTextColor,
+    ): Component {
+        return if (usernames.isEmpty()) {
+            Component.text("$label: none", NamedTextColor.GRAY)
+        } else {
+            Component.text("$label (${usernames.size}): ", NamedTextColor.GRAY)
+                .append(
+                    usernames
+                        .map { Component.text(it, color) }
+                        .reduce { acc, component -> acc.append(Component.text(", ", NamedTextColor.DARK_GRAY)).append(component) },
+                )
+        }
     }
 
     private fun getTeamNameComponent(teamId: String): Component {

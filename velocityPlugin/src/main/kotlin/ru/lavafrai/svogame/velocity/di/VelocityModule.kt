@@ -6,6 +6,8 @@ import org.koin.dsl.module
 import org.slf4j.Logger
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.connector.impl.RedisGameServerConnectorImpl
+import ru.lavafrai.svogame.velocity.backend.SquadBackendClient
+import ru.lavafrai.svogame.velocity.matchmaking.TeamMatchmaker
 import ru.lavafrai.svogame.velocity.duel.DelegatingDuelGameStarter
 import ru.lavafrai.svogame.velocity.duel.DuelGameStarter
 import ru.lavafrai.svogame.velocity.duel.DuelStatsStore
@@ -27,6 +29,8 @@ import java.nio.file.Paths
 val velocityModule = module {
     single<Json> { Json { ignoreUnknownKeys = true; encodeDefaults = true } }
     single<GameServerConnector> { RedisGameServerConnectorImpl(get(), get(), get(), get(), get()) }
+    single { SquadBackendClient(get<VelocityConfigHolder>(), get()) }
+    single { TeamMatchmaker(get()) }
 
     single { Paths.get("plugins", "svo-velocity-plugin") }
     single { SpatiaControlClient(get<VelocityConfigHolder>(), get()) }
