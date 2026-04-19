@@ -37,6 +37,7 @@ import ru.lavafrai.svogame.velocity.duel.DuelPitRegionPublisher
 import ru.lavafrai.svogame.velocity.duel.DuelManager
 import ru.lavafrai.svogame.velocity.duel.DuelRedisSubscriber
 import ru.lavafrai.svogame.velocity.duel.PlayerRoutingService
+import ru.lavafrai.svogame.velocity.returning.ReturnToLobbyService
 import ru.lavafrai.svogame.velocity.spatia.SpatiaEventPoller
 import ru.lavafrai.svogame.velocity.di.velocityModule
 import ru.lavafrai.svogame.velocity.util.JedisConnectionHolder
@@ -57,8 +58,10 @@ class SvoVelocityPlugin @Inject constructor(
     val logger: Logger,
 ): KoinComponent {
     private val jedisHolder: JedisConnectionHolder by inject()
+    private val returnToLobbyService: ReturnToLobbyService by inject()
 
     val pluginScope = CoroutineScope(Dispatchers.Default)
+    private var currentCtfMatchId: UUID? = null
 
     // Job текущего запуска/подготовки игры, чтобы можно было отменить
     private var startGameJob: Job? = null
@@ -200,6 +203,13 @@ class SvoVelocityPlugin @Inject constructor(
             defensePlayers = teamManager.defenseTeam,
             spectatorPlayers = teamManager.spectatorsTeam,
         ).getOrThrow()
+        val ctfMatchId = UUID.randomUUID()
+        currentCtfMatchId = ctfMatchId
+        returnToLobbyService.registerMatch(
+            matchId = ctfMatchId,
+            players = ongoingGame.players.map { it.uuid },
+            timeoutMs = null,
+        )
         showGamePreparedMessage()
         queueLobbySpawnTeleportBeforeCtf(ongoingGame.players.map { it.uuid })
         delay(800)
@@ -226,7 +236,14 @@ class SvoVelocityPlugin @Inject constructor(
     }
 
     fun finishGame(gameFinishedResponse: GameFinishedResponse) {
-        sendParticipantsToLobby(gameFinishedResponse.game.players)
+        currentCtfMatchId?.let { matchId ->
+            returnToLobbyService.completeMatch(
+                matchId = matchId,
+                fallbackPlayers = gameFinishedResponse.game.players.map { it.uuid },
+                reason = "ctf finished",
+            )
+            currentCtfMatchId = null
+        } ?: sendParticipantsToLobby(gameFinishedResponse.game.players)
         gameStatus = SvoGameStatus.Idle()
         runBlocking {
             delay(7.seconds)
@@ -318,7 +335,14 @@ class SvoVelocityPlugin @Inject constructor(
             }
             is SvoGameStatus.InGame -> {
                 val ongoing = status.ongoingGame
-                sendParticipantsToLobby(ongoing.players)
+                currentCtfMatchId?.let { matchId ->
+                    returnToLobbyService.completeMatch(
+                        matchId = matchId,
+                        fallbackPlayers = ongoing.players.map { it.uuid },
+                        reason = "ctf cancelled",
+                    )
+                    currentCtfMatchId = null
+                } ?: sendParticipantsToLobby(ongoing.players)
                 gameStatus = SvoGameStatus.Idle()
                 showGameCancelledMessage()
                 true
@@ -348,12 +372,8 @@ class SvoVelocityPlugin @Inject constructor(
             } catch (e: Exception) {
                 logger.warn("Redis lobby spawn flag: {}", e.message)
             }
-            val player = server.getPlayer(uuid).getOrNull() ?: return@forEach
-            val currentName = player.currentServer.getOrNull()?.server?.serverInfo?.name
-            if (currentName != lobbyName) {
-                player.createConnectionRequest(lobbyServer).fireAndForget()
-            }
         }
+        returnToLobbyService.requestLobbyReturn(uuids, "direct lobby return request")
     }
 
     fun reloadVelocityConfig(): ConfigReloadResult {

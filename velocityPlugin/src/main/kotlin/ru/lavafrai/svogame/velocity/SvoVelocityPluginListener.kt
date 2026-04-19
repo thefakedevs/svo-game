@@ -4,15 +4,18 @@ import com.velocitypowered.api.event.PostOrder
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.connection.DisconnectEvent
 import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent
+import com.velocitypowered.api.event.player.ServerConnectedEvent
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import ru.lavafrai.svogame.velocity.duel.DuelManager
+import ru.lavafrai.svogame.velocity.returning.ReturnToLobbyService
 
 class SvoVelocityPluginListener(
     val plugin: SvoVelocityPlugin,
 ) : KoinComponent {
     private val duelManager: DuelManager by inject()
+    private val returnToLobbyService: ReturnToLobbyService by inject()
 
     @Subscribe(order = PostOrder.LAST)
     fun playerChooseInitialServerEvent(event: PlayerChooseInitialServerEvent) {
@@ -25,5 +28,10 @@ class SvoVelocityPluginListener(
         plugin.pluginScope.launch {
             duelManager.onDisconnectRemoveChallenges(uuid)
         }
+    }
+
+    @Subscribe
+    fun onServerConnected(event: ServerConnectedEvent) {
+        returnToLobbyService.onPlayerConnected(event.player)
     }
 }

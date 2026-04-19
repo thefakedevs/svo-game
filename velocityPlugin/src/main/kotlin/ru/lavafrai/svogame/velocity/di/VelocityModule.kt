@@ -8,6 +8,7 @@ import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.connector.impl.RedisGameServerConnectorImpl
 import ru.lavafrai.svogame.velocity.backend.SquadBackendClient
 import ru.lavafrai.svogame.velocity.matchmaking.TeamMatchmaker
+import ru.lavafrai.svogame.velocity.returning.ReturnToLobbyService
 import ru.lavafrai.svogame.velocity.duel.DelegatingDuelGameStarter
 import ru.lavafrai.svogame.velocity.duel.DuelGameStarter
 import ru.lavafrai.svogame.velocity.duel.DuelStatsStore
@@ -31,6 +32,7 @@ val velocityModule = module {
     single<GameServerConnector> { RedisGameServerConnectorImpl(get(), get(), get(), get(), get()) }
     single { SquadBackendClient(get<VelocityConfigHolder>(), get()) }
     single { TeamMatchmaker(get()) }
+    single { ReturnToLobbyService(get<SvoVelocityPlugin>(), get(), get<Logger>()) }
 
     single { Paths.get("plugins", "svo-velocity-plugin") }
     single { SpatiaControlClient(get<VelocityConfigHolder>(), get()) }
@@ -50,11 +52,12 @@ val velocityModule = module {
             get(),
             get(),
             get(),
+            get(),
             get<Logger>(),
         )
     }
-    single { PlayerRoutingService(get(), get(), get(), get<Logger>()) }
+    single { PlayerRoutingService(get(), get(), get(), get(), get<Logger>()) }
     single { DuelPitRegionPublisher(get(), get(), get(), get<Logger>()) }
     single { DuelRedisSubscriber(get(), get(), get(), get(), get<Logger>()) }
-    single { SpatiaEventPoller(get(), get(), get(), get<SvoVelocityPlugin>(), get(), get<Logger>()) }
+    single { SpatiaEventPoller(get(), get(), get(), get<SvoVelocityPlugin>(), get(), get(), get<Logger>()) }
 }

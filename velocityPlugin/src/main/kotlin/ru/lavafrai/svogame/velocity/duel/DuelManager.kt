@@ -21,6 +21,7 @@ import ru.lavafrai.svogame.shared.models.duel.DuelMatchResult
 import ru.lavafrai.svogame.shared.models.duel.DuelPitSnapshot
 import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
+import ru.lavafrai.svogame.velocity.returning.ReturnToLobbyService
 import ru.lavafrai.svogame.velocity.util.VelocityConfigHolder
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -47,6 +48,7 @@ class DuelManager(
     private val duelGameStarter: DuelGameStarter,
     private val duelStats: DuelStatsStore,
     private val leaderboardPublisher: DuelLeaderboardPublisher,
+    private val returnToLobbyService: ReturnToLobbyService,
     private val scope: CoroutineScope,
     private val logger: Logger,
 ) {
@@ -403,6 +405,7 @@ class DuelManager(
             }
             return
         }
+        returnToLobbyService.registerMatch(matchId, listOf(a, b))
         activeMatchesById[matchId] = ActiveDuelMatch(matchId, a, b)
         listOf(a, b).forEach { id ->
             val player = server.getPlayer(id).orElse(null)
@@ -422,17 +425,20 @@ class DuelManager(
         if (!config.duel.enabled) return@withLock
         val mid = runCatching { UUID.fromString(matchIdStr) }.getOrNull() ?: return@withLock
         activeMatchesById.remove(mid) ?: return@withLock
+        returnToLobbyService.discardMatch(mid)
     }
 
     suspend fun onMatchResult(result: DuelMatchResult) {
         var winner: UUID? = null
         var loser: UUID? = null
         var winnerUsername: String? = null
+        var matchId: UUID? = null
         mutex.withLock {
             if (!config.duel.enabled) return@withLock
             val w = runCatching { UUID.fromString(result.winner) }.getOrNull() ?: return@withLock
             val l = runCatching { UUID.fromString(result.loser) }.getOrNull() ?: return@withLock
             val mid = runCatching { UUID.fromString(result.matchId) }.getOrNull() ?: return@withLock
+            matchId = mid
             activeMatchesById.remove(mid) ?: return@withLock
             countdownJob?.cancel()
             countdownJob = null
@@ -445,6 +451,13 @@ class DuelManager(
         }
         val wId = winner ?: return
         val lId = loser ?: return
+        matchId?.let { mid ->
+            returnToLobbyService.completeMatch(
+                matchId = mid,
+                fallbackPlayers = listOf(wId, lId),
+                reason = "duel finished",
+            )
+        } ?: returnToLobbyService.requestLobbyReturn(listOf(wId, lId), "duel finished without tracked match")
         val winnerDisplayName = winnerUsername
             ?: duelStats.getStats(wId).lastKnownName?.takeIf { it.isNotBlank() }
             ?: "?"

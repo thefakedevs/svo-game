@@ -6,11 +6,13 @@ import org.slf4j.Logger
 import ru.lavafrai.svogame.velocity.util.VelocityConfigHolder
 import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
+import ru.lavafrai.svogame.velocity.returning.ReturnToLobbyService
 
 class PlayerRoutingService(
     private val plugin: SvoVelocityPlugin,
     private val duelManager: DuelManager,
     private val configHolder: VelocityConfigHolder,
+    private val returnToLobbyService: ReturnToLobbyService,
     private val logger: Logger,
 ) {
     /**
@@ -21,6 +23,10 @@ class PlayerRoutingService(
      */
     fun resolveInitialServer(player: Player): RegisteredServer {
         val config = configHolder.config
+
+        if (returnToLobbyService.hasPendingLobbyReturn(player.uniqueId)) {
+            return plugin.lobbyServer
+        }
 
         val status = plugin.getStatus()
         if (status is SvoGameStatus.InGame) {
