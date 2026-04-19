@@ -29,5 +29,6 @@ class FlagEntity(
             .add(Attributes.KNOCKBACK_RESISTANCE, 0.0)
             .add(Attributes.FOLLOW_RANGE, 0.0)
             .add(ForgeMod.ENTITY_GRAVITY.get(), 0.08)
+            .add(ForgeMod.SWIM_SPEED.get(), 0.0)
     }
 }
