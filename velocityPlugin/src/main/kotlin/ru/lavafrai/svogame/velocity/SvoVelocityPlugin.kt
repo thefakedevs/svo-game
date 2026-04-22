@@ -311,10 +311,11 @@ class SvoVelocityPlugin @Inject constructor(
         }
     }
 
-    fun showDuelFinishedMessageToLobby(winnerDisplayName: String) {
-        lobbyServer.playersConnected.forEach { p ->
+    fun showDuelFinishedMessage(players: Iterable<Player>, winnerDisplayName: String) {
+        val winnerName = Component.text(winnerDisplayName)
+        players.forEach { p ->
             val titleText = Component.translatable("messages.duel.finished.title").color(NamedTextColor.GOLD)
-            val subtitleText = Component.translatable("messages.duel.finished.subtitle", winnerDisplayName)
+            val subtitleText = Component.translatable("messages.duel.finished.subtitle", winnerName)
                 .color(NamedTextColor.YELLOW)
             p.showTitle(Title.title(titleText, subtitleText))
         }

@@ -471,7 +471,11 @@ class DuelManager(
         val maxWaitMs = config.duel.matchResultTitleDelayMillis.let { if (it <= 0) 60_000L else it.toLong() }
         scope.launch {
             delay(7.seconds)
-            plugin.showDuelFinishedMessageToLobby(winnerDisplayName)
+            val players = listOfNotNull(
+                server.getPlayer(wId).orElse(null),
+                server.getPlayer(lId).orElse(null),
+            )
+            plugin.showDuelFinishedMessage(players, winnerDisplayName)
         }
         scope.launch {
             waitAndShowDuelEndTitle(wId, lobbyName, maxWaitMs, isWinner = true)

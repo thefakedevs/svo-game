@@ -48,3 +48,4 @@ bin/
 /local.properties
 CLAUDE.md
 .claude/
+/AGENTS.md
