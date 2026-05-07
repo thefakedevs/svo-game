@@ -25,12 +25,12 @@ class SquadSubcommand : Subcommand, KoinComponent {
 
     override fun getNode(plugin: SvoVelocityPlugin): LiteralArgumentBuilder<CommandSource> {
         return BrigadierCommand.literalArgumentBuilder("squad")
-            .requires { source -> source.hasAnyPermission(Permission.ADMIN) }
             .then(
                 BrigadierCommand.literalArgumentBuilder("online")
+                    .requires { source -> source.hasAnyPermission(Permission.ADMIN) }
                     .executes { context ->
                         val source = context.source
-                        source.sendMessage(Component.text("Loading online squads...", NamedTextColor.YELLOW))
+                        source.sendMessage(Component.translatable("messages.squad.admin.loading").color(NamedTextColor.YELLOW))
 
                         plugin.pluginScope.launch {
                             val lobbyPlayers = plugin.lobbyServer.playersConnected
@@ -38,7 +38,7 @@ class SquadSubcommand : Subcommand, KoinComponent {
 
                             if (lobbyPlayers.isEmpty()) {
                                 source.sendMessage(
-                                    Component.text("No players are currently online in the lobby.", NamedTextColor.YELLOW),
+                                    Component.translatable("messages.squad.admin.no-lobby").color(NamedTextColor.YELLOW),
                                 )
                                 return@launch
                             }
@@ -48,17 +48,17 @@ class SquadSubcommand : Subcommand, KoinComponent {
                                 source.sendMessage(buildSquadOnlineComponent(lobbyPlayers, responses))
                             } catch (e: SquadBackendException) {
                                 source.sendMessage(
-                                    Component.text(
-                                        "Failed to load squads from backend: ${e.message ?: "unknown error"}",
-                                        NamedTextColor.RED,
-                                    ),
+                                    Component.translatable(
+                                        "messages.squad.admin.load.failed",
+                                        errorMessageComponent(e.message),
+                                    ).color(NamedTextColor.RED),
                                 )
                             } catch (e: Exception) {
                                 source.sendMessage(
-                                    Component.text(
-                                        "Unexpected error while loading squads: ${e.message ?: e::class.simpleName.orEmpty()}",
-                                        NamedTextColor.RED,
-                                    ),
+                                    Component.translatable(
+                                        "messages.squad.admin.load.unexpected",
+                                        Component.text(e.message ?: e::class.simpleName.orEmpty()),
+                                    ).color(NamedTextColor.RED),
                                 )
                             }
                         }
@@ -66,6 +66,13 @@ class SquadSubcommand : Subcommand, KoinComponent {
                         Command.SINGLE_SUCCESS
                     },
             )
+    }
+
+    private fun errorMessageComponent(message: String?): Component {
+        return message
+            ?.takeIf { it.isNotBlank() }
+            ?.let { Component.text(it) }
+            ?: Component.translatable("messages.common.unknown-error")
     }
 
     private fun buildSquadOnlineComponent(
@@ -77,13 +84,15 @@ class SquadSubcommand : Subcommand, KoinComponent {
             squad.matchedUsers.mapNotNull { user -> runCatching { UUID.fromString(user.id) }.getOrNull() }
         }.toSet()
 
-        val header = Component.text("Online squads", NamedTextColor.GOLD)
-            .append(Component.text(" (${lobbyPlayers.size} players in lobby)", NamedTextColor.GRAY))
+        val header = Component.translatable(
+            "messages.squad.admin.header",
+            Component.text(lobbyPlayers.size),
+        ).color(NamedTextColor.GOLD)
             .append(Component.newline())
 
         if (squads.isEmpty()) {
             return header.append(
-                Component.text("No squads found for players currently in the lobby.", NamedTextColor.YELLOW),
+                Component.translatable("messages.squad.admin.no-squads").color(NamedTextColor.YELLOW),
             )
         }
 
@@ -103,7 +112,7 @@ class SquadSubcommand : Subcommand, KoinComponent {
         val footer = if (withoutSquad.isEmpty()) {
             Component.empty()
         } else {
-            Component.text("Without squad", NamedTextColor.GRAY)
+            Component.translatable("messages.squad.admin.without-squad").color(NamedTextColor.GRAY)
                 .append(Component.text(" (${withoutSquad.size})", NamedTextColor.GRAY))
                 .append(Component.text(": ", NamedTextColor.DARK_GRAY))
                 .append(joinComponents(withoutSquad.map { Component.text(it.username, NamedTextColor.YELLOW) }))
@@ -130,11 +139,12 @@ class SquadSubcommand : Subcommand, KoinComponent {
             .sortedBy { it.username.lowercase() }
 
         val offlineCount = (squadResponse.squad.memberCount - onlineUsers.size).coerceAtLeast(0)
-        val title = Component.text("■ ", NamedTextColor.DARK_AQUA)
+        val title = Component.text("\u25A0 ", NamedTextColor.DARK_AQUA)
             .append(Component.text(squadResponse.squad.name, NamedTextColor.AQUA))
             .append(Component.text(" ", NamedTextColor.GRAY))
             .append(Component.text("${onlineUsers.size}/${squadResponse.squad.memberCount}", NamedTextColor.GREEN))
-            .append(Component.text(" online", NamedTextColor.GRAY))
+            .append(Component.text(" ", NamedTextColor.GRAY))
+            .append(Component.translatable("messages.squad.online.short").color(NamedTextColor.GRAY))
             .append(Component.newline())
 
         var onlineLine = Component.text("")
@@ -149,7 +159,12 @@ class SquadSubcommand : Subcommand, KoinComponent {
         var offlineLine = Component.text("")
         if (offlineCount > 0) {
             offlineLine = offlineLine
-                .append(Component.text("And $offlineCount members offline", NamedTextColor.GRAY))
+                .append(
+                    Component.translatable(
+                        "messages.squad.admin.offline-count",
+                        Component.text(offlineCount),
+                    ).color(NamedTextColor.GRAY),
+                )
                 .append(Component.newline())
         }
 

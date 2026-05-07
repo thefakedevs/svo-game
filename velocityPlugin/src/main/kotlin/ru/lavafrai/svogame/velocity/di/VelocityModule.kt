@@ -7,6 +7,7 @@ import org.slf4j.Logger
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.connector.impl.RedisGameServerConnectorImpl
 import ru.lavafrai.svogame.velocity.backend.SquadBackendClient
+import ru.lavafrai.svogame.velocity.backend.SquadMembershipCache
 import ru.lavafrai.svogame.velocity.matchmaking.TeamMatchmaker
 import ru.lavafrai.svogame.velocity.returning.ReturnToLobbyService
 import ru.lavafrai.svogame.velocity.duel.DelegatingDuelGameStarter
@@ -31,6 +32,7 @@ val velocityModule = module {
     single<Json> { Json { ignoreUnknownKeys = true; encodeDefaults = true } }
     single<GameServerConnector> { RedisGameServerConnectorImpl(get(), get(), get(), get(), get()) }
     single { SquadBackendClient(get<VelocityConfigHolder>(), get()) }
+    single { SquadMembershipCache(get(), get(), get(), get<Logger>()) }
     single { TeamMatchmaker(get()) }
     single { ReturnToLobbyService(get<SvoVelocityPlugin>(), get(), get<Logger>()) }
 
