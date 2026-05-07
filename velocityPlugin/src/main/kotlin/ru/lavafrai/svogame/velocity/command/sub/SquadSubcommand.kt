@@ -25,9 +25,9 @@ class SquadSubcommand : Subcommand, KoinComponent {
 
     override fun getNode(plugin: SvoVelocityPlugin): LiteralArgumentBuilder<CommandSource> {
         return BrigadierCommand.literalArgumentBuilder("squad")
-            .requires { source -> source.hasAnyPermission(Permission.ADMIN) }
             .then(
                 BrigadierCommand.literalArgumentBuilder("online")
+                    .requires { source -> source.hasAnyPermission(Permission.ADMIN) }
                     .executes { context ->
                         val source = context.source
                         source.sendMessage(Component.text("Loading online squads...", NamedTextColor.YELLOW))
@@ -103,7 +103,7 @@ class SquadSubcommand : Subcommand, KoinComponent {
         val footer = if (withoutSquad.isEmpty()) {
             Component.empty()
         } else {
-            Component.text("Without squad", NamedTextColor.GRAY)
+            Component.text("Without squad: ").color(NamedTextColor.GRAY)
                 .append(Component.text(" (${withoutSquad.size})", NamedTextColor.GRAY))
                 .append(Component.text(": ", NamedTextColor.DARK_GRAY))
                 .append(joinComponents(withoutSquad.map { Component.text(it.username, NamedTextColor.YELLOW) }))
@@ -130,11 +130,12 @@ class SquadSubcommand : Subcommand, KoinComponent {
             .sortedBy { it.username.lowercase() }
 
         val offlineCount = (squadResponse.squad.memberCount - onlineUsers.size).coerceAtLeast(0)
-        val title = Component.text("■ ", NamedTextColor.DARK_AQUA)
+        val title = Component.text("\u25A0 ", NamedTextColor.DARK_AQUA)
             .append(Component.text(squadResponse.squad.name, NamedTextColor.AQUA))
             .append(Component.text(" ", NamedTextColor.GRAY))
             .append(Component.text("${onlineUsers.size}/${squadResponse.squad.memberCount}", NamedTextColor.GREEN))
-            .append(Component.text(" online", NamedTextColor.GRAY))
+            .append(Component.text(" ", NamedTextColor.GRAY))
+            .append(Component.translatable("messages.squad.online.short").color(NamedTextColor.GRAY))
             .append(Component.newline())
 
         var onlineLine = Component.text("")
@@ -149,7 +150,12 @@ class SquadSubcommand : Subcommand, KoinComponent {
         var offlineLine = Component.text("")
         if (offlineCount > 0) {
             offlineLine = offlineLine
-                .append(Component.text("And $offlineCount members offline", NamedTextColor.GRAY))
+                .append(
+                    Component.translatable(
+                        "messages.squad.admin.offline-count",
+                        Component.text(offlineCount),
+                    ).color(NamedTextColor.GRAY),
+                )
                 .append(Component.newline())
         }
 

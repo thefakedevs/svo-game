@@ -43,6 +43,7 @@ import ru.lavafrai.svogame.velocity.di.velocityModule
 import ru.lavafrai.svogame.velocity.util.JedisConnectionHolder
 import ru.lavafrai.svogame.velocity.util.VelocityConfigHolder
 import ru.lavafrai.svogame.velocity.util.tryToLoadConfig
+import ru.lavafrai.svogame.velocity.backend.SquadMembershipCache
 import ru.lavafrai.svogame.shared.redis.RedisPaths
 import java.util.*
 import kotlin.jvm.optionals.getOrNull
@@ -120,13 +121,15 @@ class SvoVelocityPlugin @Inject constructor(
         duelRedis.start()
         val spatiaPoller: SpatiaEventPoller by inject()
         spatiaPoller.start()
+        val squadMembershipCache: SquadMembershipCache by inject()
+        squadMembershipCache.start()
 
         initTranslations()
 
         server.eventManager.register(this, SvoVelocityPluginListener(this))
 
         try {
-            SvoPlaceholderExpansion(teamManager).register()
+            SvoPlaceholderExpansion(teamManager, squadMembershipCache).register()
             logger.info("MiniPlaceholders expansion registered")
         } catch (e: NoClassDefFoundError) {
             logger.warn("MiniPlaceholders not found, skipping placeholder expansion registration")
