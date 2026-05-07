@@ -30,7 +30,7 @@ class SquadSubcommand : Subcommand, KoinComponent {
                     .requires { source -> source.hasAnyPermission(Permission.ADMIN) }
                     .executes { context ->
                         val source = context.source
-                        source.sendMessage(Component.text("Loading online squads...", NamedTextColor.YELLOW))
+                        source.sendMessage(Component.translatable("messages.squad.admin.loading").color(NamedTextColor.YELLOW))
 
                         plugin.pluginScope.launch {
                             val lobbyPlayers = plugin.lobbyServer.playersConnected
@@ -38,7 +38,7 @@ class SquadSubcommand : Subcommand, KoinComponent {
 
                             if (lobbyPlayers.isEmpty()) {
                                 source.sendMessage(
-                                    Component.text("No players are currently online in the lobby.", NamedTextColor.YELLOW),
+                                    Component.translatable("messages.squad.admin.no-lobby").color(NamedTextColor.YELLOW),
                                 )
                                 return@launch
                             }
@@ -48,17 +48,17 @@ class SquadSubcommand : Subcommand, KoinComponent {
                                 source.sendMessage(buildSquadOnlineComponent(lobbyPlayers, responses))
                             } catch (e: SquadBackendException) {
                                 source.sendMessage(
-                                    Component.text(
-                                        "Failed to load squads from backend: ${e.message ?: "unknown error"}",
-                                        NamedTextColor.RED,
-                                    ),
+                                    Component.translatable(
+                                        "messages.squad.admin.load.failed",
+                                        errorMessageComponent(e.message),
+                                    ).color(NamedTextColor.RED),
                                 )
                             } catch (e: Exception) {
                                 source.sendMessage(
-                                    Component.text(
-                                        "Unexpected error while loading squads: ${e.message ?: e::class.simpleName.orEmpty()}",
-                                        NamedTextColor.RED,
-                                    ),
+                                    Component.translatable(
+                                        "messages.squad.admin.load.unexpected",
+                                        Component.text(e.message ?: e::class.simpleName.orEmpty()),
+                                    ).color(NamedTextColor.RED),
                                 )
                             }
                         }
@@ -66,6 +66,13 @@ class SquadSubcommand : Subcommand, KoinComponent {
                         Command.SINGLE_SUCCESS
                     },
             )
+    }
+
+    private fun errorMessageComponent(message: String?): Component {
+        return message
+            ?.takeIf { it.isNotBlank() }
+            ?.let { Component.text(it) }
+            ?: Component.translatable("messages.common.unknown-error")
     }
 
     private fun buildSquadOnlineComponent(
@@ -77,13 +84,15 @@ class SquadSubcommand : Subcommand, KoinComponent {
             squad.matchedUsers.mapNotNull { user -> runCatching { UUID.fromString(user.id) }.getOrNull() }
         }.toSet()
 
-        val header = Component.text("Online squads", NamedTextColor.GOLD)
-            .append(Component.text(" (${lobbyPlayers.size} players in lobby)", NamedTextColor.GRAY))
+        val header = Component.translatable(
+            "messages.squad.admin.header",
+            Component.text(lobbyPlayers.size),
+        ).color(NamedTextColor.GOLD)
             .append(Component.newline())
 
         if (squads.isEmpty()) {
             return header.append(
-                Component.text("No squads found for players currently in the lobby.", NamedTextColor.YELLOW),
+                Component.translatable("messages.squad.admin.no-squads").color(NamedTextColor.YELLOW),
             )
         }
 
