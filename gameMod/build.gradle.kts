@@ -25,7 +25,7 @@ repositories {
     }
     maven {
         name = "svocraftRepository"
-        url = uri("https://repo.svocrzft.xyz/releases")
+        url = uri("https://repo.svocraft.xyz/releases")
     }
     maven {
         name = "GeckoLib"
