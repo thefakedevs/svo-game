@@ -33,6 +33,7 @@ class OvertimeGameListener(
      */
     @SubscribeEvent
     fun onFlagDrop(event: LivingDeathEvent) {
+        if (!controller.isCtfActive()) return
         val st = controller.state as? GameServerState.InGame ?: return
         if (st.phase != GamePhase.Overtime) return
 
@@ -55,6 +56,7 @@ class OvertimeGameListener(
      * Обрабатывает событие, когда флаг снова поднимают
      */
     fun onFlagPickup(player: ServerPlayer, flag: FlagEntity) {
+        if (!controller.isCtfActive()) return
         val st = controller.state as? GameServerState.InGame ?: return
         if (st.phase != GamePhase.Overtime) return
 

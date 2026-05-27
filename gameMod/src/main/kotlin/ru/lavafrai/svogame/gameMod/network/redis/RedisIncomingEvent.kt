@@ -1,11 +1,6 @@
 package ru.lavafrai.svogame.gameMod.network.redis
 
-import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
-import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
-import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
+import ru.lavafrai.svogame.gameMod.network.EventServerCommand
 
-sealed class RedisIncomingEvent {
-    class WipeRequest(val request: PregameWipeRequest): RedisIncomingEvent()
-    class PrepareGame(val request: PrepareGameRequest): RedisIncomingEvent()
-    class AddPlayer(val request: AddPlayerRequest): RedisIncomingEvent()
-}
+@Deprecated("Use EventServerCommand. Redis is only a transport implementation.")
+typealias RedisIncomingEvent = EventServerCommand

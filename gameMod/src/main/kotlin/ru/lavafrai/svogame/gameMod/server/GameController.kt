@@ -35,7 +35,7 @@ import ru.lavafrai.svogame.gameMod.data.GameServerState
 import ru.lavafrai.svogame.gameMod.data.TeamManager
 import ru.lavafrai.svogame.gameMod.di.gameModule
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
-import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
+import ru.lavafrai.svogame.gameMod.network.EventServerCommand
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
 import ru.lavafrai.svogame.gameMod.util.randomOne
@@ -52,6 +52,7 @@ import ru.lavafrai.svogame.gameMod.listeners.OvertimeGameListener
 import ru.lavafrai.svogame.gameMod.listeners.SafezoneListener
 import ru.lavafrai.svogame.gameMod.listeners.ServerGameListener
 import ru.lavafrai.svogame.gameMod.listeners.TeamListener
+import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import ru.lavafrai.svogame.gameMod.util.toCoordinates
 import kotlin.time.Duration
@@ -87,6 +88,8 @@ class GameController(
         return this::state.isInitialized
     }
 
+    fun isCtfActive(): Boolean = ActiveModeGuard.isCtfActive()
+
     init {
         instance = this
 
@@ -112,9 +115,9 @@ class GameController(
             val redisConnector by inject<NetworkConnector>()
             redisConnector.events.consumeEach { event ->
                 when (event) {
-                    is RedisIncomingEvent.WipeRequest -> { onWipeRequest(event.request) }
-                    is RedisIncomingEvent.PrepareGame -> { onPrepareGame(event.request) }
-                    is RedisIncomingEvent.AddPlayer -> { onAddPlayer(event.request) }
+                    is EventServerCommand.WipeRequest -> { onWipeRequest(event.request) }
+                    is EventServerCommand.PrepareGame -> { onPrepareGame(event.request) }
+                    is EventServerCommand.AddPlayer -> { onAddPlayer(event.request) }
                 }
             }
         }
@@ -127,6 +130,7 @@ class GameController(
 
         val loadedState = network.loadStateOrNull()
         this.state = loadedState
+        ActiveModeGuard.setFromState(loadedState)
         logger.info("Loaded saved state: $loadedState")
         when (loadedState) {
             is GameServerState.AwaitingWipe -> {
@@ -270,6 +274,7 @@ class GameController(
     private fun turnState(state: GameServerState) {
         val oldState = this.state
         logger.info("Transitioning to state: $state")
+        ActiveModeGuard.setFromState(state)
 
         // Event Firing Logic
         if (oldState !is GameServerState.InGame && state is GameServerState.InGame) {

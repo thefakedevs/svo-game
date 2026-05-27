@@ -9,8 +9,8 @@ import net.minecraft.network.chat.Component
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import ru.lavafrai.svogame.gameMod.config.loadConfig
+import ru.lavafrai.svogame.gameMod.network.EventServerCommand
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
-import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
 import ru.lavafrai.svogame.shared.models.AABB
 import ru.lavafrai.svogame.shared.models.Coordinates
@@ -45,7 +45,7 @@ object TestModeCommands : KoinComponent {
                             .executes { context ->
                                 val mapId = StringArgumentType.getString(context, "map")
                                 val request = PregameWipeRequest(MapId(mapId))
-                                network.events.trySend(RedisIncomingEvent.WipeRequest(request))
+                                network.events.trySend(EventServerCommand.WipeRequest(request))
                                 context.source.sendSystemMessage(Component.literal("Emulated WipeRequest for map $mapId"))
                                 1
                             }
@@ -70,7 +70,7 @@ object TestModeCommands : KoinComponent {
                                 defenseTeam = defense,
                                 spectatorTeam = emptyList()
                             )
-                            network.events.trySend(RedisIncomingEvent.PrepareGame(request))
+                            network.events.trySend(EventServerCommand.PrepareGame(request))
                             context.source.sendSystemMessage(Component.literal("Emulated PrepareGame request (GameID: ${request.gameId})"))
                             1
                         }

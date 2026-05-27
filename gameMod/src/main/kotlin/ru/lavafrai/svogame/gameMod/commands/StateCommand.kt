@@ -32,6 +32,14 @@ class StateCommand {
                 return 0
             }
 
+            if (!gameController.isCtfActive()) {
+                source.sendSuccess(
+                    { Component.literal("CTF mode is not active") },
+                    false
+                )
+                return 1
+            }
+
             val state = gameController.state
 
             // Header

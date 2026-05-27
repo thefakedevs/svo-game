@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard;
 import ru.lavafrai.svogame.gameMod.server.SafezoneUtils;
 
 import javax.annotation.Nullable;
@@ -33,6 +34,7 @@ public abstract class MixinLevelDestroyBlock {
             int recursionLeft,
             CallbackInfoReturnable<Boolean> cir
     ) {
+        if (!ActiveModeGuard.isCtfActive()) return;
         Level level = (Level) (Object) this;
         svo_game$LOGGER.debug(
                 "Attempting destroyBlock at [{}, {}, {}]",

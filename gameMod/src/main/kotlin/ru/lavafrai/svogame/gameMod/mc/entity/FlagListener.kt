@@ -10,6 +10,7 @@ import ru.lavafrai.svogame.gameMod.api.events.FlagDroppedEvent
 import ru.lavafrai.svogame.gameMod.api.events.FlagPickedUpEvent
 import ru.lavafrai.svogame.gameMod.data.GamePhase
 import ru.lavafrai.svogame.gameMod.data.GameServerState
+import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard
 import ru.lavafrai.svogame.gameMod.server.GameController
 import ru.lavafrai.svogame.gameMod.util.toVec3
 import ru.lavafrai.svogame.shared.models.SvoTeam
@@ -19,6 +20,7 @@ object FlagListener {
 
     @SubscribeEvent
     fun onEntityInteract(event: PlayerInteractEvent.EntityInteract) {
+        if (!ActiveModeGuard.isCtfActive()) return
         val player = event.entity
         val entity = event.target
 
@@ -44,6 +46,7 @@ object FlagListener {
 
     @SubscribeEvent
     fun playerTick(event: TickEvent.PlayerTickEvent) {
+        if (!ActiveModeGuard.isCtfActive()) return
         val player = event.player
         val passenger = player.firstPassenger ?: return
         if (passenger !is FlagEntity) return

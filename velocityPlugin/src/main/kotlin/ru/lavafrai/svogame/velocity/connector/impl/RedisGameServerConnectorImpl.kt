@@ -1,16 +1,11 @@
 package ru.lavafrai.svogame.velocity.connector.impl
 
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.slf4j.Logger
-import redis.clients.jedis.Jedis
-import redis.clients.jedis.JedisPubSub
 import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.velocity.util.JedisConnectionHolder
@@ -25,6 +20,8 @@ import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.redis.RedisPaths
+import ru.lavafrai.svogame.velocity.connector.channel.MessageChannel
+import ru.lavafrai.svogame.velocity.connector.channel.redis.RedisMessageChannel
 import ru.lavafrai.svogame.velocity.connector.DomainErrors
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.connector.GameServerEvent
@@ -37,33 +34,27 @@ class RedisGameServerConnectorImpl(
     private val configHolder: VelocityConfigHolder,
     val json: Json,
     val scope: CoroutineScope,
-    val logger: Logger
+    val logger: Logger,
+    private val channel: MessageChannel = RedisMessageChannel(
+        jedisHolder = jedisHolder,
+        configHolder = configHolder,
+        scope = scope,
+        logger = logger,
+        subscribedTopics = listOf(RedisPaths.GAME_FINISHED_CHANNEL),
+    ),
 ) : GameServerConnector {
-    private val config get() = configHolder.config
-
     override val eventChannel: Channel<GameServerEvent> = Channel(Channel.UNLIMITED)
 
     init {
-        scope.launch(Dispatchers.IO) {
-            try {
-                val subscriber = object : JedisPubSub() {
-                    override fun onMessage(channel: String, messageText: String) {
-                        scope.launch {
-                            try {
-                                val message = json.decodeFromString<GameFinishedResponse>(messageText)
-                                val event = GameServerEvent.GameFinished(message)
-                                eventChannel.send(event)
-                            } catch (e: Exception) {
-                                logger.error("Error handling redis message: ${e.message}", e)
-                            }
-                        }
-                    }
+        scope.launch {
+            for (message in channel.messages) {
+                if (message.topic != RedisPaths.GAME_FINISHED_CHANNEL) continue
+                try {
+                    val event = json.decodeFromString<GameFinishedResponse>(message.payload)
+                    eventChannel.send(GameServerEvent.GameFinished(event))
+                } catch (e: Exception) {
+                    logger.error("Error handling game-server event message: ${e.message}", e)
                 }
-                Jedis(configHolder.config.redisUrl).use { jedis ->
-                    jedis.subscribe(subscriber, RedisPaths.GAME_FINISHED_CHANNEL)
-                }
-            } catch (e: Exception) {
-                logger.error("Redis subscription ended/failed: ${e.message}", e)
             }
         }
     }
@@ -153,64 +144,18 @@ class RedisGameServerConnectorImpl(
         onTimeoutError: () -> Throwable,
         transform: (String) -> Result<T>
     ): Result<T> {
-        val deferred = CompletableDeferred<Result<T>>()
-        val subScope = CoroutineScope(Dispatchers.IO)
-
-        val job = subScope.launch {
-            try {
-                logger.info("Subscribing to $responseChannel for response...")
-                Jedis(configHolder.config.redisUrl).use { jedis ->
-                    val subscriber = object : JedisPubSub() {
-                        override fun onMessage(channel: String, message: String) {
-                            if (!deferred.isCompleted) {
-                                try {
-                                    deferred.complete(transform(message))
-                                } catch (e: Exception) {
-                                    deferred.complete(Result.failure(e))
-                                }
-                                unsubscribe()
-                            }
-                        }
-
-                        override fun onSubscribe(channel: String?, subscribedChannels: Int) {
-                             // Once subscribed, we can send the request
-                             // But we can't easily signal back to parent strictly from here without another channel/deferred
-                             // However, for simplicity, we assume subscription is fast enough or we just wait a bit.
-                             // Better: Send request from OUTSIDE, but we need to know we are subscribed.
-                             // Jedis subscribe blocks.
-                        }
-                    }
-                    jedis.subscribe(subscriber, responseChannel)
-                }
-            } catch (e: Exception) {
-               if (deferred.isActive) deferred.complete(Result.failure(e))
-            }
-        }
-
-        // Wait a small amount to ensure subscription is active?
-        // Race condition: if we publish before subscribe, we miss the message.
-        // Robust way: Use a barrier or wait for "onSubscribe".
-        // But Jedis subscribe is blocking the thread.
-        // We can use a latch or another deferred.
-
-        // Let's rely on a small delay for now, or improve later.
-        kotlinx.coroutines.delay(200)
-
-        try {
-            logger.info("Publishing request to $requestChannel")
-            jedisHolder.pooled().publish(requestChannel, requestMessage)
+        return try {
+            logger.info("Publishing request to $requestChannel and awaiting $responseChannel")
+            val response = channel.requestResponse(
+                requestTopic = requestChannel,
+                responseTopic = responseChannel,
+                payload = requestMessage,
+                timeout = timeout,
+            )
+            response?.let(transform) ?: Result.failure(onTimeoutError())
         } catch (e: Exception) {
-             job.cancel()
-             return Result.failure(e)
+            Result.failure(e)
         }
-
-        val result = withTimeoutOrNull(timeout) {
-            deferred.await()
-        }
-
-        job.cancel() // Cancel the subscriber thread if it's still running (e.g. timeout)
-
-        return result ?: Result.failure(onTimeoutError())
     }
 
 

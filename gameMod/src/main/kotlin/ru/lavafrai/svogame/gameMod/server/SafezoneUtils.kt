@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils
 import net.minecraft.world.level.Level
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.data.GameServerState
+import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard
 import ru.lavafrai.svogame.shared.models.AABB
 
 object SafezoneUtils {
@@ -14,6 +15,7 @@ object SafezoneUtils {
     }
 
     fun shouldCancelExplosion(level: Level, x: Double, y: Double, z: Double): Boolean {
+        if (!ActiveModeGuard.isCtfActive()) return false
         val controller = GameController.getInstance() ?: return false
         if (!controller.isStateInitialized()) return false
         val state = controller.state
@@ -28,6 +30,7 @@ object SafezoneUtils {
     }
 
     fun shouldCancelBlockChange(level: Level, x: Double, y: Double, z: Double): Boolean {
+        if (!ActiveModeGuard.isCtfActive()) return false
         val controller = GameController.getInstance() ?: return false
         if (!controller.isStateInitialized()) return false
         val state = controller.state

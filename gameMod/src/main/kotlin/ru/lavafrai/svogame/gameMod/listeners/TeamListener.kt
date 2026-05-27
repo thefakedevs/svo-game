@@ -26,6 +26,7 @@ class TeamListener(val controller: GameController) {
 
     @SubscribeEvent
     fun onPlayerLogin(event: PlayerEvent.PlayerLoggedInEvent) {
+        if (!controller.isCtfActive()) return
         val player = event.entity as? ServerPlayer ?: return
 
         logger.info("Player {} logged in", player.name.string)
@@ -41,6 +42,11 @@ class TeamListener(val controller: GameController) {
 
     @SubscribeEvent
     fun tickServer(server: TickEvent.ServerTickEvent) {
+        if (!controller.isCtfActive()) {
+            PENDING_LOGIN_PACKETS.clear()
+            LAST_TEAM.clear()
+            return
+        }
         // Обрабатываем отложенные пакеты при входе
         val loginIterator = PENDING_LOGIN_PACKETS.iterator()
         while (loginIterator.hasNext()) {

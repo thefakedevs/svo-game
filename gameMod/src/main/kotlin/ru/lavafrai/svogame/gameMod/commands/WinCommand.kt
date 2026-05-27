@@ -38,6 +38,11 @@ class WinCommand {
                 return 0
             }
 
+            if (!gameController.isCtfActive()) {
+                source.sendFailure(Component.literal("CTF mode is not active"))
+                return 0
+            }
+
             val state = gameController.state
             if (state !is GameServerState.InGame) {
                 source.sendFailure(Component.literal("§cИгра не запущена"))

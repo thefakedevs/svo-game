@@ -22,6 +22,7 @@ class ServerGameListener(
 
     @SubscribeEvent
     fun onPlayerRespawn(event: PlayerEvent.PlayerRespawnEvent) {
+        if (!controller.isCtfActive()) return
         val player = (event.entity as? ServerPlayer) ?: return
         if (controller.state !is GameServerState.InGame) return
         controller.teleportPlayerToSpawn(player)
@@ -29,6 +30,7 @@ class ServerGameListener(
 
     @SubscribeEvent
     fun onPlayerJoined(event: PlayerEvent.PlayerLoggedInEvent) {
+        if (!controller.isCtfActive()) return
         val player = (event.entity as? ServerPlayer) ?: return
 
         if (controller.state !is GameServerState.InGame) return
@@ -38,6 +40,7 @@ class ServerGameListener(
 
     @SubscribeEvent
     fun onBlockPlaced(event: BlockEvent.EntityPlaceEvent) {
+        if (!controller.isCtfActive()) return
         val player = event.entity as? ServerPlayer ?: return
         val st = controller.state as? GameServerState.InGame ?: return
         if (st.phase != GamePhase.Preparation) return
@@ -55,6 +58,7 @@ class ServerGameListener(
 
     @SubscribeEvent
     fun onBlockBroken(event: BlockEvent.BreakEvent) {
+        if (!controller.isCtfActive()) return
         val player = event.player as? ServerPlayer ?: return
         val st = controller.state as? GameServerState.InGame ?: return
         if (st.phase != GamePhase.Preparation) return

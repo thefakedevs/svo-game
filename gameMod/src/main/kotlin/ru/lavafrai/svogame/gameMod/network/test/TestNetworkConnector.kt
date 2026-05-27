@@ -10,8 +10,8 @@ import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.data.GameServerState
+import ru.lavafrai.svogame.gameMod.network.EventServerCommand
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
-import ru.lavafrai.svogame.gameMod.network.redis.RedisIncomingEvent
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import java.io.File
@@ -22,7 +22,7 @@ class TestNetworkConnector(
     val json: Json,
     val scope: CoroutineScope
 ) : NetworkConnector {
-    override val events = Channel<RedisIncomingEvent>()
+    override val events = Channel<EventServerCommand>()
     private val stateFile = File("svo_game_state.json")
 
     private fun broadcast(message: String) {

@@ -4,6 +4,9 @@ import kotlinx.serialization.json.Json
 import ru.lavafrai.svogame.shared.models.LockFile
 import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.MapInfoResult
+import ru.lavafrai.svogame.shared.models.match.GameModeId
+import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import ru.lavafrai.svogame.shared.models.match.MatchBootSpec
 import java.io.File
 
 class StartupConnector(
@@ -16,14 +19,31 @@ class StartupConnector(
         println("MapInfo emulation enabled")
     }
 
-    fun requestWipe(map: MapId) {
+    fun requestWipe(
+        map: MapId,
+        modeId: GameModeId = GameModeIds.CTF,
+        bootSpec: MatchBootSpec? = null,
+    ) {
         val lockfile = LockFile(
             mapToLoad = map,
             wipe = true,
+            modeId = modeId,
+            matchBootSpec = bootSpec,
         )
         val lockfileText = json.encodeToString(LockFile.serializer(), lockfile)
         val lockfileFile = File(LockFile.FILE_NAME)
         lockfileFile.writeText(lockfileText)
+    }
+
+    fun loadBootSpec(): MatchBootSpec? {
+        val lockfileFile = File(LockFile.FILE_NAME)
+        if (!lockfileFile.exists()) return null
+        return try {
+            val lockfile = json.decodeFromString(LockFile.serializer(), lockfileFile.readText())
+            lockfile.matchBootSpec
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun loadMapInfo(): MapInfoResult {

@@ -19,6 +19,8 @@ import net.minecraftforge.registries.RegistryObject
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import ru.lavafrai.svogame.gameMod.core.ModListeners
+import ru.lavafrai.svogame.gameMod.mode.CtfMode
+import ru.lavafrai.svogame.gameMod.mode.GameModeRegistry
 import ru.lavafrai.svogame.gameMod.mc.block.FlagStandBlock
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
 import ru.lavafrai.svogame.gameMod.mc.item.FlagStandItem
@@ -37,6 +39,7 @@ class SvoGameMod {
         Blocks.BLOCKS.register(modBus)
         Items.ITEMS.register(modBus)
         Entities.ENTITIES.register(modBus)
+        GameModeRegistry.register(CtfMode)
 
         MinecraftForge.EVENT_BUS.register(this)
         modBus.register(ClientSetup)

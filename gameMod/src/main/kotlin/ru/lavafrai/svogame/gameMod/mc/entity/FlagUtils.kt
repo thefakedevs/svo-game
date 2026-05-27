@@ -1,9 +1,11 @@
 package ru.lavafrai.svogame.gameMod.mc.entity
 
 import net.minecraft.world.entity.player.Player
+import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard
 
 object FlagUtils {
     fun startCarryFlag(player: Player, flag: FlagEntity): Boolean {
+        if (!ActiveModeGuard.isCtfActive()) return false
         if (!isCarryingFlag(player)) {
             if (flag.startRiding(player)) {
                 return true

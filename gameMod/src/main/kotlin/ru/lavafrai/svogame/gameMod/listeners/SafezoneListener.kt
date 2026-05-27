@@ -57,6 +57,7 @@ class SafezoneListener(
      * Получает список сейфзон из текущего состояния игры
      */
     private fun getSafezones(): List<AABB> {
+        if (!controller.isCtfActive()) return emptyList()
         val state = controller.state
         val st = state as? GameServerState.InGame
         if (st == null) {
