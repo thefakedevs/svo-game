@@ -24,6 +24,12 @@ import ru.lavafrai.svogame.shared.models.PlayerId
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
+import ru.lavafrai.svogame.shared.models.match.EventServerPurpose
+import ru.lavafrai.svogame.shared.models.match.GameModeId
+import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import ru.lavafrai.svogame.shared.models.match.MatchBootSpec
+import ru.lavafrai.svogame.shared.models.match.MatchRoster
+import ru.lavafrai.svogame.shared.models.match.MatchSide
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.velocity.command.DuelCommand
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
@@ -44,10 +50,14 @@ import ru.lavafrai.svogame.velocity.util.JedisConnectionHolder
 import ru.lavafrai.svogame.velocity.util.VelocityConfigHolder
 import ru.lavafrai.svogame.velocity.util.tryToLoadConfig
 import ru.lavafrai.svogame.velocity.backend.SquadMembershipCache
+import ru.lavafrai.svogame.velocity.catalog.EventServerCatalog
 import ru.lavafrai.svogame.shared.redis.RedisPaths
+import ru.lavafrai.svogame.shared.models.toPlayerId
 import java.util.*
 import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration.Companion.seconds
+
+private const val EXTRACTION_SQUAD_SIZE = 4
 
 @Plugin(
     id = "svo-velocity-plugin",
@@ -60,6 +70,7 @@ class SvoVelocityPlugin @Inject constructor(
 ): KoinComponent {
     private val jedisHolder: JedisConnectionHolder by inject()
     private val returnToLobbyService: ReturnToLobbyService by inject()
+    val eventServerCatalog: EventServerCatalog by inject()
 
     val pluginScope = CoroutineScope(Dispatchers.Default)
     private var currentCtfMatchId: UUID? = null
@@ -171,11 +182,14 @@ class SvoVelocityPlugin @Inject constructor(
     }
 
     fun startGame(map: MapId) {
+        startGame(GameModeIds.CTF, map)
+    }
+
+    fun startGame(modeId: GameModeId, map: MapId) {
         startGameJob = pluginScope.launch {
             try {
                 gameStatus = SvoGameStatus.PreparingGame()
-                val game = gameInitializationSequence(map)
-                gameStatus = SvoGameStatus.InGame(game)
+                gameInitializationSequence(modeId, map)
             } catch (e: Throwable) {
                 if (e is CancellationException) {
                     logger.info("Game start cancelled by admin")
@@ -195,18 +209,83 @@ class SvoVelocityPlugin @Inject constructor(
         }
     }
 
-    suspend fun gameInitializationSequence(map: MapId): OngoingGame {
+    fun startEdit(modeId: GameModeId, map: MapId, source: net.kyori.adventure.audience.Audience? = null) {
+        startGameJob = pluginScope.launch {
+            try {
+                gameStatus = SvoGameStatus.PreparingGame()
+                logger.info("[SVO][extraction] Sending wipe request purpose=MAP_EDIT")
+                source?.sendMessage(
+                    Component.text("Extraction edit: wipe/restart request sent for map ${map.id}.", NamedTextColor.YELLOW)
+                )
+                val connector: GameServerConnector by inject()
+                connector.pregameWipe(
+                    modeId = modeId,
+                    map = map.id,
+                    matchBootSpec = null,
+                    purpose = EventServerPurpose.MAP_EDIT,
+                ).getOrThrow()
+                source?.sendMessage(
+                    Component.text("Extraction edit: event server restarted and map is ready.", NamedTextColor.GREEN)
+                )
+                val editSessionId = UUID.randomUUID()
+                gameStatus = SvoGameStatus.EditingMap(modeId, map, editSessionId)
+                logger.info("[SVO][extraction] Edit mode ready modeId=${modeId.value} mapId=${map.id} editSessionId=$editSessionId")
+            } catch (e: Throwable) {
+                if (e is CancellationException) {
+                    logger.info("Edit start cancelled by admin")
+                    gameStatus = SvoGameStatus.Idle()
+                    return@launch
+                }
+                logger.error("Failed to start edit mode", e)
+                source?.sendMessage(
+                    Component.text("Extraction edit failed: ${e.message ?: e}", NamedTextColor.RED)
+                )
+                lobbyServer.playersConnected.forEach { p ->
+                    val message = Component.text("Failed to start edit mode: ${e.message ?: e}", NamedTextColor.RED)
+                    p.sendMessage(message)
+                }
+                gameStatus = SvoGameStatus.Idle()
+            } finally {
+                startGameJob = null
+            }
+        }
+    }
+
+    fun stopEdit(): Boolean {
+        val status = gameStatus
+        if (status !is SvoGameStatus.EditingMap) return false
+        pluginScope.launch {
+            try {
+                val connector: GameServerConnector by inject()
+                connector.stopEdit("proxy_edit_stop").getOrThrow()
+            } catch (e: Throwable) {
+                logger.warn("Failed to stop edit mode on event server: ${e.message}", e)
+            } finally {
+                gameStatus = SvoGameStatus.Idle()
+            }
+        }
+        return true
+    }
+
+    suspend fun gameInitializationSequence(modeId: GameModeId, map: MapId): OngoingGame {
         val connector: GameServerConnector by inject()
+        val matchBootSpec = if (modeId == GameModeIds.EXTRACTION) {
+            buildExtractionBootSpec(map)
+        } else {
+            null
+        }
         showPregameWipeMessage()
-        val wipeResult = connector.pregameWipe(map.id)
+        val wipeResult = connector.pregameWipe(modeId, map.id, matchBootSpec)
         wipeResult.getOrThrow()
         showPrepareGameMessage()
         val ongoingGame = connector.prepareGame(
-            attackPlayers = teamManager.attackTeam,
-            defensePlayers = teamManager.defenseTeam,
-            spectatorPlayers = teamManager.spectatorsTeam,
+            modeId = modeId,
+            attackPlayers = if (modeId == GameModeIds.EXTRACTION) emptyList() else teamManager.attackTeam,
+            defensePlayers = if (modeId == GameModeIds.EXTRACTION) emptyList() else teamManager.defenseTeam,
+            spectatorPlayers = matchBootSpec?.roster?.spectators ?: teamManager.spectatorsTeam,
+            matchBootSpec = matchBootSpec,
         ).getOrThrow()
-        val ctfMatchId = UUID.randomUUID()
+        val ctfMatchId = ongoingGame.gameId
         currentCtfMatchId = ctfMatchId
         returnToLobbyService.registerMatch(
             matchId = ctfMatchId,
@@ -215,12 +294,49 @@ class SvoVelocityPlugin @Inject constructor(
         )
         showGamePreparedMessage()
         queueLobbySpawnTeleportBeforeCtf(ongoingGame.players.map { it.uuid })
+        gameStatus = SvoGameStatus.InGame(ongoingGame)
         delay(800)
         ongoingGame.players.forEach {
             val player = lobbyServer.playersConnected.firstOrNull { p -> p.uniqueId == it.uuid } ?: return@forEach
             player.createConnectionRequest(gameServer).fireAndForget()
         }
         return ongoingGame
+    }
+
+    private fun buildExtractionBootSpec(map: MapId): MatchBootSpec {
+        val onlinePlayers = server.allPlayers.sortedBy { it.username.lowercase() }
+        val onlineByUuid = onlinePlayers.associateBy { it.uniqueId }
+        val spectators = teamManager.spectatorsTeam
+            .mapNotNull { playerId -> onlineByUuid[playerId.uuid]?.uniqueId?.toPlayerId() }
+            .distinctBy { it.uuid }
+        val spectatorUuids = spectators.map { it.uuid }.toSet()
+        val squadPlayers = onlinePlayers
+            .filter { it.uniqueId !in spectatorUuids }
+            .map { it.uniqueId.toPlayerId() }
+            .distinctBy { it.uuid }
+
+        val sides = squadPlayers
+            .chunked(EXTRACTION_SQUAD_SIZE)
+            .mapIndexed { index, players ->
+                val squadId = "squad_${index + 1}"
+                MatchSide(
+                    id = squadId,
+                    displayName = "Squad ${index + 1}",
+                    players = players,
+                    squadId = squadId,
+                )
+            }
+
+        logger.info("[SVOEX] Squad roster built squadCount=${sides.size} players=${squadPlayers.size}")
+        return MatchBootSpec(
+            matchId = UUID.randomUUID(),
+            modeId = GameModeIds.EXTRACTION,
+            mapId = map,
+            roster = MatchRoster(
+                sides = sides,
+                spectators = spectators,
+            ),
+        )
     }
 
     /**
@@ -351,6 +467,7 @@ class SvoVelocityPlugin @Inject constructor(
                 showGameCancelledMessage()
                 true
             }
+            is SvoGameStatus.EditingMap -> stopEdit()
             else -> false
         }
     }

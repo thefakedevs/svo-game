@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard;
 import ru.lavafrai.svogame.gameMod.server.SafezoneUtils;
 
 @Mixin(CustomExplosion.class)
@@ -31,12 +30,11 @@ public abstract class MixinCustomExplosion {
             require = 1
     )
     private void onExplode(CallbackInfo ci) {
-        if (!ActiveModeGuard.isCtfActive()) return;
         if (SafezoneUtils.INSTANCE.shouldCancelExplosion(level, x, y, z)) {
             svo_game$LOGGER.info("Cancelled explosion at [{}, {}, {}] in safezone", x, y, z);
             ci.cancel();
         } else {
-            svo_game$LOGGER.info("Allowed explosion at [{}, {}, {}]", x, y, z);
+            svo_game$LOGGER.debug("Allowed explosion at [{}, {}, {}]", x, y, z);
         }
     }
 }

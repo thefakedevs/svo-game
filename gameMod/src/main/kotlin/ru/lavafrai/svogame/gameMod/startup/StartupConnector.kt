@@ -6,6 +6,7 @@ import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.MapInfoResult
 import ru.lavafrai.svogame.shared.models.match.GameModeId
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import ru.lavafrai.svogame.shared.models.match.EventServerPurpose
 import ru.lavafrai.svogame.shared.models.match.MatchBootSpec
 import java.io.File
 
@@ -23,12 +24,14 @@ class StartupConnector(
         map: MapId,
         modeId: GameModeId = GameModeIds.CTF,
         bootSpec: MatchBootSpec? = null,
+        purpose: EventServerPurpose = EventServerPurpose.MATCH,
     ) {
         val lockfile = LockFile(
             mapToLoad = map,
             wipe = true,
             modeId = modeId,
             matchBootSpec = bootSpec,
+            purpose = purpose,
         )
         val lockfileText = json.encodeToString(LockFile.serializer(), lockfile)
         val lockfileFile = File(LockFile.FILE_NAME)

@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraftforge.event.TickEvent
 import net.minecraftforge.event.entity.player.PlayerEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
+import ru.lavafrai.svogame.gameMod.SvoGameMod
 
 /**
  * Listener для обработки событий, связанных с режимом модерации
@@ -18,6 +19,7 @@ object ModeratorListener {
      */
     @SubscribeEvent
     fun onPlayerJoin(event: PlayerEvent.PlayerLoggedInEvent) {
+        if (!SvoGameMod.isRuntimeEnabled()) return
         val player = event.entity as? ServerPlayer ?: return
 
         // Если этот игрок был модератором - обновляем его свечение для всех
@@ -32,6 +34,7 @@ object ModeratorListener {
      */
     @SubscribeEvent
     fun onPlayerLogout(event: PlayerEvent.PlayerLoggedOutEvent) {
+        if (!SvoGameMod.isRuntimeEnabled()) return
         val player = event.entity as? ServerPlayer ?: return
         ModeratorManager.onPlayerDisconnect(player)
     }
@@ -42,6 +45,7 @@ object ModeratorListener {
      */
     @SubscribeEvent
     fun onServerTick(event: TickEvent.ServerTickEvent) {
+        if (!SvoGameMod.isRuntimeEnabled()) return
         if (event.phase != TickEvent.Phase.END) return
 
         tickCounter++

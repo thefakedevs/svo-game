@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard;
 import ru.lavafrai.svogame.gameMod.server.SafezoneUtils;
 
 import javax.annotation.Nullable;
@@ -25,7 +24,8 @@ public abstract class MixinLevelDestroyBlock {
     @Inject(
             method = "destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z",
             at = @At("HEAD"),
-            cancellable = true
+            cancellable = true,
+            require = 0
     )
     private void svo$cancelDestroyBlock(
             BlockPos pos,
@@ -34,13 +34,16 @@ public abstract class MixinLevelDestroyBlock {
             int recursionLeft,
             CallbackInfoReturnable<Boolean> cir
     ) {
-        if (!ActiveModeGuard.isCtfActive()) return;
-        Level level = (Level) (Object) this;
-        svo_game$LOGGER.debug(
-                "Attempting destroyBlock at [{}, {}, {}]",
-                pos.getX(), pos.getY(), pos.getZ()
-        );
+        svo_game$cancelDestroyBlock(pos, entity, cir);
+    }
 
+    @Unique
+    private void svo_game$cancelDestroyBlock(
+            BlockPos pos,
+            @Nullable Entity entity,
+            CallbackInfoReturnable<Boolean> cir
+    ) {
+        Level level = (Level) (Object) this;
         if (level.isClientSide()) {
             return;
         }
@@ -49,7 +52,8 @@ public abstract class MixinLevelDestroyBlock {
                 level,
                 pos.getX(),
                 pos.getY(),
-                pos.getZ()
+                pos.getZ(),
+                entity
         )) {
             if (entity != null) {
                 svo_game$LOGGER.info(

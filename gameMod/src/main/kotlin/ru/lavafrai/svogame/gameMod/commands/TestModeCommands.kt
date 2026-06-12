@@ -109,6 +109,15 @@ object TestModeCommands : KoinComponent {
                                     x2 = coords.x + 5L,
                                     y2 = coords.y + 5L,
                                     z2 = coords.z + 5L,
+                                ),
+                                bounds = AABB(
+                                    dimension = coords.dimension,
+                                    x1 = coords.x - 512L,
+                                    y1 = 0,
+                                    z1 = coords.z - 512L,
+                                    x2 = coords.x + 512L,
+                                    y2 = 320,
+                                    z2 = coords.z + 512L,
                                 )
                             )
 

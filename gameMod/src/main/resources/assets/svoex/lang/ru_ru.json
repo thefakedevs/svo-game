@@ -1,0 +1,13 @@
+{
+  "block.svoex.loot_container": "SVOEX Контейнер лута",
+  "block.svoex.revive_beacon": "SVOEX Маяк возрождения",
+  "block.svoex.bounty_terminal": "SVOEX Терминал жетонов",
+  "block.svoex.squad_spawn_marker": "SVOEX Спавн сквада",
+  "block.svoex.extraction_zone_marker": "SVOEX Зона эвакуации",
+  "block.svoex.reinforced_concrete": "SVOEX Укрепленный бетон",
+  "block.svoex.reinforced_metal": "SVOEX Укрепленный металл",
+  "block.svoex.reinforced_glass": "SVOEX Укрепленное стекло",
+  "item.svoex.operation_map": "SVOEX Операционная карта",
+  "item.svoex.intel_map_fragment": "SVOEX Фрагмент разведкарты",
+  "item.svoex.dog_tag": "SVOEX Жетон"
+}

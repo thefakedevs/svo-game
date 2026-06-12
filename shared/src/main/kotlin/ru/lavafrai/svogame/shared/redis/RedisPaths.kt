@@ -23,6 +23,9 @@ object RedisPaths {
     const val PREPARE_GAME_RESPONSE_CHANNEL = "svo:game:response:pregame_request"
     const val ADD_PLAYER_REQUEST_CHANNEL = "svo:game:request:add_player"
     const val ADD_PLAYER_RESPONSE_CHANNEL = "svo:game:response:add_player"
+    const val EDIT_STOP_REQUEST_CHANNEL = "svo:game:request:edit_stop"
+    const val EDIT_STOP_RESPONSE_CHANNEL = "svo:game:response:edit_stop"
     const val GAME_FINISHED_CHANNEL = "svo:game:event:game_finished"
     const val SERVER_STATE_PATH = "svo:game:state"
+    const val EVENT_SERVER_CAPABILITIES_KEY = "svo:game:event_server:capabilities"
 }

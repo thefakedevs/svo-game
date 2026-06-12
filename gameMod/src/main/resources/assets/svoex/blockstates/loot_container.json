@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "svoex:block/loot_container"
+    }
+  }
+}

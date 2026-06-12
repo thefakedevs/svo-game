@@ -36,6 +36,8 @@ class RedisMessageChannel(
         jedisHolder.pooled().publish(topic, payload)
     }
 
+    override fun get(key: String): String? = jedisHolder.pooled().get(key)
+
     override suspend fun requestResponse(
         requestTopic: String,
         responseTopic: String,

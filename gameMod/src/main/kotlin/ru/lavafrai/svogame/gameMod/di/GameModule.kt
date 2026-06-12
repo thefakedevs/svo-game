@@ -13,6 +13,7 @@ import ru.lavafrai.svogame.gameMod.config.loadConfig
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import ru.lavafrai.svogame.gameMod.network.redis.RedisConnector
 import ru.lavafrai.svogame.gameMod.network.test.TestNetworkConnector
+import ru.lavafrai.svogame.gameMod.mode.EventServerCapabilitiesPublisher
 import ru.lavafrai.svogame.gameMod.restarter.NaiveServerRestarter
 import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.server.GameController
@@ -37,6 +38,7 @@ fun gameModule(
     }
     single<CoroutineScope> { CoroutineScope(Dispatchers.Default) }
     single<StartupConnector> { StartupConnector(get()) }
+    single { EventServerCapabilitiesPublisher(get(), get(), get()) }
     single<NotificationManager> { NotificationManager(get()) }
     factory<Json> {
         Json {

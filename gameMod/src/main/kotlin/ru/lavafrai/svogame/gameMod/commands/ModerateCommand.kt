@@ -6,6 +6,7 @@ import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
+import ru.lavafrai.svogame.gameMod.SvoGameMod
 import ru.lavafrai.svogame.gameMod.moderate.ModeratorManager
 
 object ModerateCommand {
@@ -19,6 +20,11 @@ object ModerateCommand {
 
     private fun toggleModerate(context: CommandContext<CommandSourceStack>): Int {
         val source = context.source
+        if (!SvoGameMod.isRuntimeEnabled()) {
+            source.sendFailure(Component.literal("SVO game runtime is disabled"))
+            return 0
+        }
+
         val player = source.player
         if (player == null) {
             source.sendFailure(Component.literal("§cЭту команду может использовать только игрок"))

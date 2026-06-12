@@ -15,10 +15,13 @@ import ru.lavafrai.svogame.gameMod.network.channel.MessageChannel
 import ru.lavafrai.svogame.gameMod.network.channel.redis.RedisMessageChannel
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.match.EventServerCapabilities
 import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
+import ru.lavafrai.svogame.shared.models.requests.EditStopRequest
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import ru.lavafrai.svogame.shared.models.responses.AddPlayerResponse
+import ru.lavafrai.svogame.shared.models.responses.EditStopResponse
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
@@ -37,6 +40,7 @@ class RedisConnector(
             PREGAME_WIPE_REQUEST_CHANNEL,
             PREPARE_GAME_REQUEST_CHANNEL,
             ADD_PLAYER_REQUEST_CHANNEL,
+            EDIT_STOP_REQUEST_CHANNEL,
         ),
     ),
 ): NetworkConnector {
@@ -59,6 +63,10 @@ class RedisConnector(
                             val request = json.decodeFromString<AddPlayerRequest>(message.payload)
                             events.send(EventServerCommand.AddPlayer(request))
                         }
+                        EDIT_STOP_REQUEST_CHANNEL -> {
+                            val request = json.decodeFromString<EditStopRequest>(message.payload)
+                            events.send(EventServerCommand.EditStop(request))
+                        }
                     }
                 } catch (e: SerializationException) {
                     onSerializationError(e)
@@ -69,12 +77,21 @@ class RedisConnector(
         }
     }
 
-    override fun respondWipeCompleted() {
+    override fun publishCapabilities(capabilities: EventServerCapabilities) {
+        channel.set(EVENT_SERVER_CAPABILITIES_KEY, json.encodeToString(capabilities))
+    }
+
+    override fun respondWipe(success: Boolean, message: String?) {
         val response = PregameWipeResponse(
-            success = true,
+            success = success,
+            message = message,
         )
         val responseText = json.encodeToString(response)
         channel.publish(PREGAME_WIPE_RESPONSE_CHANNEL, responseText)
+    }
+
+    override fun respondWipeCompleted() {
+        respondWipe(success = true, message = null)
     }
 
     override fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?) {
@@ -87,6 +104,12 @@ class RedisConnector(
         val response = AddPlayerResponse(success = success, message = message)
         val responseText = json.encodeToString(response)
         channel.publish(ADD_PLAYER_RESPONSE_CHANNEL, responseText)
+    }
+
+    override fun respondEditStopped(success: Boolean, message: String?) {
+        val response = EditStopResponse(success = success, message = message)
+        val responseText = json.encodeToString(response)
+        channel.publish(EDIT_STOP_RESPONSE_CHANNEL, responseText)
     }
 
     override fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame) {
@@ -130,8 +153,11 @@ class RedisConnector(
         const val PREPARE_GAME_RESPONSE_CHANNEL = RedisPaths.PREPARE_GAME_RESPONSE_CHANNEL
         const val ADD_PLAYER_REQUEST_CHANNEL = RedisPaths.ADD_PLAYER_REQUEST_CHANNEL
         const val ADD_PLAYER_RESPONSE_CHANNEL = RedisPaths.ADD_PLAYER_RESPONSE_CHANNEL
+        const val EDIT_STOP_REQUEST_CHANNEL = RedisPaths.EDIT_STOP_REQUEST_CHANNEL
+        const val EDIT_STOP_RESPONSE_CHANNEL = RedisPaths.EDIT_STOP_RESPONSE_CHANNEL
         const val GAME_FINISHED_CHANNEL = RedisPaths.GAME_FINISHED_CHANNEL
         const val SERVER_STATE_PATH = RedisPaths.SERVER_STATE_PATH
+        const val EVENT_SERVER_CAPABILITIES_KEY = RedisPaths.EVENT_SERVER_CAPABILITIES_KEY
     }
 }
 
