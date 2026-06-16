@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard;
+import ru.lavafrai.svogame.gameMod.server.FlagStandProtection;
 import ru.lavafrai.svogame.gameMod.server.SafezoneUtils;
 
 import javax.annotation.Nullable;
@@ -42,6 +43,23 @@ public abstract class MixinLevelDestroyBlock {
         );
 
         if (level.isClientSide()) {
+            return;
+        }
+
+        if (FlagStandProtection.shouldCancelDestroy(level, pos)) {
+            if (level instanceof ServerLevel serverLevel) {
+                ClientboundBlockUpdatePacket packet = new ClientboundBlockUpdatePacket(level, pos);
+                double distSqrLimit = (16 * 32 * 16 * 32); // 32 chunks distance squared
+
+                for (ServerPlayer player : serverLevel.players()) {
+                    if (player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) < distSqrLimit) {
+                        player.connection.send(packet);
+                    }
+                }
+            }
+
+            cir.setReturnValue(false);
+            cir.cancel();
             return;
         }
 

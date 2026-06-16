@@ -61,13 +61,18 @@ class ServerGameListener(
         if (!controller.isCtfActive()) return
         val player = event.player as? ServerPlayer ?: return
         val st = controller.state as? GameServerState.InGame ?: return
-        if (st.phase != GamePhase.Preparation) return
-        val team = controller.teams.getPlayerTeam(player) ?: return
-        if (team != SvoTeam.Defense) return
 
         val brokenBlock = event.state.block
         val isFlagStand = brokenBlock == SvoGameMod.Companion.Blocks.FLAG_STAND.get()
         if (!isFlagStand) return
+
+        if (st.phase != GamePhase.Preparation) {
+            event.isCanceled = true
+            return
+        }
+
+        val team = controller.teams.getPlayerTeam(player) ?: return
+        if (team != SvoTeam.Defense) return
 
         // Если ломают текущий стенд — обнуляем координату
         val level = player.serverLevel()

@@ -97,7 +97,7 @@ class SvoGameMod {
             val ENTITIES: DeferredRegister<EntityType<*>> = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID)
             val FLAG: RegistryObject<EntityType<FlagEntity>> = ENTITIES.register(Ids.FLAG) {
                 EntityType.Builder.of(::FlagEntity, net.minecraft.world.entity.MobCategory.MISC)
-                    .sized(1.0f, 2.5f)
+                    .sized(0.45f, 1.35f)
                     .clientTrackingRange(32)
                     .build(Ids.FLAG)
             }
