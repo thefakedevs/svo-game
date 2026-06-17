@@ -16,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.Level
 import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 import net.minecraftforge.event.TickEvent
 import net.minecraftforge.event.entity.player.PlayerInteractEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
@@ -35,6 +36,9 @@ object FlagListener {
     private const val GLOWING_FLAG = 0x40
     private const val SHARED_FLAGS_INDEX = 0
     private const val FLAG_STAND_GLOW_RADIUS = 5.0
+    private const val FLAG_STAND_PULL_XZ_RADIUS = 3.0
+    private const val FLAG_STAND_MAX_BELOW_FLAG = 1.5
+    private const val FLAG_STAND_PULL_SPEED = 0.12
     private const val SERVER_TICK_INTERVAL = 10
     private var serverTickCounter = 0
     private val defenseHighlightedFlags = mutableMapOf<Int, FlagEntity>()
@@ -76,26 +80,35 @@ object FlagListener {
 
         val controller = GameController.getInstance() ?: return
         val game = controller.state as? GameServerState.InGame ?: return
+
+        val stand = game.defenseFlagStand
+        if (stand != null) {
+            val level = getStandLevel(event, stand.dimension)
+            if (level != null) {
+                pullFlagsToStand(level, stand.x.toDouble(), stand.y.toDouble(), stand.z.toDouble())
+            }
+        }
+
         sendFlagCarrierActionBar(controller)
 
-        val stand = game.defenseFlagStand ?: return
-        val level = getStandLevel(event, stand.dimension) ?: return
-        val flags = (
-                getFlagsNearStand(level, stand.x.toDouble(), stand.y.toDouble(), stand.z.toDouble()) +
-                getCarriedFlags(controller) +
-                defenseHighlightedFlags.values
-            )
-            .filter { !it.isRemoved }
-            .distinctBy { it.id }
-
-        updateDefenseFlagGlow(
-            controller,
-            flags,
-            stand.dimension,
-            stand.x.toDouble(),
-            stand.y.toDouble(),
-            stand.z.toDouble()
-        )
+//        val stand = game.defenseFlagStand ?: return
+//        val level = getStandLevel(event, stand.dimension) ?: return
+//        val flags = (
+//                getFlagsNearStand(level, stand.x.toDouble(), stand.y.toDouble(), stand.z.toDouble()) +
+//                getCarriedFlags(controller) +
+//                defenseHighlightedFlags.values
+//            )
+//            .filter { !it.isRemoved }
+//            .distinctBy { it.id }
+//
+//        updateDefenseFlagGlow(
+//            controller,
+//            flags,
+//            stand.dimension,
+//            stand.x.toDouble(),
+//            stand.y.toDouble(),
+//            stand.z.toDouble()
+//        )
     }
 
     @SubscribeEvent
@@ -165,6 +178,55 @@ object FlagListener {
         )
 
         return level.getEntitiesOfClass(FlagEntity::class.java, area)
+    }
+
+    private fun pullFlagsToStand(level: ServerLevel, standX: Double, standY: Double, standZ: Double) {
+        val flags = getFlagsInPullArea(level, standX, standY, standZ)
+        for (flag in flags) {
+            if (flag.vehicle != null) continue
+            if (!canPullFlagToStand(flag, standX, standY, standZ)) continue
+
+            pullFlagToStand(flag, standX, standY, standZ)
+        }
+    }
+
+    private fun getFlagsInPullArea(level: ServerLevel, standX: Double, standY: Double, standZ: Double): List<FlagEntity> {
+        val area = AABB(
+            standX - FLAG_STAND_PULL_XZ_RADIUS,
+            standY - 4.0,
+            standZ - FLAG_STAND_PULL_XZ_RADIUS,
+            standX + FLAG_STAND_PULL_XZ_RADIUS + 1.0,
+            standY + 4.0,
+            standZ + FLAG_STAND_PULL_XZ_RADIUS + 1.0
+        )
+
+        return level.getEntitiesOfClass(FlagEntity::class.java, area)
+    }
+
+    private fun canPullFlagToStand(flag: FlagEntity, standX: Double, standY: Double, standZ: Double): Boolean {
+        val standCenterX = standX + 0.5
+        val standCenterZ = standZ + 0.5
+        val xDistance = kotlin.math.abs(flag.x - standCenterX)
+        val zDistance = kotlin.math.abs(flag.z - standCenterZ)
+        val standIsTooFarBelowFlag = flag.y - standY > FLAG_STAND_MAX_BELOW_FLAG
+
+        return xDistance <= FLAG_STAND_PULL_XZ_RADIUS &&
+                zDistance <= FLAG_STAND_PULL_XZ_RADIUS &&
+                !standIsTooFarBelowFlag
+    }
+
+    private fun pullFlagToStand(flag: FlagEntity, standX: Double, standY: Double, standZ: Double) {
+        val target = Vec3(standX + 0.5, standY + 1.0, standZ + 0.5)
+        val toTarget = target.subtract(flag.position())
+        if (toTarget.lengthSqr() < 0.0025) {
+            flag.deltaMovement = Vec3.ZERO
+            flag.moveTo(target.x, target.y, target.z, flag.yRot, flag.xRot)
+            return
+        }
+
+        val pull = toTarget.normalize().scale(FLAG_STAND_PULL_SPEED)
+        flag.deltaMovement = flag.deltaMovement.scale(0.35).add(pull)
+        flag.hasImpulse = true
     }
 
     private fun getCarriedFlags(controller: GameController): List<FlagEntity> {
