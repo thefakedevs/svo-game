@@ -14,6 +14,7 @@ import ru.lavafrai.svogame.gameMod.network.EventServerCommand
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.match.EventServerCapabilities
 import java.io.File
 
 class TestNetworkConnector(
@@ -24,6 +25,7 @@ class TestNetworkConnector(
 ) : NetworkConnector {
     override val events = Channel<EventServerCommand>()
     private val stateFile = File("svo_game_state.json")
+    private val capabilitiesFile = File("svo_event_server_capabilities.json")
 
     private fun broadcast(message: String) {
         val component = Component.literal("§e[TestMode] $message")
@@ -32,9 +34,18 @@ class TestNetworkConnector(
     }
 
     override fun respondWipeCompleted() {
+        respondWipe(success = true, message = null)
+    }
+
+    override fun publishCapabilities(capabilities: EventServerCapabilities) {
+        capabilitiesFile.writeText(json.encodeToString(capabilities))
+        broadcast("Capabilities published: modes=${capabilities.installedModes.map { it.id.value }}, maps=${capabilities.availableMaps.map { it.id }}")
+    }
+
+    override fun respondWipe(success: Boolean, message: String?) {
         scope.launch {
-            delay(1000)
-            broadcast("Wipe Completed")
+            delay(500)
+            broadcast("Wipe Response: success=$success, message=$message")
         }
     }
 
@@ -49,6 +60,13 @@ class TestNetworkConnector(
         scope.launch {
             delay(500)
             broadcast("Player Added: success=$success, message=$message")
+        }
+    }
+
+    override fun respondEditStopped(success: Boolean, message: String?) {
+        scope.launch {
+            delay(500)
+            broadcast("Edit Stopped: success=$success, message=$message")
         }
     }
 

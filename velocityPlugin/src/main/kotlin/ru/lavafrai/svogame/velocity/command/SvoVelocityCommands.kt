@@ -6,6 +6,8 @@ import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
 import ru.lavafrai.svogame.velocity.command.api.Subcommand
 import ru.lavafrai.svogame.velocity.command.sub.CancelSubcommand
 import ru.lavafrai.svogame.velocity.command.sub.DuelSubcommand
+import ru.lavafrai.svogame.velocity.command.sub.EditStopSubcommand
+import ru.lavafrai.svogame.velocity.command.sub.EditSubcommand
 import ru.lavafrai.svogame.velocity.command.sub.InfoSubcommand
 import ru.lavafrai.svogame.velocity.command.sub.ReloadConfigSubcommand
 import ru.lavafrai.svogame.velocity.command.sub.SquadSubcommand
@@ -19,6 +21,8 @@ class SvoVelocityCommands(
         InfoSubcommand(),
         TeamSubcommand(),
         StartSubcommand(),
+        EditSubcommand(),
+        EditStopSubcommand(),
         CancelSubcommand(),
         DuelSubcommand(),
         SquadSubcommand(),

@@ -7,6 +7,7 @@ import ru.lavafrai.svogame.shared.serializers.InstantSerializer
 import kotlinx.datetime.Instant
 import ru.lavafrai.svogame.shared.models.match.GameModeId
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import ru.lavafrai.svogame.shared.models.match.MatchBootSpec
 import ru.lavafrai.svogame.shared.serializers.UuidSerializer
 import java.util.UUID
 
@@ -22,4 +23,5 @@ data class OngoingGame(
     val defenseTeam: List<PlayerId>,
     val spectatorTeam: List<PlayerId>,
     val mapInfo: MapInfoResult.Success,
+    val matchBootSpec: MatchBootSpec? = null,
 )

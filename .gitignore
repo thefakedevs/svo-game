@@ -49,3 +49,7 @@ bin/
 CLAUDE.md
 .claude/
 /AGENTS.md
+.lifehosting-browser-profile/
+.lifehosting-deploy-state.json
+__pycache__/
+*.pyc

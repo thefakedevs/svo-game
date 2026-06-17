@@ -1,0 +1,27 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "svoex:item/dog_tag_base",
+    "layer1": "svoex:item/dog_tag_tint"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1100
+      },
+      "model": "svoex:item/dog_tag_offline"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1200
+      },
+      "model": "svoex:item/dog_tag_squad_wipe"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1300
+      },
+      "model": "svoex:item/dog_tag_unknown"
+    }
+  ]
+}

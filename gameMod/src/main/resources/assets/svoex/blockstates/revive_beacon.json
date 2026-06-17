@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "svoex:block/revive_beacon"
+    }
+  }
+}

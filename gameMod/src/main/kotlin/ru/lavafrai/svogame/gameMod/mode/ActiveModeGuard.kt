@@ -33,4 +33,7 @@ object ActiveModeGuard {
 
     @JvmStatic
     fun isCtfActive(): Boolean = isActive(GameModeIds.CTF)
+
+    @JvmStatic
+    fun isExtractionActive(): Boolean = isActive(GameModeIds.EXTRACTION)
 }

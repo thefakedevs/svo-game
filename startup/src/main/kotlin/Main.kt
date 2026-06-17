@@ -20,7 +20,8 @@ data class MapInfo(
     val extractPath: String,
     val respawns: RespawnList,
     val safezones: List<AABB>,
-    val attackRespawnZone: AABB
+    val attackRespawnZone: AABB,
+    val bounds: AABB,
 )
 
 @Serializable
@@ -65,7 +66,8 @@ class MapLoader {
                         attackRespawn = Coordinates("overworld", 1,1,1)
                     ),
                     safezones = listOf(AABB("overworld", 0,0,0, 10,10,10), AABB("overworld", 20,20,20, 30,30,30)),
-                    attackRespawnZone = AABB("overworld", 5,5,5, 15,15,15)
+                    attackRespawnZone = AABB("overworld", 5,5,5, 15,15,15),
+                    bounds = AABB("overworld", -512, 0, -512, 512, 320, 512),
                 )
             ),
             serverArgs = listOf(
@@ -248,7 +250,8 @@ fun main() {
             attackRespawn = mapInfo.respawns.attackRespawn,
             defenseRespawn = mapInfo.respawns.defenseRespawn,
             safezones = mapInfo.safezones,
-            attackRespawnZone = mapInfo.attackRespawnZone
+            attackRespawnZone = mapInfo.attackRespawnZone,
+            bounds = mapInfo.bounds,
         )
         mapLoader.saveMapInfoResult(mapInfoPath, mapInfoResult)
         mapLoader.deleteLockFile(lockFilePath)

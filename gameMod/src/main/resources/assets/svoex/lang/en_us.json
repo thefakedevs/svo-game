@@ -1,0 +1,13 @@
+{
+  "block.svoex.loot_container": "SVOEX Loot Container",
+  "block.svoex.revive_beacon": "SVOEX Revive Beacon",
+  "block.svoex.bounty_terminal": "SVOEX Bounty Terminal",
+  "block.svoex.squad_spawn_marker": "SVOEX Squad Spawn Marker",
+  "block.svoex.extraction_zone_marker": "SVOEX Extraction Zone Marker",
+  "block.svoex.reinforced_concrete": "SVOEX Reinforced Concrete",
+  "block.svoex.reinforced_metal": "SVOEX Reinforced Metal",
+  "block.svoex.reinforced_glass": "SVOEX Reinforced Glass",
+  "item.svoex.operation_map": "SVOEX Operation Map",
+  "item.svoex.intel_map_fragment": "SVOEX Intel Map Fragment",
+  "item.svoex.dog_tag": "SVOEX Dog Tag"
+}

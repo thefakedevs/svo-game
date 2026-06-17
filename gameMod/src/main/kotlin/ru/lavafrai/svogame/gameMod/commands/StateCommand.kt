@@ -65,6 +65,20 @@ class StateCommand {
                         false
                     )
                 }
+                is GameServerState.EditingMap -> {
+                    source.sendSuccess(
+                        { Component.literal("§eСтатус: §aРедактирование карты (${state.modeId.value})") },
+                        false
+                    )
+                    source.sendSuccess(
+                        { Component.literal("§eКарта: §f${state.map.id}") },
+                        false
+                    )
+                    source.sendSuccess(
+                        { Component.literal("§eEdit session: §f${state.editSessionId}") },
+                        false
+                    )
+                }
                 is GameServerState.InGame -> {
                     val game = state.game
 

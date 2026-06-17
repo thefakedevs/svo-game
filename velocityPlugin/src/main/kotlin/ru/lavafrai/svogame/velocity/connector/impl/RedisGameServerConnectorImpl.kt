@@ -8,13 +8,18 @@ import kotlinx.serialization.json.Json
 import org.slf4j.Logger
 import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.PlayerId
+import ru.lavafrai.svogame.shared.models.match.EventServerPurpose
+import ru.lavafrai.svogame.shared.models.match.GameModeId
+import ru.lavafrai.svogame.shared.models.match.MatchBootSpec
 import ru.lavafrai.svogame.velocity.util.JedisConnectionHolder
 import ru.lavafrai.svogame.velocity.util.VelocityConfigHolder
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
+import ru.lavafrai.svogame.shared.models.requests.EditStopRequest
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
 import ru.lavafrai.svogame.shared.models.responses.AddPlayerResponse
+import ru.lavafrai.svogame.shared.models.responses.EditStopResponse
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
@@ -59,9 +64,17 @@ class RedisGameServerConnectorImpl(
         }
     }
 
-    override suspend fun pregameWipe(map: String): Result<Unit> {
+    override suspend fun pregameWipe(
+        modeId: GameModeId,
+        map: String,
+        matchBootSpec: MatchBootSpec?,
+        purpose: EventServerPurpose,
+    ): Result<Unit> {
         val request = PregameWipeRequest(
             map = MapId(map),
+            modeId = modeId,
+            matchBootSpec = matchBootSpec,
+            purpose = purpose,
         )
 
         return requestResponse(
@@ -80,20 +93,47 @@ class RedisGameServerConnectorImpl(
         )
     }
 
+    override suspend fun stopEdit(reason: String): Result<Unit> {
+        val request = EditStopRequest(reason)
+
+        return requestResponse(
+            requestChannel = EDIT_STOP_REQUEST_CHANNEL,
+            responseChannel = EDIT_STOP_RESPONSE_CHANNEL,
+            requestMessage = json.encodeToString(request),
+            timeout = ADD_PLAYER_TIMEOUT,
+            onTimeoutError = { DomainErrors.NoResponseFromGameServer() },
+            transform = { message ->
+                val response = json.decodeFromString<EditStopResponse>(message)
+                when {
+                    response.success -> Result.success(Unit)
+                    else -> Result.failure(DomainErrors.PrepareGameFailed(response.message))
+                }
+            }
+        )
+    }
+
     override suspend fun prepareGame(
+        modeId: GameModeId,
         attackPlayers: List<PlayerId>,
         defensePlayers: List<PlayerId>,
         spectatorPlayers: List<PlayerId>,
+        matchBootSpec: MatchBootSpec?,
     ): Result<OngoingGame> {
-        val gameId = UUID.randomUUID()
-        val allPlayers = (attackPlayers + defensePlayers + spectatorPlayers).distinctBy { it.uuid }
+        val gameId = matchBootSpec?.matchId ?: UUID.randomUUID()
+        val rosterPlayers = matchBootSpec
+            ?.roster
+            ?.let { roster -> roster.sides.flatMap { it.players } + roster.spectators }
+        val allPlayers = (rosterPlayers ?: (attackPlayers + defensePlayers + spectatorPlayers))
+            .distinctBy { it.uuid }
 
         val response = PrepareGameRequest(
             gameId = gameId,
+            modeId = modeId,
             players = allPlayers,
             attackTeam = attackPlayers,
             defenseTeam = defensePlayers,
             spectatorTeam = spectatorPlayers,
+            matchBootSpec = matchBootSpec,
         )
 
         return requestResponse(
@@ -169,5 +209,7 @@ class RedisGameServerConnectorImpl(
         private const val PREPARE_GAME_RESPONSE_CHANNEL = RedisPaths.PREPARE_GAME_RESPONSE_CHANNEL
         private const val ADD_PLAYER_REQUEST_CHANNEL = RedisPaths.ADD_PLAYER_REQUEST_CHANNEL
         private const val ADD_PLAYER_RESPONSE_CHANNEL = RedisPaths.ADD_PLAYER_RESPONSE_CHANNEL
+        private const val EDIT_STOP_REQUEST_CHANNEL = RedisPaths.EDIT_STOP_REQUEST_CHANNEL
+        private const val EDIT_STOP_RESPONSE_CHANNEL = RedisPaths.EDIT_STOP_RESPONSE_CHANNEL
     }
 }

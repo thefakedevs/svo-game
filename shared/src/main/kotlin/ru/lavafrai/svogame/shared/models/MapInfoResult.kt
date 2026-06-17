@@ -14,7 +14,8 @@ sealed class MapInfoResult {
         @SerialName("attack_respawn") val attackRespawn: Coordinates,
         @SerialName("defense_respawn") val defenseRespawn: Coordinates,
         @SerialName("safezones") val safezones: List<AABB> = emptyList(),
-        @SerialName("attackRespawnZone") val attackRespawnZone: AABB
+        @SerialName("attackRespawnZone") val attackRespawnZone: AABB,
+        @SerialName("bounds") val bounds: AABB,
     ) : MapInfoResult()
 
     @Serializable

@@ -13,6 +13,8 @@ interface MessageChannel {
 
     fun publish(topic: String, payload: String)
 
+    fun get(key: String): String?
+
     suspend fun requestResponse(
         requestTopic: String,
         responseTopic: String,

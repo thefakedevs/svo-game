@@ -10,4 +10,5 @@ value class GameModeId(val value: String) {
 
 object GameModeIds {
     val CTF = GameModeId("ctf")
+    val EXTRACTION = GameModeId("extraction")
 }

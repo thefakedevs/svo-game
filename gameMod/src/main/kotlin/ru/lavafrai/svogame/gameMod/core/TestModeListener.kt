@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.event.entity.player.PlayerEvent
 import ru.lavafrai.svogame.gameMod.api.events.*
+import ru.lavafrai.svogame.gameMod.SvoGameMod
 import ru.lavafrai.svogame.gameMod.config.loadConfig
 import net.minecraft.network.chat.Component
 import net.minecraft.ChatFormatting
@@ -12,6 +13,7 @@ object TestModeListener {
     private val logger = LogUtils.getLogger()
 
     private fun isTestMode(): Boolean {
+        if (!SvoGameMod.isRuntimeEnabled()) return false
         return loadConfig()?.testMode == true
     }
 

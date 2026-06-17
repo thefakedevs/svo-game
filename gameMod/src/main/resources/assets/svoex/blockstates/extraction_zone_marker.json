@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "svoex:block/extraction_zone_marker"
+    }
+  }
+}

@@ -8,10 +8,30 @@ import java.io.File
 
 @Serializable
 data class ServerConfig(
+    val enabled: Boolean = true,
+    val autoDisableInSingleplayer: Boolean = true,
     val redisUrl: String = "http://localhost:6379",
+    val mapsConfigPath: String = "maps.json",
+    val availableMaps: List<String> = emptyList(),
     val restartParam: String = "java -jar server.jar nogui",
     val testMode: Boolean = true,
     val disableTestModeLoginMessage: Boolean = false,
+    val extraction: ExtractionSettings = ExtractionSettings(),
+)
+
+@Serializable
+data class ExtractionSettings(
+    val activeSeconds: Long = 2700,
+    val escalationSeconds: Long = 600,
+    val evacuationSeconds: Long = 300,
+    val finaleExtractionMultiplierPercent: Int = 50,
+    val startKitId: String = "extraction_start",
+    val reviveKitId: String = "extraction_revive",
+    val kitsPath: String = "config/svoex/extraction/kits",
+    val reviveChannelSeconds: Long = 8,
+    val bountyChannelSeconds: Long = 5,
+    val channelRadius: Double = 5.0,
+    val evacuationBossbarUpdateTicks: Int = 10,
 )
 
 fun loadConfig(): ServerConfig? {

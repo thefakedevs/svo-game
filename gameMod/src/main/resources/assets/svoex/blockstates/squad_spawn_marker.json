@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "svoex:block/squad_spawn_marker"
+    }
+  }
+}

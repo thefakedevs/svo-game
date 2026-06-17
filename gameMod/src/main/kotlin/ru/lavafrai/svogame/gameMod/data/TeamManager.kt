@@ -1,9 +1,12 @@
 package ru.lavafrai.svogame.gameMod.data
 
 import net.minecraft.server.MinecraftServer
+import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.scores.Team
 import ru.lavafrai.svogame.shared.models.SvoTeam
+import ru.lavafrai.svogame.shared.models.match.MatchRoster
 
 class TeamManager(val server: MinecraftServer) {
     fun prepareTeams() {
@@ -42,6 +45,35 @@ class TeamManager(val server: MinecraftServer) {
 
     }
 
+    fun prepareExtractionSquads(roster: MatchRoster) {
+        val scoreboard = server.overworld().scoreboard
+        roster.sides.forEachIndexed { index, side ->
+            val teamName = extractionTeamName(side.id)
+            val team = scoreboard.getPlayerTeam(teamName) ?: scoreboard.addPlayerTeam(teamName)
+            team.color = EXTRACTION_COLORS[index % EXTRACTION_COLORS.size]
+            team.displayName = Component.literal(side.displayName)
+            team.nameTagVisibility = Team.Visibility.HIDE_FOR_OTHER_TEAMS
+            side.players.forEach { playerId ->
+                val player = server.playerList.getPlayer(playerId.uuid) ?: return@forEach
+                scoreboard.addPlayerToTeam(player.scoreboardName, team)
+            }
+        }
+        roster.spectators.forEach { playerId ->
+            val player = server.playerList.getPlayer(playerId.uuid) ?: return@forEach
+            addPlayerToTeam(player, SvoTeam.Spectators)
+        }
+    }
+
+    fun addPlayerToExtractionSquad(player: Player, roster: MatchRoster): String? {
+        val side = roster.sides.firstOrNull { side ->
+            side.players.any { it.uuid == player.uuid }
+        } ?: return null
+        val scoreboard = server.overworld().scoreboard
+        val team = scoreboard.getPlayerTeam(extractionTeamName(side.id)) ?: return null
+        scoreboard.addPlayerToTeam(player.scoreboardName, team)
+        return side.squadId ?: side.id
+    }
+
     fun addPlayerToTeam(player: Player, team: SvoTeam) {
         addPlayerToTeamByName(player.scoreboardName, team)
     }
@@ -65,6 +97,13 @@ class TeamManager(val server: MinecraftServer) {
                 scoreboard.removePlayerFromTeam(player, team)
             }
         }
+        scoreboard.playerTeams
+            .filter { it.name.startsWith(EXTRACTION_TEAM_PREFIX) }
+            .forEach { team ->
+                team.players.toList().forEach { player ->
+                    scoreboard.removePlayerFromTeam(player, team)
+                }
+            }
     }
 
     fun getPlayerTeam(player: Player): SvoTeam? {
@@ -82,5 +121,19 @@ class TeamManager(val server: MinecraftServer) {
         const val ATTACK_TEAM_NAME = "svo_attack"
         const val DEFENCE_TEAM_NAME = "svo_defence"
         const val SPECTATOR_TEAM_NAME = "svo_spectator"
+        private const val EXTRACTION_TEAM_PREFIX = "svoex_"
+        private val EXTRACTION_COLORS = listOf(
+            ChatFormatting.GREEN,
+            ChatFormatting.AQUA,
+            ChatFormatting.YELLOW,
+            ChatFormatting.LIGHT_PURPLE,
+            ChatFormatting.GOLD,
+            ChatFormatting.WHITE,
+        )
+
+        fun extractionTeamName(sideId: String): String {
+            val normalized = sideId.lowercase().replace(Regex("[^a-z0-9_]"), "_")
+            return "$EXTRACTION_TEAM_PREFIX$normalized"
+        }
     }
 }
