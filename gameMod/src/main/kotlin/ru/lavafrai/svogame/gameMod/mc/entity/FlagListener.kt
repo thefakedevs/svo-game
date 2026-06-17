@@ -25,9 +25,9 @@ object FlagListener {
         val entity = event.target
 
         if (entity !is FlagEntity) return
+        if (player.level().isClientSide) return
         LogUtils.getLogger().info("Start riding flag")
         val startedCarry = FlagUtils.startCarryFlag(player, entity)
-        if (player.level().isClientSide) return
 
         if (startedCarry) {
             logger.info("Player ${player.name.string} started carrying the flag")
@@ -48,12 +48,12 @@ object FlagListener {
     fun playerTick(event: TickEvent.PlayerTickEvent) {
         if (!ActiveModeGuard.isCtfActive()) return
         val player = event.player
+        if (player.level().isClientSide) return
         val passenger = player.firstPassenger ?: return
         if (passenger !is FlagEntity) return
 
         if (player.isShiftKeyDown) {
             val stoppedCarry = FlagUtils.stopCarryFlag(player, passenger)
-            if (player.level().isClientSide) return
 
             if (stoppedCarry) {
                 val gameController = GameController.getInstance() ?: return

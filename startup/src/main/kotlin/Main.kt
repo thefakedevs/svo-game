@@ -21,7 +21,7 @@ data class MapInfo(
     val respawns: RespawnList,
     val safezones: List<AABB>,
     val attackRespawnZone: AABB,
-    val bounds: AABB? = null,
+    val bounds: AABB,
 )
 
 @Serializable

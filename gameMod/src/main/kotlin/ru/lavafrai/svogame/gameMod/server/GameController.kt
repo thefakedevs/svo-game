@@ -203,8 +203,12 @@ class GameController(
     fun onServerStarting() {
         logger.info("Server starting event received")
 
-        val loadedState = network.loadStateOrNull()
+        val rawLoadedState = network.loadStateOrNull()
+        val loadedState = hydrateExtractionState(rawLoadedState)
         this.state = loadedState
+        if (loadedState != rawLoadedState) {
+            network.storeState(loadedState)
+        }
         ActiveModeGuard.setFromState(loadedState)
         capabilitiesPublisher.publish(loadedState)
         logger.info("Loaded saved state: $loadedState")
@@ -328,7 +332,7 @@ class GameController(
         }
         val roster = bootSpec.roster
         val players = (roster.sides.flatMap { it.players } + roster.spectators).distinctBy { it.uuid }
-        val mapDefinition = ExtractionMapDefinitionService.loadDefinition(bootSpec.mapId.id)
+        val mapDefinition = ExtractionMapDefinitionService.loadOrCreateTemplateDefinition(bootSpec.mapId.id, mapInfo)
             .onSuccess { definition ->
                 val report = ExtractionMapDefinitionService.validateDefinition(definition)
                 logger.info(
@@ -461,7 +465,8 @@ class GameController(
         notification.notifyGameStarted()
     }
 
-    private fun turnState(state: GameServerState) {
+    private fun turnState(nextState: GameServerState) {
+        val state = hydrateExtractionState(nextState)
         val oldState = this.state
         logger.info("Transitioning to state: $state")
         ActiveModeGuard.setFromState(state)
@@ -492,6 +497,59 @@ class GameController(
         if (state is GameServerState.InGame && state.game.modeId == GameModeIds.CTF && state.phase == GamePhase.Game) {
             spawnFlagAtDefenseStandIfAvailable()
         }
+    }
+
+    private fun hydrateExtractionState(state: GameServerState): GameServerState {
+        if (state !is GameServerState.InGame || state.game.modeId != GameModeIds.EXTRACTION) return state
+        val extraction = state.extractionState ?: return state
+        if (extraction.mapDefinition != null) return state
+
+        val mapInfo = state.game.mapInfo
+        val mapId = state.game.matchBootSpec?.mapId?.id ?: mapInfo.mapId
+        val definition = ExtractionMapDefinitionService.loadOrCreateTemplateDefinition(mapId, mapInfo)
+            .onSuccess { loaded ->
+                val report = ExtractionMapDefinitionService.validateDefinition(loaded)
+                logger.info(
+                    "[SVOEX] Hydrated extraction map definition mapId=${loaded.mapId} pois=${loaded.pois.size} errors=${report.errors} warnings=${report.warnings}"
+                )
+            }
+            .onFailure { error ->
+                logger.warn("[SVOEX] Extraction map definition hydration failed mapId=$mapId reason=${error.message}")
+            }
+            .getOrNull()
+            ?: return state
+
+        val initiallyKnownPois = definition.pois
+            .filter { poi -> poi.type != ExtractionPoiType.LOOT_CONTAINER.id }
+            .map { poi -> poi.id }
+            .toSet()
+        val repairedKnowledge = extraction.roster.sides.fold(extraction.squadKnowledge) { knowledge, side ->
+            val squadId = side.squadId ?: side.id
+            knowledge + (squadId to ((knowledge[squadId] ?: emptySet()) + initiallyKnownPois))
+        }
+        val extractionZoneIds = definition.pois
+            .filter { poi -> poi.type == ExtractionMapDefinitionService.RUNTIME_EXTRACTION_ZONE || poi.type == ExtractionPoiType.EXTRACTION_ZONE_MARKER.id }
+            .sortedBy { poi -> poi.id }
+            .map { poi -> poi.id }
+        val expectedZones = when {
+            extraction.expectedExtractionZones.isNotEmpty() -> extraction.expectedExtractionZones
+            extraction.phase == ExtractionPhase.ESCALATION || extraction.phase == ExtractionPhase.EVACUATION -> extractionZoneIds.take(5)
+            else -> extraction.expectedExtractionZones
+        }
+        val activeZones = when {
+            extraction.activeExtractionZones.isNotEmpty() -> extraction.activeExtractionZones
+            extraction.phase == ExtractionPhase.EVACUATION -> expectedZones.sorted().take(3)
+            else -> extraction.activeExtractionZones
+        }
+
+        return state.copy(
+            extractionState = extraction.copy(
+                mapDefinition = definition,
+                squadKnowledge = repairedKnowledge,
+                expectedExtractionZones = expectedZones,
+                activeExtractionZones = activeZones,
+            )
+        )
     }
 
     private fun scheduleJobsForCurrentState() {
@@ -638,15 +696,6 @@ class GameController(
         val now = Clock.System.now().toEpochMilliseconds()
         extractionChannels.values.toList().forEach { channel ->
             val actor = server.playerList.getPlayer(channel.actorUuid)
-            if (actor == null) {
-                cancelExtractionChannel(channel, "actor_offline")
-                return@forEach
-            }
-            val actorStatus = extraction?.playerStatuses?.get(channel.actorUuid.toString()) ?: ExtractionPlayerStatus.ALIVE
-            if (actorStatus != ExtractionPlayerStatus.ALIVE) {
-                cancelExtractionChannel(channel, "actor_not_alive")
-                return@forEach
-            }
             if (channel.action == ExtractionChannelAction.REVIVE && extraction != null && !isReviveAllowedInPhase(extraction.phase)) {
                 cancelExtractionChannel(channel, "revive_phase_closed")
                 return@forEach
@@ -655,16 +704,12 @@ class GameController(
                 cancelExtractionChannel(channel, "revive_target_offline")
                 return@forEach
             }
-            if (actor.isShiftKeyDown) {
+            if (actor?.isShiftKeyDown == true) {
                 cancelExtractionChannel(channel, "shift_cancel")
                 return@forEach
             }
-            if (actor.level().dimension() != channel.levelKey) {
-                cancelExtractionChannel(channel, "dimension_changed")
-                return@forEach
-            }
-            if (actor.distanceToSqr(channel.x, channel.y, channel.z) > channel.radius * channel.radius) {
-                cancelExtractionChannel(channel, "left_radius")
+            if (extractionChannelHoldingPlayers(channel, extraction).isEmpty()) {
+                cancelExtractionChannel(channel, "squad_left_radius")
                 return@forEach
             }
             if (now >= channel.endsAtEpochMillis) {
@@ -699,6 +744,26 @@ class GameController(
                 level.playSound(null, channel.x, channel.y, channel.z, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.35f, 1.6f)
             }
         }
+    }
+
+    private fun extractionChannelHoldingPlayers(
+        channel: ExtractionChannel,
+        extraction: ExtractionMatchState?,
+    ): List<ServerPlayer> {
+        if (extraction == null) {
+            val actor = server.playerList.getPlayer(channel.actorUuid) ?: return emptyList()
+            if (actor.level().dimension() != channel.levelKey) return emptyList()
+            return if (actor.distanceToSqr(channel.x, channel.y, channel.z) <= channel.radius * channel.radius) {
+                listOf(actor)
+            } else {
+                emptyList()
+            }
+        }
+
+        val radiusSqr = channel.radius * channel.radius
+        return livingOnlinePlayersInSquad(channel.actorSquadId, extraction)
+            .filter { player -> player.level().dimension() == channel.levelKey }
+            .filter { player -> player.distanceToSqr(channel.x, channel.y, channel.z) <= radiusSqr }
     }
 
     private fun tickExtractionEvacuationUi(current: GameServerState.InGame, extraction: ExtractionMatchState) {
@@ -800,11 +865,13 @@ class GameController(
             if (extraction.roster.spectators.any { it.uuid == player.uuid }) {
                 player.setGameMode(GameType.SPECTATOR)
             }
+            player.removeTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
             return
         }
 
         val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
         if (status == ExtractionPlayerStatus.ALIVE) {
+            player.removeTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
             extractionSpectatorTargets.remove(player.uuid)
             if (player.gameMode.gameModeForPlayer == GameType.SPECTATOR) {
                 player.setCamera(player)
@@ -818,6 +885,7 @@ class GameController(
             player.setGameMode(GameType.SPECTATOR)
             logger.info("[SVOEX] Player forced into spectator state player=${player.uuid} status=$status")
         }
+        player.addTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
 
         val target = selectExtractionSpectatorTarget(player, extraction)
         if (target != null) {
@@ -848,10 +916,11 @@ class GameController(
 
     private fun selectExtractionSpectatorTarget(player: ServerPlayer, extraction: ExtractionMatchState): ServerPlayer? {
         val squadId = findExtractionSquadId(player.uuid, extraction) ?: return null
-        return livingOnlinePlayersInSquad(squadId, extraction)
+        val targets = livingOnlinePlayersInSquad(squadId, extraction)
             .filter { it.uuid != player.uuid }
             .sortedWith(compareBy<ServerPlayer> { it.uuid.toString() })
-            .firstOrNull()
+        val currentTarget = extractionSpectatorTargets[player.uuid]
+        return targets.firstOrNull { it.uuid == currentTarget } ?: targets.firstOrNull()
     }
 
     private fun isExtractionSquadParticipant(playerUuid: UUID, extraction: ExtractionMatchState): Boolean {
@@ -896,7 +965,7 @@ class GameController(
         blockEntity: ExtractionPoiBlockEntity,
     ): Boolean {
         val extraction = (state as? GameServerState.InGame)?.extractionState
-        val activeCard = extraction?.deathCards?.get(card.deathId) ?: card
+        val activeCard = extraction?.let { effectiveDogTagCardForPickup(it, card.deathId) } ?: card
         if (activeCard.status == ExtractionDeathCardStatus.CONFIRMED || activeCard.status == ExtractionDeathCardStatus.REVIVED) {
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already resolved."))
             logger.info("[SVOEX] Channel rejected reason=card_resolved action=$action deathId=${card.deathId} actor=${player.uuid}")
@@ -1294,6 +1363,7 @@ class GameController(
         }
 
         turnState(current.copy(phase = GamePhase.Game, extractionState = updated))
+        refreshOperationMapsForAllSquads(updated)
         if (nextPhase == ExtractionPhase.EVACUATION) {
             clearExtractionChannels(ExtractionChannelAction.REVIVE, "evacuation_started")
         }
@@ -1494,6 +1564,7 @@ class GameController(
         val status = extractionState.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
         if (status != ExtractionPlayerStatus.ALIVE) {
             teams.addPlayerToTeam(player, SvoTeam.Spectators)
+            player.addTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
             player.setGameMode(GameType.SPECTATOR)
             enforceExtractionSpectatorState(player, extractionState)
             logger.info("[SVOEX] Player entered spectator state player=${player.uuid} reason=status_$status")
@@ -1501,6 +1572,7 @@ class GameController(
         }
 
         player.setCamera(player)
+        player.removeTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
         extractionSpectatorTargets.remove(player.uuid)
         player.setGameMode(GameType.SURVIVAL)
         if (squadId != null) {
@@ -1516,9 +1588,46 @@ class GameController(
         giveExtractionStartKitIfNeeded(player, extractionState)
     }
 
+    fun handleExtractionPlayerJoin(player: ServerPlayer) {
+        val extractionState = (state as? GameServerState.InGame)?.extractionState ?: return
+        val key = player.uuid.toString()
+        if ((extractionState.playerStatuses[key] ?: ExtractionPlayerStatus.ALIVE) != ExtractionPlayerStatus.OFFLINE) return
+
+        val activeCard = extractionState.deathCards.values.firstOrNull { card ->
+            card.ownerPlayerUuid == key &&
+                card.reviveable &&
+                card.status != ExtractionDeathCardStatus.REVIVED &&
+                card.status != ExtractionDeathCardStatus.CONFIRMED
+        }
+        if (activeCard == null) {
+            updateExtractionState { current ->
+                current.copy(playerStatuses = current.playerStatuses + (key to ExtractionPlayerStatus.CONFIRMED))
+            }
+            logger.info("[SVOEX] Offline player rejoined without active revive card player=$key status=confirmed")
+            return
+        }
+
+        updateExtractionState { current ->
+            current.copy(playerStatuses = current.playerStatuses + (key to ExtractionPlayerStatus.DOWN))
+        }
+        activeCard.ownerSquadId?.let { squadId ->
+            notifyExtractionSquad(
+                squadId,
+                extractionState,
+                chat = "[SVOEX] Offline squadmate reconnected. Dog tag is still required for revive.",
+                title = "Squadmate reconnected",
+                subtitle = "Revive dog tag remains active",
+            )
+        }
+        logger.info("[SVOEX] Offline player rejoined as down player=$key deathId=${activeCard.deathId}")
+    }
+
     private fun giveExtractionStartKitIfNeeded(player: ServerPlayer, extractionState: ExtractionMatchState) {
         val key = player.uuid.toString()
-        if (key in extractionState.issuedStartKits) return
+        if (key in extractionState.issuedStartKits) {
+            refreshOperationMapForPlayer(player, extractionState)
+            return
+        }
 
         val kitId = config.extraction.startKitId
         val kitApplied = ExtractionKitService.applyKit(player, kitId, clearInventory = true)
@@ -1599,10 +1708,72 @@ class GameController(
         tag.putString("matchSeed", extractionState.matchSeed.toString())
         tag.putString("squadId", squadId ?: "")
         tag.putString("knownPois", knownPois.sorted().joinToString(","))
+        extractionState.mapDefinition?.bounds?.let { bounds ->
+            tag.putString("bounds", "${bounds.minX},${bounds.minY},${bounds.minZ}..${bounds.maxX},${bounds.maxY},${bounds.maxZ}")
+        }
+        tag.putString("markers", operationMapMarkers(knownPois, extractionState))
         logger.info("[SVOEX] Operation map render started mapId=${extractionState.mapDefinition?.mapId ?: "-"} bounds=${extractionState.mapDefinition?.bounds}")
         logger.info("[SVOEX] Operation map render started player=${player.uuid} squad=${squadId ?: "-"} bounds=${extractionState.mapDefinition?.bounds}")
         logger.info("[SVOEX] Operation map render finished player=${player.uuid} markers=${knownPois.size}")
         return stack
+    }
+
+    private fun operationMapMarkers(knownPois: Set<String>, extractionState: ExtractionMatchState): String {
+        return extractionState.mapDefinition
+            ?.pois
+            ?.filter { poi -> poi.id in knownPois || poi.id in extractionState.expectedExtractionZones || poi.id in extractionState.activeExtractionZones }
+            ?.sortedWith(compareBy<ExtractionPoiDefinition> { it.type }.thenBy { it.id })
+            ?.joinToString(";") { poi ->
+                val markerType = when (poi.id) {
+                    in extractionState.activeExtractionZones -> "active_extraction"
+                    in extractionState.expectedExtractionZones -> "expected_extraction"
+                    else -> poi.type
+                }
+                "${poi.id}|$markerType|${poi.pos.x}|${poi.pos.z}"
+            }
+            ?: ""
+    }
+
+    private fun refreshOperationMapsForSquad(squadId: String, extractionState: ExtractionMatchState) {
+        val knownPois = extractionState.squadKnowledge[squadId] ?: initialSquadKnowledge(extractionState)
+        extractionSquadOnlinePlayers(squadId, extractionState).forEach { player ->
+            if (replaceOperationMaps(player, squadId, knownPois, extractionState)) {
+                player.displayClientMessage(Component.literal("[SVOEX] Operation map updated."), true)
+            }
+        }
+    }
+
+    private fun refreshOperationMapForPlayer(player: ServerPlayer, extractionState: ExtractionMatchState) {
+        val squadId = findExtractionSquadId(player.uuid, extractionState)
+        val knownPois = squadId?.let { extractionState.squadKnowledge[it] ?: initialSquadKnowledge(extractionState) } ?: emptySet()
+        if (replaceOperationMaps(player, squadId, knownPois, extractionState)) {
+            logger.info("[SVOEX] Operation map refreshed player=${player.uuid} squad=${squadId ?: "-"} knownPois=${knownPois.size}")
+        }
+    }
+
+    private fun replaceOperationMaps(
+        player: ServerPlayer,
+        squadId: String?,
+        knownPois: Set<String>,
+        extractionState: ExtractionMatchState,
+    ): Boolean {
+        var replaced = false
+        for (slot in 0 until player.inventory.containerSize) {
+            val stack = player.inventory.getItem(slot)
+            if (stack.item != SvoGameMod.Companion.Items.OPERATION_MAP.get()) continue
+            player.inventory.setItem(slot, createOperationMapStack(player, squadId, knownPois, extractionState))
+            replaced = true
+        }
+        if (replaced) {
+            player.inventory.setChanged()
+        }
+        return replaced
+    }
+
+    private fun refreshOperationMapsForAllSquads(extractionState: ExtractionMatchState) {
+        extractionState.roster.sides
+            .map { side -> side.squadId ?: side.id }
+            .forEach { squadId -> refreshOperationMapsForSquad(squadId, extractionState) }
     }
 
     private fun initialSquadKnowledge(extractionState: ExtractionMatchState): Set<String> {
@@ -1648,10 +1819,13 @@ class GameController(
             return true
         }
 
+        var refreshedState: ExtractionMatchState? = null
         updateExtractionState { currentState ->
             val merged = (currentState.squadKnowledge[squadId] ?: emptySet()) + toReveal
             currentState.copy(squadKnowledge = currentState.squadKnowledge + (squadId to merged))
+                .also { refreshedState = it }
         }
+        refreshedState?.let { refreshOperationMapsForSquad(squadId, it) }
         player.sendSystemMessage(Component.literal("[SVOEX] Intel revealed ${toReveal.size} POI."))
         logger.info("[SVOEX] Intel used player=${player.uuid} squad=$squadId rule=$revealRule reveals=${toReveal.joinToString(",")}")
         logger.info("[SVOEX] Squad knowledge updated squad=$squadId knownPois=${known.size + toReveal.size}")
@@ -1894,7 +2068,7 @@ class GameController(
             return false
         }
         val deathId = stack.tag?.getString("svoexDeathId")?.ifBlank { null } ?: return true
-        val card = extraction.deathCards[deathId] ?: return true
+        val card = effectiveDogTagCardForPickup(extraction, deathId)
         if (card.status == ExtractionDeathCardStatus.CONFIRMED || card.status == ExtractionDeathCardStatus.REVIVED) {
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already resolved."))
             logger.info("[SVOEX] Dog tag pickup rejected reason=resolved deathId=$deathId player=${player.uuid}")
@@ -1915,6 +2089,44 @@ class GameController(
         }
         logger.info("[SVOEX] Death card picked up deathId=$deathId carrier=${player.uuid}")
         return true
+    }
+
+    private fun effectiveDogTagCardForPickup(
+        extraction: ExtractionMatchState,
+        deathId: String,
+    ): ExtractionDeathCardState {
+        val card = extraction.deathCards[deathId] ?: return ExtractionDeathCardState(
+            deathId = deathId,
+            kind = "unknown",
+            reviveable = false,
+        )
+        if (card.status != ExtractionDeathCardStatus.CARRIED || card.carrierUuid == null) return card
+        if (isDeathCardLockedByActiveChannel(deathId)) return card
+        if (isDeathCardPresentInCarrierInventory(card)) return card
+
+        val dropped = card.copy(status = ExtractionDeathCardStatus.DROPPED, carrierUuid = null)
+        updateExtractionState { current ->
+            current.copy(deathCards = current.deathCards + (deathId to dropped))
+        }
+        logger.info("[SVOEX] Death card stale carrier cleared deathId=$deathId previousCarrier=${card.carrierUuid}")
+        return dropped
+    }
+
+    private fun isDeathCardLockedByActiveChannel(deathId: String): Boolean {
+        return extractionChannels.values.any { channel -> channel.deathId == deathId }
+    }
+
+    private fun isDeathCardPresentInCarrierInventory(card: ExtractionDeathCardState): Boolean {
+        val carrierUuid = card.carrierUuid
+            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            ?: return false
+        val carrier = server.playerList.getPlayer(carrierUuid) ?: return false
+        for (slot in 0 until carrier.inventory.containerSize) {
+            val stack = carrier.inventory.getItem(slot)
+            if (stack.item != SvoGameMod.Companion.Items.DOG_TAG.get()) continue
+            if (stack.tag?.getString("svoexDeathId") == card.deathId) return true
+        }
+        return false
     }
 
     fun handleExtractionPoiUse(
@@ -2103,6 +2315,45 @@ class GameController(
         return status != ExtractionPlayerStatus.ALIVE
     }
 
+    fun shouldCancelExtractionSpectatorTeleport(player: ServerPlayer): Boolean {
+        if (server.playerList.isOp(player.gameProfile)) return false
+        return shouldCancelExtractionSpectatorInteraction(player)
+    }
+
+    fun switchExtractionSpectatorTarget(player: ServerPlayer, direction: Int): Boolean {
+        val extractionState = (state as? GameServerState.InGame)?.extractionState ?: return false
+        if (!isExtractionSquadParticipant(player.uuid, extractionState)) return false
+
+        val status = extractionState.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
+        if (status == ExtractionPlayerStatus.ALIVE) return false
+
+        val squadId = findExtractionSquadId(player.uuid, extractionState) ?: return false
+        val targets = livingOnlinePlayersInSquad(squadId, extractionState)
+            .filter { it.uuid != player.uuid }
+            .sortedWith(compareBy<ServerPlayer> { it.uuid.toString() })
+        if (targets.isEmpty()) {
+            player.setCamera(player)
+            extractionSpectatorTargets.remove(player.uuid)
+            player.sendSystemMessage(Component.literal("[SVOEX] No alive squadmate to spectate."))
+            return true
+        }
+
+        val currentIndex = targets.indexOfFirst { it.uuid == extractionSpectatorTargets[player.uuid] }
+        val step = if (direction >= 0) 1 else -1
+        val nextIndex = if (currentIndex < 0) {
+            if (step > 0) 0 else targets.lastIndex
+        } else {
+            Math.floorMod(currentIndex + step, targets.size)
+        }
+        val target = targets[nextIndex]
+        extractionSpectatorTargets[player.uuid] = target.uuid
+        player.setGameMode(GameType.SPECTATOR)
+        player.setCamera(target)
+        player.displayClientMessage(Component.literal("[SVOEX] Spectating squadmate ${target.scoreboardName}."), true)
+        logger.info("[SVOEX] Spectator camera switched player=${player.uuid} target=${target.uuid} direction=$direction")
+        return true
+    }
+
     private fun teleportExtractionPlayerToSpawn(
         player: ServerPlayer,
         extractionState: ExtractionMatchState,
@@ -2211,7 +2462,7 @@ class GameController(
         }
     }
 
-    private fun facingToYaw(facing: String): Float {
+        private fun facingToYaw(facing: String): Float {
         return when (facing.lowercase()) {
             "south" -> 0.0f
             "west" -> 90.0f
@@ -2591,6 +2842,8 @@ class GameController(
     }
 
     companion object {
+        const val EXTRACTION_SQUAD_SPECTATOR_TAG = "svoex_squad_spectator"
+
         private var instance: GameController? = null
         private const val DOG_TAG_OFFLINE_CUSTOM_MODEL_DATA = 1100
         private const val DOG_TAG_SQUAD_WIPE_CUSTOM_MODEL_DATA = 1200

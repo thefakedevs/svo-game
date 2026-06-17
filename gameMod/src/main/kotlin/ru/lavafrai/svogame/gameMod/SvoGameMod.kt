@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks as VanillaBlocks
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraftforge.common.MinecraftForge
+import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent
 import net.minecraftforge.event.server.ServerStartedEvent
 import net.minecraftforge.eventbus.api.IEventBus
@@ -33,6 +34,7 @@ import ru.lavafrai.svogame.gameMod.extraction.authoring.ExtractionPoiBlockEntity
 import ru.lavafrai.svogame.gameMod.extraction.authoring.ExtractionPoiType
 import ru.lavafrai.svogame.gameMod.extraction.authoring.ReinforcedBlock
 import ru.lavafrai.svogame.gameMod.extraction.item.IntelMapFragmentItem
+import ru.lavafrai.svogame.gameMod.extraction.item.OperationMapItem
 import ru.lavafrai.svogame.gameMod.mc.block.FlagStandBlock
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
 import ru.lavafrai.svogame.gameMod.mc.item.FlagStandItem
@@ -60,7 +62,9 @@ class SvoGameMod {
         logger.info("${ExtractionMode.LOG_PREFIX} Extraction controller loaded")
 
         MinecraftForge.EVENT_BUS.register(this)
-        modBus.register(ClientSetup)
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            modBus.register(ClientSetup)
+        }
         modBus.register(Entities)
 
         // Unified Registry Initialization
@@ -201,7 +205,7 @@ class SvoGameMod {
                 BlockItem(Blocks.REINFORCED_GLASS.get(), Item.Properties())
             }
             val OPERATION_MAP: RegistryObject<Item> = SVOEX_ITEMS.register(Ids.OPERATION_MAP) {
-                Item(Item.Properties().stacksTo(1))
+                OperationMapItem(Item.Properties().stacksTo(1))
             }
             val INTEL_MAP_FRAGMENT: RegistryObject<Item> = SVOEX_ITEMS.register(Ids.INTEL_MAP_FRAGMENT) {
                 IntelMapFragmentItem(Item.Properties().stacksTo(16))

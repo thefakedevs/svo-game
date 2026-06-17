@@ -49,6 +49,8 @@ import ru.lavafrai.svogame.velocity.di.velocityModule
 import ru.lavafrai.svogame.velocity.util.JedisConnectionHolder
 import ru.lavafrai.svogame.velocity.util.VelocityConfigHolder
 import ru.lavafrai.svogame.velocity.util.tryToLoadConfig
+import ru.lavafrai.svogame.velocity.backend.SquadBackendClient
+import ru.lavafrai.svogame.velocity.backend.SquadBackendException
 import ru.lavafrai.svogame.velocity.backend.SquadMembershipCache
 import ru.lavafrai.svogame.velocity.catalog.EventServerCatalog
 import ru.lavafrai.svogame.shared.redis.RedisPaths
@@ -70,6 +72,7 @@ class SvoVelocityPlugin @Inject constructor(
 ): KoinComponent {
     private val jedisHolder: JedisConnectionHolder by inject()
     private val returnToLobbyService: ReturnToLobbyService by inject()
+    private val squadBackendClient: SquadBackendClient by inject()
     val eventServerCatalog: EventServerCatalog by inject()
 
     val pluginScope = CoroutineScope(Dispatchers.Default)
@@ -315,17 +318,7 @@ class SvoVelocityPlugin @Inject constructor(
             .map { it.uniqueId.toPlayerId() }
             .distinctBy { it.uuid }
 
-        val sides = squadPlayers
-            .chunked(EXTRACTION_SQUAD_SIZE)
-            .mapIndexed { index, players ->
-                val squadId = "squad_${index + 1}"
-                MatchSide(
-                    id = squadId,
-                    displayName = "Squad ${index + 1}",
-                    players = players,
-                    squadId = squadId,
-                )
-            }
+        val sides = buildExtractionSidesFromBackend(squadPlayers)
 
         logger.info("[SVOEX] Squad roster built squadCount=${sides.size} players=${squadPlayers.size}")
         return MatchBootSpec(
@@ -337,6 +330,80 @@ class SvoVelocityPlugin @Inject constructor(
                 spectators = spectators,
             ),
         )
+    }
+
+    private fun buildExtractionSidesFromBackend(players: List<PlayerId>): List<MatchSide> {
+        if (players.isEmpty()) return emptyList()
+        val playerUuidSet = players.map { it.uuid }.toSet()
+        val playerByUuid = players.associateBy { it.uuid }
+        val sides = mutableListOf<MatchSide>()
+        val assigned = mutableSetOf<UUID>()
+
+        try {
+            val responses = squadBackendClient.getSquadsByUsers(players.map { it.uuid })
+            responses
+                .sortedWith(compareBy({ it.squad.name.lowercase() }, { it.squad.id }))
+                .forEach { response ->
+                    val members = response.matchedUsers
+                        .mapNotNull { user -> runCatching { UUID.fromString(user.id) }.getOrNull() }
+                        .filter { it in playerUuidSet }
+                        .distinct()
+                        .mapNotNull { uuid -> playerByUuid[uuid] }
+                    if (members.isEmpty()) return@forEach
+
+                    members.chunked(EXTRACTION_SQUAD_SIZE).forEachIndexed { chunkIndex, chunk ->
+                        val suffix = if (chunkIndex == 0) "" else "_${chunkIndex + 1}"
+                        val squadId = uniqueExtractionSquadId(
+                            sanitizeExtractionSquadId(response.squad.id, fallback = "squad_${sides.size + 1}") + suffix,
+                            sides,
+                        )
+                        sides += MatchSide(
+                            id = squadId,
+                            displayName = if (chunkIndex == 0) response.squad.name else "${response.squad.name} ${chunkIndex + 1}",
+                            players = chunk,
+                            squadId = squadId,
+                        )
+                        assigned += chunk.map { it.uuid }
+                    }
+                }
+        } catch (e: SquadBackendException) {
+            logger.warn("[SVOEX] Failed to load backend squads for extraction: {}", e.message)
+        } catch (e: Exception) {
+            logger.warn("[SVOEX] Unexpected error while loading backend squads for extraction", e)
+        }
+
+        players
+            .filter { it.uuid !in assigned }
+            .sortedBy { it.uuid.toString() }
+            .forEach { player ->
+                val squadId = uniqueExtractionSquadId("solo_${player.uuid.toString().take(8)}", sides)
+                sides += MatchSide(
+                    id = squadId,
+                    displayName = "Solo ${player.uuid.toString().take(8)}",
+                    players = listOf(player),
+                    squadId = squadId,
+                )
+            }
+
+        return sides
+    }
+
+    private fun sanitizeExtractionSquadId(raw: String, fallback: String): String {
+        val sanitized = raw.lowercase()
+            .map { char -> if (char.isLetterOrDigit() || char == '_' || char == '-') char else '_' }
+            .joinToString("")
+            .trim('_', '-')
+        return sanitized.ifBlank { fallback }
+    }
+
+    private fun uniqueExtractionSquadId(base: String, existing: List<MatchSide>): String {
+        val used = existing.map { it.squadId ?: it.id }.toSet()
+        if (base !in used) return base
+        var index = 2
+        while ("${base}_$index" in used) {
+            index++
+        }
+        return "${base}_$index"
     }
 
     /**

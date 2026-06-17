@@ -196,6 +196,23 @@ object ExtractionCommand {
                         )
                 )
         )
+        dispatcher.register(
+            Commands.literal("svoexspectate")
+                .then(
+                    Commands.literal("next")
+                        .executes { context -> switchSpectatorTarget(context, 1) }
+                )
+                .then(
+                    Commands.literal("prev")
+                        .executes { context -> switchSpectatorTarget(context, -1) }
+                )
+        )
+    }
+
+    private fun switchSpectatorTarget(context: CommandContext<CommandSourceStack>, direction: Int): Int {
+        val player = runCatching { context.source.playerOrException }.getOrNull() ?: return 0
+        val controller = GameController.getInstance() ?: return 0
+        return if (controller.switchExtractionSpectatorTarget(player, direction)) 1 else 0
     }
 
     private fun showState(context: CommandContext<CommandSourceStack>): Int {
@@ -222,7 +239,7 @@ object ExtractionCommand {
                 val bounds = (mapInfo as? MapInfoResult.Success)?.bounds
                 sendStateLine(source, "state=EditingMap mode=${state.modeId.value} map=${state.map.id} editSessionId=${state.editSessionId}")
                 sendStateLine(source, "authoring loadedPois=${pois.size} counts=$counts")
-                sendStateLine(source, "mapinfo=${if (mapInfo is MapInfoResult.Success) "ok" else "error"} bounds=${bounds ?: "fallback"}")
+                sendStateLine(source, "mapinfo=${if (mapInfo is MapInfoResult.Success) "ok" else "error"} bounds=${bounds ?: "-"}")
                 sendStateLine(source, "next=/svoex validate -> /svoex export -> /svoex repair-from-definition -> /svo edit-stop")
             }
             is GameServerState.InGame -> {
@@ -337,7 +354,7 @@ object ExtractionCommand {
         val pois = ExtractionAuthoringRuntime.loadedPois()
         val mapInfo = ExtractionMapDefinitionService.loadMapInfoFromDisk()
         val mapInfoText = if (mapInfo is MapInfoResult.Success) {
-            "mapinfo=ok bounds=${mapInfo.bounds ?: "fallback"}"
+            "mapinfo=ok bounds=${mapInfo.bounds}"
         } else {
             "mapinfo=error"
         }

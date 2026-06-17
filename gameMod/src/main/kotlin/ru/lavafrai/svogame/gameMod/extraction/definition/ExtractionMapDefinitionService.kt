@@ -4,7 +4,9 @@ import com.mojang.logging.LogUtils
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import net.minecraft.core.Direction
 import net.minecraft.server.level.ServerLevel
@@ -54,7 +56,7 @@ object ExtractionMapDefinitionService {
         pois: List<ExtractionPoiSnapshot>,
     ): ExtractionMapDefinition {
         val definitionPois = pois.map { it.toDefinition() }
-        val bounds = mapInfo.bounds?.toBounds() ?: mapInfo.safezones.boundsOrNull() ?: mapInfo.attackRespawnZone.toBounds()
+        val bounds = mapInfo.bounds.toBounds()
         val report = validateDefinition(definitionPois, bounds)
         return ExtractionMapDefinition(
             mapId = mapId,
@@ -87,11 +89,163 @@ object ExtractionMapDefinitionService {
         }
     }
 
+    fun loadOrCreateTemplateDefinition(mapId: String, mapInfo: MapInfoResult.Success): Result<ExtractionMapDefinition> {
+        val file = definitionFile(mapId)
+        if (file.exists()) {
+            return loadDefinition(mapId).map { definition ->
+                definition.withMapInfoBounds(mapInfo)
+            }
+        }
+
+        val definition = buildTemplateDefinition(mapId, mapInfo)
+        file.parentFile?.mkdirs()
+        file.writeText(json.encodeToString(definition))
+        logger.warn(
+            "[SVOEX] Generated fallback extraction map definition mapId=$mapId path=${file.path} pois=${definition.pois.size}. Replace it with authored /svoex export data before production."
+        )
+        return Result.success(definition)
+    }
+
+    private fun ExtractionMapDefinition.withMapInfoBounds(mapInfo: MapInfoResult.Success): ExtractionMapDefinition {
+        val bounds = mapInfo.bounds.toBounds()
+        val report = validateDefinition(pois, bounds)
+        if (this.bounds != null && this.bounds != bounds) {
+            logger.info(
+                "[SVOEX] Runtime map bounds overridden from mapinfo mapId=$mapId fileBounds=${this.bounds} mapInfoBounds=$bounds"
+            )
+        }
+        return copy(
+            bounds = bounds,
+            mapInfo = ExtractionMapInfoSnapshot(
+                attackRespawn = mapInfo.attackRespawn,
+                defenseRespawn = mapInfo.defenseRespawn,
+                attackRespawnZone = mapInfo.attackRespawnZone,
+                safezones = mapInfo.safezones,
+            ),
+            validation = ExtractionValidationSummary(report.errors, report.warnings),
+        )
+    }
+
+    private fun buildTemplateDefinition(mapId: String, mapInfo: MapInfoResult.Success): ExtractionMapDefinition {
+        val bounds = mapInfo.bounds.toBounds()
+        val dimension = mapInfo.attackRespawn.dimension
+        val y = mapInfo.attackRespawn.y
+        val minX = bounds.minX
+        val maxX = bounds.maxX
+        val minZ = bounds.minZ
+        val maxZ = bounds.maxZ
+        val centerX = (minX + maxX) / 2
+        val centerZ = (minZ + maxZ) / 2
+        val quarterX = ((maxX - minX) / 4).coerceAtLeast(24)
+        val quarterZ = ((maxZ - minZ) / 4).coerceAtLeast(24)
+
+        val pois = buildList {
+            add(templatePoi("spawn_north_west", RUNTIME_SQUAD_SPAWN, dimension, minX + quarterX / 2, y, minZ + quarterZ / 2, "south"))
+            add(templatePoi("spawn_north_east", RUNTIME_SQUAD_SPAWN, dimension, maxX - quarterX / 2, y, minZ + quarterZ / 2, "south"))
+            add(templatePoi("spawn_south_west", RUNTIME_SQUAD_SPAWN, dimension, minX + quarterX / 2, y, maxZ - quarterZ / 2, "north"))
+            add(templatePoi("spawn_south_east", RUNTIME_SQUAD_SPAWN, dimension, maxX - quarterX / 2, y, maxZ - quarterZ / 2, "north"))
+
+            add(templatePoi("revive_west", ExtractionPoiType.REVIVE_BEACON.id, dimension, centerX - quarterX, y, centerZ, "east", settings = reviveSettings(centerX - quarterX, y, centerZ)))
+            add(templatePoi("revive_east", ExtractionPoiType.REVIVE_BEACON.id, dimension, centerX + quarterX, y, centerZ, "west", settings = reviveSettings(centerX + quarterX, y, centerZ)))
+            add(templatePoi("bounty_north", ExtractionPoiType.BOUNTY_TERMINAL.id, dimension, centerX, y, centerZ - quarterZ, "south"))
+            add(templatePoi("bounty_south", ExtractionPoiType.BOUNTY_TERMINAL.id, dimension, centerX, y, centerZ + quarterZ, "north"))
+
+            add(templatePoi("extraction_center", RUNTIME_EXTRACTION_ZONE, dimension, centerX, y, centerZ, "north", settings = extractionZoneSettings()))
+            add(templatePoi("extraction_north", RUNTIME_EXTRACTION_ZONE, dimension, centerX, y, minZ + quarterZ, "south", settings = extractionZoneSettings()))
+            add(templatePoi("extraction_south", RUNTIME_EXTRACTION_ZONE, dimension, centerX, y, maxZ - quarterZ, "north", settings = extractionZoneSettings()))
+            add(templatePoi("extraction_west", RUNTIME_EXTRACTION_ZONE, dimension, minX + quarterX, y, centerZ, "east", settings = extractionZoneSettings()))
+            add(templatePoi("extraction_east", RUNTIME_EXTRACTION_ZONE, dimension, maxX - quarterX, y, centerZ, "west", settings = extractionZoneSettings()))
+
+            val containerPoints = listOf(
+                minX + quarterX to minZ + quarterZ,
+                centerX to minZ + quarterZ,
+                maxX - quarterX to minZ + quarterZ,
+                minX + quarterX to centerZ,
+                centerX - quarterX / 2 to centerZ - quarterZ / 2,
+                centerX + quarterX / 2 to centerZ - quarterZ / 2,
+                centerX - quarterX / 2 to centerZ + quarterZ / 2,
+                centerX + quarterX / 2 to centerZ + quarterZ / 2,
+                maxX - quarterX to centerZ,
+                minX + quarterX to maxZ - quarterZ,
+                centerX to maxZ - quarterZ,
+                maxX - quarterX to maxZ - quarterZ,
+            )
+            containerPoints.forEachIndexed { index, (x, z) ->
+                add(templatePoi("container_${(index + 1).toString().padStart(2, '0')}", ExtractionPoiType.LOOT_CONTAINER.id, dimension, x, y, z, "north", preset = "common_t1"))
+            }
+        }
+
+        val report = validateDefinition(pois, bounds)
+        return ExtractionMapDefinition(
+            mapId = mapId,
+            bounds = bounds,
+            mapInfo = ExtractionMapInfoSnapshot(
+                attackRespawn = mapInfo.attackRespawn,
+                defenseRespawn = mapInfo.defenseRespawn,
+                attackRespawnZone = mapInfo.attackRespawnZone,
+                safezones = mapInfo.safezones,
+            ),
+            pois = pois,
+            validation = ExtractionValidationSummary(report.errors, report.warnings),
+        )
+    }
+
+    private fun templatePoi(
+        id: String,
+        type: String,
+        dimension: String,
+        x: Long,
+        y: Long,
+        z: Long,
+        facing: String,
+        preset: String? = null,
+        settings: JsonObject = JsonObject(emptyMap()),
+    ): ExtractionPoiDefinition {
+        return ExtractionPoiDefinition(
+            id = id,
+            type = type,
+            pos = ExtractionBlockPos(x, y, z),
+            dimension = dimension,
+            facing = facing,
+            preset = preset,
+            settings = settings,
+        )
+    }
+
+    private fun reviveSettings(x: Long, y: Long, z: Long): JsonObject {
+        return JsonObject(
+            mapOf(
+                "activationRadius" to JsonPrimitive(7),
+                "channelTimeTicks" to JsonPrimitive(160),
+                "spawnPoints" to JsonArray(
+                    listOf(
+                        JsonObject(
+                            mapOf(
+                                "x" to JsonPrimitive(x),
+                                "y" to JsonPrimitive(y),
+                                "z" to JsonPrimitive(z),
+                            )
+                        )
+                    )
+                ),
+            )
+        )
+    }
+
+    private fun extractionZoneSettings(): JsonObject {
+        return JsonObject(
+            mapOf(
+                "radius" to JsonPrimitive(12),
+                "activationPhase" to JsonPrimitive("EVACUATION"),
+            )
+        )
+    }
+
     fun validateSnapshots(
         mapInfo: MapInfoResult.Success?,
         pois: List<ExtractionPoiSnapshot>,
     ): ExtractionValidationReport {
-        val bounds = mapInfo?.bounds?.toBounds() ?: mapInfo?.safezones?.boundsOrNull() ?: mapInfo?.attackRespawnZone?.toBounds()
+        val bounds = mapInfo?.bounds?.toBounds()
         return validateDefinition(pois.map { it.toDefinition() }, bounds)
     }
 
@@ -291,21 +445,13 @@ object ExtractionMapDefinitionService {
         )
     }
 
-    private fun List<AABB>.boundsOrNull(): ExtractionMapBounds? {
-        if (isEmpty()) return null
-        return ExtractionMapBounds(
-            minX = minOf { it.minX },
-            minZ = minOf { it.minZ },
-            maxX = maxOf { it.maxX },
-            maxZ = maxOf { it.maxZ },
-        )
-    }
-
     private fun AABB.toBounds(): ExtractionMapBounds {
         return ExtractionMapBounds(
             minX = minX,
+            minY = minY,
             minZ = minZ,
             maxX = maxX,
+            maxY = maxY,
             maxZ = maxZ,
         )
     }

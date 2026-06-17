@@ -28,15 +28,17 @@ data class ExtractionMapInfoSnapshot(
 @Serializable
 data class ExtractionMapBounds(
     val minX: Long,
+    val minY: Long,
     val minZ: Long,
     val maxX: Long,
+    val maxY: Long,
     val maxZ: Long,
 ) {
     fun contains(pos: ExtractionBlockPos): Boolean {
-        return pos.x in minX..maxX && pos.z in minZ..maxZ
+        return pos.x in minX..maxX && pos.y in minY..maxY && pos.z in minZ..maxZ
     }
 
-    fun isValid(): Boolean = minX <= maxX && minZ <= maxZ
+    fun isValid(): Boolean = minX <= maxX && minY <= maxY && minZ <= maxZ
 }
 
 @Serializable

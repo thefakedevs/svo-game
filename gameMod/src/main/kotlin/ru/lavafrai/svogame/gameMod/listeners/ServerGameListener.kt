@@ -43,6 +43,9 @@ class ServerGameListener(
         val player = (event.entity as? ServerPlayer) ?: return
 
         if (controller.state !is GameServerState.InGame) return
+        if (controller.isExtractionActive()) {
+            controller.handleExtractionPlayerJoin(player)
+        }
         controller.preparePlayer(player)
         if (controller.isExtractionActive() && !controller.shouldTeleportPlayerToSpawn(player)) {
             return
