@@ -38,7 +38,10 @@ object FlagListener {
     private const val FLAG_STAND_GLOW_RADIUS = 5.0
     private const val FLAG_STAND_PULL_XZ_RADIUS = 3.0
     private const val FLAG_STAND_MAX_BELOW_FLAG = 1.5
-    private const val FLAG_STAND_PULL_SPEED = 0.12
+    private const val FLAG_STAND_PULL_SPEED = 0.035
+    private const val FLAG_STAND_PULL_DAMPING = 0.65
+    private const val FLAG_STAND_SNAP_DISTANCE_SQUARED = 0.01
+    private const val FLAG_STAND_TARGET_Y_OFFSET = 0.5
     private const val SERVER_TICK_INTERVAL = 10
     private var serverTickCounter = 0
     private val defenseHighlightedFlags = mutableMapOf<Int, FlagEntity>()
@@ -55,6 +58,7 @@ object FlagListener {
         val startedCarry = FlagUtils.startCarryFlag(player, entity)
 
         if (startedCarry) {
+            entity.isNoGravity = false
             logger.info("Player ${player.name.string} started carrying the flag")
             event.isCanceled = true
             val controller = GameController.getInstance() ?: return
@@ -74,10 +78,6 @@ object FlagListener {
         if (event.phase != TickEvent.Phase.END) return
         if (!ActiveModeGuard.isCtfActive()) return
 
-        serverTickCounter++
-        if (serverTickCounter < SERVER_TICK_INTERVAL) return
-        serverTickCounter = 0
-
         val controller = GameController.getInstance() ?: return
         val game = controller.state as? GameServerState.InGame ?: return
 
@@ -89,7 +89,11 @@ object FlagListener {
             }
         }
 
-        sendFlagCarrierActionBar(controller)
+        serverTickCounter++
+        if (serverTickCounter >= SERVER_TICK_INTERVAL) {
+            serverTickCounter = 0
+            sendFlagCarrierActionBar(controller)
+        }
 
 //        val stand = game.defenseFlagStand ?: return
 //        val level = getStandLevel(event, stand.dimension) ?: return
@@ -120,6 +124,7 @@ object FlagListener {
         if (passenger !is FlagEntity) return
 
         if (player.isShiftKeyDown) {
+            passenger.isNoGravity = false
             val stoppedCarry = FlagUtils.stopCarryFlag(player, passenger)
 
             if (stoppedCarry) {
@@ -184,7 +189,10 @@ object FlagListener {
         val flags = getFlagsInPullArea(level, standX, standY, standZ)
         for (flag in flags) {
             if (flag.vehicle != null) continue
-            if (!canPullFlagToStand(flag, standX, standY, standZ)) continue
+            if (!canPullFlagToStand(flag, standX, standY, standZ)) {
+                flag.isNoGravity = false
+                continue
+            }
 
             pullFlagToStand(flag, standX, standY, standZ)
         }
@@ -216,16 +224,18 @@ object FlagListener {
     }
 
     private fun pullFlagToStand(flag: FlagEntity, standX: Double, standY: Double, standZ: Double) {
-        val target = Vec3(standX + 0.5, standY + 1.0, standZ + 0.5)
+        val target = Vec3(standX + 0.5, standY + FLAG_STAND_TARGET_Y_OFFSET, standZ + 0.5)
         val toTarget = target.subtract(flag.position())
-        if (toTarget.lengthSqr() < 0.0025) {
+        flag.isNoGravity = true
+
+        if (toTarget.lengthSqr() < FLAG_STAND_SNAP_DISTANCE_SQUARED) {
             flag.deltaMovement = Vec3.ZERO
             flag.moveTo(target.x, target.y, target.z, flag.yRot, flag.xRot)
             return
         }
 
-        val pull = toTarget.normalize().scale(FLAG_STAND_PULL_SPEED)
-        flag.deltaMovement = flag.deltaMovement.scale(0.35).add(pull)
+        val pull = toTarget.scale(FLAG_STAND_PULL_SPEED)
+        flag.deltaMovement = flag.deltaMovement.scale(FLAG_STAND_PULL_DAMPING).add(pull)
         flag.hasImpulse = true
     }
 
@@ -270,8 +280,14 @@ object FlagListener {
 
     private fun sendFlagCarrierActionBar(controller: GameController) {
         val carrier = controller.server.playerList.players.firstOrNull { FlagUtils.isCarryingFlag(it) } ?: return
+        val carrierColor = when (controller.teams.getPlayerTeam(carrier)) {
+            SvoTeam.Attack -> ChatFormatting.RED
+            SvoTeam.Defense -> ChatFormatting.BLUE
+            SvoTeam.Spectators -> ChatFormatting.GRAY
+            null -> ChatFormatting.WHITE
+        }
         val message = Component.literal("Флаг у ")
-            .append(Component.literal(carrier.name.string).withStyle(ChatFormatting.RED))
+            .append(Component.literal(carrier.name.string).withStyle(carrierColor))
 
         controller.server.playerList.players.forEach { player ->
             player.displayClientMessage(message, true)
