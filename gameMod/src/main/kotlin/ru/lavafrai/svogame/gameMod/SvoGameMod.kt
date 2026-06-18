@@ -38,6 +38,7 @@ import ru.lavafrai.svogame.gameMod.extraction.item.OperationMapItem
 import ru.lavafrai.svogame.gameMod.mc.block.FlagStandBlock
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
 import ru.lavafrai.svogame.gameMod.mc.item.FlagStandItem
+import ru.lavafrai.svogame.gameMod.network.SvoGameNetwork
 import ru.lavafrai.svogame.gameMod.server.GameController
 import thedarkcolour.kotlinforforge.forge.MOD_CONTEXT
 
@@ -56,6 +57,7 @@ class SvoGameMod {
         Items.SVOEX_ITEMS.register(modBus)
         BlockEntities.BLOCK_ENTITIES.register(modBus)
         Entities.ENTITIES.register(modBus)
+        SvoGameNetwork.register()
         GameModeRegistry.register(CtfMode)
         logger.info("${ExtractionMode.LOG_PREFIX} Registering extraction mode")
         GameModeRegistry.register(ExtractionMode)

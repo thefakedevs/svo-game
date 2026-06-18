@@ -16,7 +16,13 @@ data class ServerConfig(
     val restartParam: String = "java -jar server.jar nogui",
     val testMode: Boolean = true,
     val disableTestModeLoginMessage: Boolean = false,
+    val ctf: CtfSettings = CtfSettings(),
     val extraction: ExtractionSettings = ExtractionSettings(),
+)
+
+@Serializable
+data class CtfSettings(
+    val outOfBoundsSeconds: Long = 10,
 )
 
 @Serializable

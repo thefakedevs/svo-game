@@ -32,6 +32,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.event.TickEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
+import net.minecraftforge.registries.ForgeRegistries
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import ru.lavafrai.svogame.gameMod.api.events.FlagStandUpdatedEvent
@@ -81,12 +82,16 @@ import ru.lavafrai.svogame.gameMod.listeners.TeamListener
 import ru.lavafrai.svogame.gameMod.mode.ActiveModeGuard
 import ru.lavafrai.svogame.gameMod.mode.EventServerCapabilitiesPublisher
 import ru.lavafrai.svogame.gameMod.mode.GameModeRegistry
+import ru.lavafrai.svogame.gameMod.network.CtfBoundaryStatePacket
 import ru.lavafrai.svogame.gameMod.network.NetworkConnector
+import ru.lavafrai.svogame.gameMod.network.SvoGameNetwork
 import ru.lavafrai.svogame.gameMod.util.toCoordinates
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
 import ru.lavafrai.svogame.shared.models.match.EventServerPurpose
+import ru.lavafrai.svogame.shared.models.AABB as MapAABB
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import java.util.UUID
@@ -123,6 +128,7 @@ class GameController(
     private val extractionChannels = ConcurrentHashMap<String, ExtractionChannel>()
     private val lastEvacStatus = ConcurrentHashMap<UUID, Boolean>()
     private val extractionSpectatorTargets = ConcurrentHashMap<UUID, UUID>()
+    private val ctfBoundaryWarnings = ConcurrentHashMap<UUID, CtfBoundaryWarning>()
 
     // SafezoneListener для защиты безопасных зон
     private lateinit var safezoneListener: SafezoneListener
@@ -149,6 +155,10 @@ class GameController(
         val z: Double,
         val insertedTag: ItemStack,
         val boss: ServerBossEvent,
+    )
+
+    private data class CtfBoundaryWarning(
+        val startedAtEpochMillis: Long,
     )
 
     fun isStateInitialized(): Boolean {
@@ -492,6 +502,9 @@ class GameController(
 
         cancelTimers()
         scheduleJobsForCurrentState()
+        if (state !is GameServerState.InGame || state.game.modeId != GameModeIds.CTF) {
+            clearCtfBoundaryWarnings()
+        }
 
         // Если вошли в фазу Game — спавним флаг на стенде (если он задан и флаг ещё не в мире)
         if (state is GameServerState.InGame && state.game.modeId == GameModeIds.CTF && state.phase == GamePhase.Game) {
@@ -678,6 +691,12 @@ class GameController(
     @SubscribeEvent
     fun onServerTick(event: TickEvent.ServerTickEvent) {
         if (event.phase != TickEvent.Phase.END) return
+        if (isCtfActive()) {
+            tickCtfBoundaryWarnings()
+        } else if (ctfBoundaryWarnings.isNotEmpty()) {
+            clearCtfBoundaryWarnings()
+        }
+
         if (!isExtractionActive()) return
         val current = state as? GameServerState.InGame ?: return
         val extraction = current.extractionState ?: return
@@ -688,6 +707,153 @@ class GameController(
         if (extractionTickCounter % config.extraction.evacuationBossbarUpdateTicks.coerceAtLeast(1) == 0) {
             tickExtractionEvacuationUi(current, extraction)
         }
+    }
+
+    private fun tickCtfBoundaryWarnings() {
+        val current = state as? GameServerState.InGame ?: return
+        if (current.game.modeId != GameModeIds.CTF) return
+
+        val zones = listOf(current.game.mapInfo.bounds)
+
+        val timeoutMillis = (config.ctf.outOfBoundsSeconds.coerceAtLeast(1L) * 1000L)
+        val now = Clock.System.now().toEpochMilliseconds()
+        val onlineUuids = server.playerList.players.map { player -> player.uuid }.toSet()
+
+        for (player in server.playerList.players) {
+            if (!shouldCheckCtfBoundary(player, current)) {
+                clearCtfBoundaryWarning(player, timeoutMillis)
+                continue
+            }
+
+            if (isInsideAnyBoundaryZone(player, zones)) {
+                clearCtfBoundaryWarning(player, timeoutMillis)
+                continue
+            }
+
+            val warning = ctfBoundaryWarnings[player.uuid] ?: CtfBoundaryWarning(now).also { started ->
+                ctfBoundaryWarnings[player.uuid] = started
+                logger.info("[SVO][ctf] Player left map bounds player=${player.name.string} uuid=${player.uuid}")
+            }
+            val elapsedMillis = (now - warning.startedAtEpochMillis).coerceAtLeast(0L)
+            val remainingMillis = (timeoutMillis - elapsedMillis).coerceAtLeast(0L)
+
+            if (remainingMillis <= 0L) {
+                ctfBoundaryWarnings.remove(player.uuid)
+                SvoGameNetwork.sendToPlayer(player, inactiveCtfBoundaryPacket(timeoutMillis))
+                player.displayClientMessage(Component.literal("You died outside the map boundary."), false)
+                logger.info("[SVO][ctf] Boundary timeout expired player=${player.name.string} uuid=${player.uuid}")
+                player.kill()
+                continue
+            }
+
+            SvoGameNetwork.sendToPlayer(
+                player,
+                CtfBoundaryStatePacket(
+                    active = true,
+                    remainingMillis = remainingMillis,
+                    totalMillis = timeoutMillis,
+                    outsideElapsedMillis = elapsedMillis,
+                )
+            )
+        }
+
+        ctfBoundaryWarnings.keys
+            .filter { uuid -> uuid !in onlineUuids }
+            .forEach { uuid -> ctfBoundaryWarnings.remove(uuid) }
+    }
+
+    private fun shouldCheckCtfBoundary(player: ServerPlayer, current: GameServerState.InGame): Boolean {
+        if (player.isSpectator || player.gameMode.gameModeForPlayer == GameType.SPECTATOR) return false
+        if (current.game.players.none { playerId -> playerId.uuid == player.uuid }) return false
+        return when (teams.getPlayerTeam(player)) {
+            SvoTeam.Attack,
+            SvoTeam.Defense -> true
+            SvoTeam.Spectators,
+            null -> false
+        }
+    }
+
+    private fun isInsideAnyBoundaryZone(player: ServerPlayer, zones: List<MapAABB>): Boolean {
+        val dimension = normalizeMapDimension(player.serverLevel().dimension().location().toString())
+        val ignoreY = isRidingSuperbWarfareVehicle(player)
+        return zones.any { zone ->
+            isInsideBoundaryZone(
+                dimension = dimension,
+                x = player.x,
+                y = player.y,
+                z = player.z,
+                zone = zone,
+                ignoreY = ignoreY,
+            )
+        }
+    }
+
+    private fun isInsideBoundaryZone(
+        dimension: String,
+        x: Double,
+        y: Double,
+        z: Double,
+        zone: MapAABB,
+        ignoreY: Boolean,
+    ): Boolean {
+        if (normalizeMapDimension(zone.dimension) != dimension) return false
+        return x >= zone.minX.toDouble() &&
+            x <= zone.maxX.toDouble() + 1.0 &&
+            (ignoreY || (y >= zone.minY.toDouble() && y <= zone.maxY.toDouble() + 1.0)) &&
+            z >= zone.minZ.toDouble() &&
+            z <= zone.maxZ.toDouble() + 1.0
+    }
+
+    private fun isRidingSuperbWarfareVehicle(player: ServerPlayer): Boolean {
+        var vehicle: Entity? = player.vehicle
+        while (vehicle != null) {
+            if (isSuperbWarfareVehicle(vehicle)) return true
+            vehicle = vehicle.vehicle
+        }
+        return false
+    }
+
+    private fun isSuperbWarfareVehicle(entity: Entity): Boolean {
+        val key = ForgeRegistries.ENTITY_TYPES.getKey(entity.type)
+        val namespace = key?.namespace?.lowercase().orEmpty()
+        val path = key?.path?.lowercase().orEmpty()
+        val className = entity.javaClass.name.lowercase()
+        return namespace.contains("superbwarfare") ||
+            className.contains("superbwarfare") ||
+            (path.contains("vehicle") && className.contains("warfare"))
+    }
+
+    private fun normalizeMapDimension(dimension: String): String {
+        return dimension.removePrefix("minecraft:")
+    }
+
+    private fun clearCtfBoundaryWarning(player: ServerPlayer, timeoutMillis: Long) {
+        val removed = ctfBoundaryWarnings.remove(player.uuid) ?: return
+        SvoGameNetwork.sendToPlayer(player, inactiveCtfBoundaryPacket(timeoutMillis))
+        logger.info(
+            "[SVO][ctf] Player returned inside map bounds player=${player.name.string} uuid=${player.uuid} outsideMillis=${Clock.System.now().toEpochMilliseconds() - removed.startedAtEpochMillis}"
+        )
+    }
+
+    private fun clearCtfBoundaryWarnings() {
+        if (ctfBoundaryWarnings.isEmpty()) return
+        val timeoutMillis = (config.ctf.outOfBoundsSeconds.coerceAtLeast(1L) * 1000L)
+        val activeUuids = ctfBoundaryWarnings.keys.toSet()
+        for (player in server.playerList.players) {
+            if (player.uuid in activeUuids) {
+                SvoGameNetwork.sendToPlayer(player, inactiveCtfBoundaryPacket(timeoutMillis))
+            }
+        }
+        ctfBoundaryWarnings.clear()
+    }
+
+    private fun inactiveCtfBoundaryPacket(timeoutMillis: Long): CtfBoundaryStatePacket {
+        return CtfBoundaryStatePacket(
+            active = false,
+            remainingMillis = 0L,
+            totalMillis = timeoutMillis.coerceAtLeast(1L),
+            outsideElapsedMillis = 0L,
+        )
     }
 
     private fun tickExtractionChannels() {
