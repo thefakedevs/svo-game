@@ -4,8 +4,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 import net.minecraftforge.api.distmarker.Dist
-import net.minecraftforge.client.event.RenderGuiOverlayEvent
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay
+import net.minecraftforge.client.event.RenderGuiEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
 import ru.lavafrai.svogame.gameMod.SvoGameMod
@@ -54,9 +53,7 @@ object CtfBoundaryHud {
     }
 
     @SubscribeEvent
-    fun onRenderGui(event: RenderGuiOverlayEvent.Post) {
-        if (event.overlay.id() != VanillaGuiOverlay.CROSSHAIR.id()) return
-
+    fun onRenderGui(event: RenderGuiEvent.Post) {
         val snapshot = state
 
         val minecraft = Minecraft.getInstance()

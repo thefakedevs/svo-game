@@ -805,8 +805,16 @@ class GameController(
     }
 
     private fun isRidingSuperbWarfareVehicle(player: ServerPlayer): Boolean {
-        var vehicle: Entity? = player.vehicle
-        while (vehicle != null) {
+        if (isSuperbWarfareVehicleChain(player.vehicle)) return true
+
+        val rootVehicle = player.rootVehicle
+        return rootVehicle != player && isSuperbWarfareVehicleChain(rootVehicle)
+    }
+
+    private fun isSuperbWarfareVehicleChain(start: Entity?): Boolean {
+        var vehicle = start
+        val visited = HashSet<UUID>()
+        while (vehicle != null && visited.add(vehicle.uuid)) {
             if (isSuperbWarfareVehicle(vehicle)) return true
             vehicle = vehicle.vehicle
         }
@@ -817,10 +825,30 @@ class GameController(
         val key = ForgeRegistries.ENTITY_TYPES.getKey(entity.type)
         val namespace = key?.namespace?.lowercase().orEmpty()
         val path = key?.path?.lowercase().orEmpty()
-        val className = entity.javaClass.name.lowercase()
-        return namespace.contains("superbwarfare") ||
-            className.contains("superbwarfare") ||
-            (path.contains("vehicle") && className.contains("warfare"))
+        val isSuperbWarfareVehicleClass = hasEntityClass(entity) { className ->
+            className.startsWith(SUPERB_WARFARE_VEHICLE_PACKAGE)
+        }
+        val hasVehicleClass = hasEntityClass(entity) { className ->
+            className.contains(".entity.vehicle.") ||
+                className.endsWith(".vehicleentity") ||
+                className.endsWith(".geovehicleentity")
+        }
+        val hasWarfareClass = hasEntityClass(entity) { className ->
+            className.contains("warfare")
+        }
+
+        return isSuperbWarfareVehicleClass ||
+            (namespace.contains("superbwarfare") && hasVehicleClass) ||
+            (path.contains("vehicle") && hasWarfareClass)
+    }
+
+    private fun hasEntityClass(entity: Entity, predicate: (String) -> Boolean): Boolean {
+        var type: Class<*>? = entity.javaClass
+        while (type != null) {
+            if (predicate(type.name.lowercase())) return true
+            type = type.superclass
+        }
+        return false
     }
 
     private fun normalizeMapDimension(dimension: String): String {
@@ -3011,6 +3039,7 @@ class GameController(
         const val EXTRACTION_SQUAD_SPECTATOR_TAG = "svoex_squad_spectator"
 
         private var instance: GameController? = null
+        private const val SUPERB_WARFARE_VEHICLE_PACKAGE = "com.atsuishio.superbwarfare.entity.vehicle."
         private const val DOG_TAG_OFFLINE_CUSTOM_MODEL_DATA = 1100
         private const val DOG_TAG_SQUAD_WIPE_CUSTOM_MODEL_DATA = 1200
         private const val DOG_TAG_UNKNOWN_CUSTOM_MODEL_DATA = 1300
