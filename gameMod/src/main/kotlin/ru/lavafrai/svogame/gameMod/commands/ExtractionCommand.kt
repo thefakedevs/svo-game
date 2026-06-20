@@ -43,6 +43,33 @@ object ExtractionCommand {
                         .executes { context -> showState(context) }
                 )
                 .then(
+                    Commands.literal("local")
+                        .then(
+                            Commands.literal("edit")
+                                .executes { context -> startLocalEdit(context, LOCAL_DEFAULT_MAP_ID) }
+                                .then(
+                                    Commands.argument("mapId", StringArgumentType.word())
+                                        .executes { context -> startLocalEdit(context, StringArgumentType.getString(context, "mapId")) }
+                                )
+                        )
+                        .then(
+                            Commands.literal("start")
+                                .executes { context -> startLocalMatch(context, LOCAL_DEFAULT_MAP_ID) }
+                                .then(
+                                    Commands.argument("mapId", StringArgumentType.word())
+                                        .executes { context -> startLocalMatch(context, StringArgumentType.getString(context, "mapId")) }
+                                )
+                        )
+                        .then(
+                            Commands.literal("map")
+                                .executes { context -> giveLocalMap(context) }
+                        )
+                        .then(
+                            Commands.literal("stop")
+                                .executes { context -> stopLocalSession(context) }
+                        )
+                )
+                .then(
                     Commands.literal("edit")
                         .then(
                             Commands.literal("status")
@@ -213,6 +240,94 @@ object ExtractionCommand {
         val player = runCatching { context.source.playerOrException }.getOrNull() ?: return 0
         val controller = GameController.getInstance() ?: return 0
         return if (controller.switchExtractionSpectatorTarget(player, direction)) 1 else 0
+    }
+
+    private fun startLocalEdit(context: CommandContext<CommandSourceStack>, mapId: String): Int {
+        val source = context.source
+        val player = source.player ?: run {
+            source.sendFailure(Component.literal("[SVOEX] /svoex local edit must be run by a player"))
+            return 0
+        }
+        val controller = GameController.getInstance() ?: run {
+            source.sendFailure(Component.literal("[SVOEX] GameController is not initialized"))
+            return 0
+        }
+        return controller.startLocalExtractionEdit(player, mapId).fold(
+            onSuccess = {
+                source.sendSuccess({
+                    Component.literal("[SVOEX] Local edit is ready for '$mapId'. Use /svoex wand, place POI, then /svoex local start $mapId")
+                }, false)
+                1
+            },
+            onFailure = { error ->
+                source.sendFailure(Component.literal("[SVOEX] Local edit failed: ${error.message}"))
+                0
+            },
+        )
+    }
+
+    private fun startLocalMatch(context: CommandContext<CommandSourceStack>, mapId: String): Int {
+        val source = context.source
+        val player = source.player ?: run {
+            source.sendFailure(Component.literal("[SVOEX] /svoex local start must be run by a player"))
+            return 0
+        }
+        val controller = GameController.getInstance() ?: run {
+            source.sendFailure(Component.literal("[SVOEX] GameController is not initialized"))
+            return 0
+        }
+        return controller.startLocalExtractionMatch(player, mapId).fold(
+            onSuccess = {
+                source.sendSuccess({
+                    Component.literal("[SVOEX] Local match started. Use /svoex local map to inspect all POI; /svoex wand remains available during the match.")
+                }, true)
+                1
+            },
+            onFailure = { error ->
+                source.sendFailure(Component.literal("[SVOEX] Local match failed: ${error.message}"))
+                0
+            },
+        )
+    }
+
+    private fun giveLocalMap(context: CommandContext<CommandSourceStack>): Int {
+        val source = context.source
+        val player = source.player ?: run {
+            source.sendFailure(Component.literal("[SVOEX] /svoex local map must be run by a player"))
+            return 0
+        }
+        val controller = GameController.getInstance() ?: run {
+            source.sendFailure(Component.literal("[SVOEX] GameController is not initialized"))
+            return 0
+        }
+        return controller.giveLocalOperationMap(player).fold(
+            onSuccess = { count ->
+                source.sendSuccess({ Component.literal("[SVOEX] Operation map updated with $count POI. Hover it in the inventory to inspect markers.") }, false)
+                1
+            },
+            onFailure = { error ->
+                source.sendFailure(Component.literal("[SVOEX] Could not create local map: ${error.message}"))
+                0
+            },
+        )
+    }
+
+    private fun stopLocalSession(context: CommandContext<CommandSourceStack>): Int {
+        val source = context.source
+        val controller = GameController.getInstance() ?: run {
+            source.sendFailure(Component.literal("[SVOEX] GameController is not initialized"))
+            return 0
+        }
+        return controller.stopLocalExtractionSession().fold(
+            onSuccess = {
+                source.sendSuccess({ Component.literal("[SVOEX] Local SVOEX session stopped.") }, true)
+                1
+            },
+            onFailure = { error ->
+                source.sendFailure(Component.literal("[SVOEX] Could not stop local session: ${error.message}"))
+                0
+            },
+        )
     }
 
     private fun showState(context: CommandContext<CommandSourceStack>): Int {
@@ -461,7 +576,7 @@ object ExtractionCommand {
 
     private fun giveWand(context: CommandContext<CommandSourceStack>, typeId: String, presetArg: String?): Int {
         val source = context.source
-        currentEditingState(source) ?: return 0
+        currentAuthoringMapId(source) ?: return 0
         val player = source.player ?: run {
             source.sendFailure(Component.literal("[SVOEX] Wand must be given to a player"))
             return 0
@@ -484,7 +599,7 @@ object ExtractionCommand {
 
     private fun setPreview(context: CommandContext<CommandSourceStack>, enabled: Boolean): Int {
         val source = context.source
-        currentEditingState(source) ?: return 0
+        currentAuthoringMapId(source) ?: return 0
         val player = source.player ?: run {
             source.sendFailure(Component.literal("[SVOEX] Preview is player-only"))
             return 0
@@ -498,7 +613,7 @@ object ExtractionCommand {
 
     private fun validateAuthoring(context: CommandContext<CommandSourceStack>, fix: Boolean): Int {
         val source = context.source
-        currentEditingState(source) ?: return 0
+        currentAuthoringMapId(source) ?: return 0
         val pois = ExtractionAuthoringRuntime.loadedPois()
         val byId = pois.groupBy { it.poiId }
 
@@ -529,26 +644,26 @@ object ExtractionCommand {
 
     private fun exportDefinition(context: CommandContext<CommandSourceStack>): Int {
         val source = context.source
-        val editing = currentEditingState(source) ?: return 0
+        val mapId = currentAuthoringMapId(source) ?: return 0
         val mapInfo = ExtractionMapDefinitionService.loadMapInfoFromDisk()
         if (mapInfo !is MapInfoResult.Success) {
             val message = (mapInfo as? MapInfoResult.Error)?.errorMessage ?: "Unknown mapinfo error"
             source.sendFailure(Component.literal("[SVOEX] Export failed: $message"))
-            logger.warn("[SVOEX] Export failed mapId=${editing.map.id} reason=$message")
+            logger.warn("[SVOEX] Export failed mapId=$mapId reason=$message")
             return 0
         }
 
         val snapshots = ExtractionMapDefinitionService.snapshotLoadedPois()
-        logger.info("[SVOEX] Export started mapId=${editing.map.id}")
+        logger.info("[SVOEX] Export started mapId=$mapId")
         logger.info("[SVOEX] Export scanned blockEntities=${snapshots.size}")
         source.sendSuccess({
-            Component.literal("[SVOEX] Export started mapId=${editing.map.id} scanned=${snapshots.size}")
+            Component.literal("[SVOEX] Export started mapId=$mapId scanned=${snapshots.size}")
         }, false)
 
         val server = source.server
         Thread({
             try {
-                val definition = ExtractionMapDefinitionService.buildDefinition(editing.map.id, mapInfo, snapshots)
+                val definition = ExtractionMapDefinitionService.buildDefinition(mapId, mapInfo, snapshots)
                 val report = ExtractionMapDefinitionService.validateDefinition(definition)
                 report.issues.forEach { logValidationIssue(it) }
                 val file = ExtractionMapDefinitionService.exportDefinition(definition)
@@ -567,12 +682,12 @@ object ExtractionCommand {
                     }, false)
                 }
             } catch (e: Exception) {
-                logger.error("[SVOEX] Export failed mapId=${editing.map.id}", e)
+                logger.error("[SVOEX] Export failed mapId=$mapId", e)
                 server.execute {
                     source.sendFailure(Component.literal("[SVOEX] Export failed: ${e.message}"))
                 }
             }
-        }, "svoex-map-export-${editing.map.id}").start()
+        }, "svoex-map-export-$mapId").start()
 
         return 1
     }
@@ -759,6 +874,30 @@ object ExtractionCommand {
         return 1
     }
 
+    /** Map authoring is normally restricted to edit mode, with one deliberate exception for local SVOEX matches. */
+    private fun currentAuthoringMapId(source: CommandSourceStack): String? {
+        val controller = GameController.getInstance()
+        if (controller == null || !controller.isStateInitialized()) {
+            source.sendFailure(Component.literal("[SVOEX] GameController is not initialized"))
+            return null
+        }
+        return when (val state = controller.state) {
+            is GameServerState.EditingMap -> state.map.id
+            is GameServerState.InGame -> {
+                if (controller.isExtractionActive() && controller.isSingleplayerDevelopment()) {
+                    state.game.matchBootSpec?.mapId?.id ?: state.game.mapInfo.mapId
+                } else {
+                    source.sendFailure(Component.literal("[SVOEX] Runtime POI authoring is available only in local singleplayer SVOEX matches"))
+                    null
+                }
+            }
+            else -> {
+                source.sendFailure(Component.literal("[SVOEX] Extraction map edit mode is not active"))
+                null
+            }
+        }
+    }
+
     private fun currentEditingState(source: CommandSourceStack): GameServerState.EditingMap? {
         val controller = GameController.getInstance()
         if (controller == null || !controller.isStateInitialized()) {
@@ -839,4 +978,6 @@ object ExtractionCommand {
             .forEach { builder.suggest(it) }
         return builder.buildFuture()
     }
+
+    private const val LOCAL_DEFAULT_MAP_ID = "singleplayer"
 }

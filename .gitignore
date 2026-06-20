@@ -53,3 +53,5 @@ CLAUDE.md
 .lifehosting-deploy-state.json
 __pycache__/
 *.pyc
+
+*/run/

@@ -2,12 +2,38 @@ package ru.lavafrai.svogame.gameMod.extraction.item
 
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.item.MapItem
 import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.level.Level
+import net.minecraftforge.client.extensions.common.IClientItemExtensions
+import ru.lavafrai.svogame.gameMod.client.OperationMapItemClientExtensions
+import java.util.function.Consumer
 
 class OperationMapItem(properties: Properties) : Item(properties) {
+    override fun initializeClient(consumer: Consumer<IClientItemExtensions>) {
+        consumer.accept(OperationMapItemClientExtensions)
+    }
+
+    /**
+     * Keeps vanilla map data alive for the custom item. The custom client renderer reads the same data,
+     * so terrain generation and map packets remain on Minecraft's standard path.
+     */
+    override fun inventoryTick(stack: ItemStack, level: Level, entity: Entity, slotId: Int, isSelected: Boolean) {
+        if (level.isClientSide) return
+        val player = entity as? ServerPlayer ?: return
+        if (stack.tag?.getString("svoexItem") != "operation_map") return
+
+        val backingMap = ItemStack(Items.FILLED_MAP)
+        backingMap.tag = stack.tag?.copy()
+        Items.FILLED_MAP.inventoryTick(backingMap, level, player, slotId, isSelected)
+        (Items.FILLED_MAP as MapItem).getUpdatePacket(backingMap, level, player)?.let(player.connection::send)
+    }
+
     override fun appendHoverText(
         stack: ItemStack,
         level: Level?,

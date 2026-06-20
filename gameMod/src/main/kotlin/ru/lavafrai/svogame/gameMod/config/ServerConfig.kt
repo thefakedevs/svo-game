@@ -10,6 +10,8 @@ import java.io.File
 data class ServerConfig(
     val enabled: Boolean = true,
     val autoDisableInSingleplayer: Boolean = true,
+    /** Enables the self-contained SVOEX workflow in an integrated (singleplayer) server. */
+    val singleplayerDevelopment: Boolean = true,
     val redisUrl: String = "http://localhost:6379",
     val mapsConfigPath: String = "maps.json",
     val availableMaps: List<String> = emptyList(),

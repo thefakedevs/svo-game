@@ -20,6 +20,15 @@ class StartupConnector(
         println("MapInfo emulation enabled")
     }
 
+    /**
+     * Installs a map description for an integrated-server SVOEX session.
+     * Persisting it keeps validation and export on the same source of truth as a normal event server.
+     */
+    fun setLocalMapInfo(info: MapInfoResult.Success) {
+        emulatedMapInfo = info
+        File("mapinfo.json").writeText(json.encodeToString(MapInfoResult.serializer(), info))
+    }
+
     fun requestWipe(
         map: MapId,
         modeId: GameModeId = GameModeIds.CTF,

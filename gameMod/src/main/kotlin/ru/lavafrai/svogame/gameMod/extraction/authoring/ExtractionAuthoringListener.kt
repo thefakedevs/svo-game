@@ -72,7 +72,9 @@ object ExtractionAuthoringListener {
         if (tickCounter % 20 != 0) return
 
         val controller = GameController.getInstance() ?: return
-        if (controller.state !is GameServerState.EditingMap) return
+        val authoringActive = controller.state is GameServerState.EditingMap ||
+            (controller.isExtractionActive() && controller.isSingleplayerDevelopment())
+        if (!authoringActive) return
 
         val server = controller.server
         server.playerList.players

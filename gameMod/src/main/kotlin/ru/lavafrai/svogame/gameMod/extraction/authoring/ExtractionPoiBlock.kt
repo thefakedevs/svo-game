@@ -88,6 +88,7 @@ class ExtractionPoiBlock(
         val blockEntity = level.getBlockEntity(pos) as? ExtractionPoiBlockEntity ?: return
         val preset = stack.tag?.getString("svoexPreset")?.ifBlank { null }
         blockEntity.ensureDefaults(poiType, preset)
+        GameController.getInstance()?.onRuntimeExtractionPoiPlaced(blockEntity)
         LogUtils.getLogger().info(
             "[SVOEX] POI placed type=${poiType.id} poiId=${blockEntity.poiId} preset=${blockEntity.preset ?: "-"} pos=${pos.x},${pos.y},${pos.z}"
         )

@@ -116,7 +116,7 @@ class SvoGameMod {
 
         private fun shouldEnableRuntime(config: ServerConfig, dedicatedServer: Boolean): Boolean {
             if (!config.enabled) return false
-            if (config.autoDisableInSingleplayer && !dedicatedServer) return false
+            if (config.autoDisableInSingleplayer && !dedicatedServer && !config.singleplayerDevelopment) return false
             return true
         }
 

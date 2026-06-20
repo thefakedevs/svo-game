@@ -7,6 +7,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.registries.Registries
@@ -59,6 +61,7 @@ import ru.lavafrai.svogame.gameMod.extraction.authoring.ExtractionPoiBlock
 import ru.lavafrai.svogame.gameMod.extraction.authoring.ExtractionPoiBlockEntity
 import ru.lavafrai.svogame.gameMod.extraction.authoring.ExtractionPoiType
 import ru.lavafrai.svogame.gameMod.extraction.definition.ExtractionPoiDefinition
+import ru.lavafrai.svogame.gameMod.extraction.definition.ExtractionBlockPos
 import ru.lavafrai.svogame.gameMod.extraction.definition.ExtractionMapDefinitionService
 import ru.lavafrai.svogame.gameMod.extraction.kit.ExtractionKitService
 import ru.lavafrai.svogame.gameMod.mc.entity.FlagEntity
@@ -67,7 +70,9 @@ import ru.lavafrai.svogame.gameMod.restarter.ServerRestarter
 import ru.lavafrai.svogame.gameMod.startup.StartupConnector
 import ru.lavafrai.svogame.gameMod.util.randomOne
 import ru.lavafrai.svogame.shared.models.Coordinates
+import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.MapInfoResult
+import ru.lavafrai.svogame.shared.models.toPlayerId
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
@@ -88,9 +93,13 @@ import ru.lavafrai.svogame.gameMod.network.SvoGameNetwork
 import ru.lavafrai.svogame.gameMod.util.toCoordinates
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
 import ru.lavafrai.svogame.shared.models.match.EventServerPurpose
+import ru.lavafrai.svogame.shared.models.match.MatchBootSpec
+import ru.lavafrai.svogame.shared.models.match.MatchRoster
+import ru.lavafrai.svogame.shared.models.match.MatchSide
 import ru.lavafrai.svogame.shared.models.AABB as MapAABB
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.MapItem
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
@@ -167,6 +176,189 @@ class GameController(
 
     fun isCtfActive(): Boolean = ActiveModeGuard.isCtfActive()
     fun isExtractionActive(): Boolean = ActiveModeGuard.isExtractionActive()
+
+    fun isSingleplayerDevelopment(): Boolean = !server.isDedicatedServer && config.singleplayerDevelopment
+
+    fun startLocalExtractionEdit(player: ServerPlayer, mapId: String): Result<Unit> {
+        if (!isSingleplayerDevelopment()) {
+            return Result.failure(IllegalStateException("Singleplayer development is disabled in svo_game_config.json"))
+        }
+        if (player.serverLevel().dimension() != Level.OVERWORLD) {
+            return Result.failure(IllegalStateException("Local SVOEX maps must be started from the overworld"))
+        }
+
+        when (val current = state) {
+            is GameServerState.Idle -> Unit
+            is GameServerState.EditingMap -> {
+                if (current.map.id == mapId) return Result.success(Unit)
+                return Result.failure(IllegalStateException("Already editing map '${current.map.id}'"))
+            }
+            else -> return Result.failure(IllegalStateException("Stop the current SVOEX session before starting edit mode"))
+        }
+
+        startup.setLocalMapInfo(createLocalMapInfo(player, mapId))
+        turnState(
+            GameServerState.EditingMap(
+                map = MapId(mapId),
+                modeId = GameModeIds.EXTRACTION,
+                editSessionId = UUID.randomUUID(),
+            )
+        )
+        logger.info("[SVOEX] Local edit session started mapId=$mapId player=${player.uuid}")
+        return Result.success(Unit)
+    }
+
+    fun startLocalExtractionMatch(player: ServerPlayer, mapId: String): Result<Unit> {
+        if (!isSingleplayerDevelopment()) {
+            return Result.failure(IllegalStateException("Singleplayer development is disabled in svo_game_config.json"))
+        }
+        if (player.serverLevel().dimension() != Level.OVERWORLD) {
+            return Result.failure(IllegalStateException("Local SVOEX maps must be started from the overworld"))
+        }
+
+        val mapInfo = when (val current = state) {
+            is GameServerState.Idle -> createLocalMapInfo(player, mapId).also(startup::setLocalMapInfo)
+            is GameServerState.EditingMap -> {
+                if (current.map.id != mapId) {
+                    return Result.failure(IllegalStateException("Currently editing '${current.map.id}', not '$mapId'"))
+                }
+                startup.loadMapInfo() as? MapInfoResult.Success
+                    ?: return Result.failure(IllegalStateException("Local map information is unavailable"))
+            }
+            else -> return Result.failure(IllegalStateException("Stop the current SVOEX session before starting a match"))
+        }
+
+        if (state is GameServerState.EditingMap) {
+            val definition = ExtractionMapDefinitionService.buildDefinition(
+                mapId = mapId,
+                mapInfo = mapInfo,
+                pois = ExtractionMapDefinitionService.snapshotLoadedPois(),
+            )
+            ExtractionMapDefinitionService.exportDefinition(definition)
+            turnState(GameServerState.Idle)
+        }
+
+        val playerId = player.uuid.toPlayerId()
+        val roster = MatchRoster(
+            sides = listOf(
+                MatchSide(
+                    id = "local",
+                    displayName = player.name.string,
+                    squadId = "local",
+                    players = listOf(playerId),
+                )
+            )
+        )
+        val matchId = UUID.randomUUID()
+        val bootSpec = MatchBootSpec(
+            matchId = matchId,
+            modeId = GameModeIds.EXTRACTION,
+            mapId = MapId(mapId),
+            roster = roster,
+        )
+        onPrepareGame(
+            PrepareGameRequest(
+                gameId = matchId,
+                modeId = GameModeIds.EXTRACTION,
+                players = listOf(playerId),
+                attackTeam = emptyList(),
+                defenseTeam = emptyList(),
+                spectatorTeam = emptyList(),
+                matchBootSpec = bootSpec,
+            )
+        )
+        if (state !is GameServerState.InGame || !isExtractionActive()) {
+            return Result.failure(IllegalStateException("Local extraction match could not be prepared"))
+        }
+
+        preparePlayer(player)
+        teleportPlayerToSpawn(player)
+        logger.info("[SVOEX] Local match started mapId=$mapId matchId=$matchId player=${player.uuid}")
+        return Result.success(Unit)
+    }
+
+    fun stopLocalExtractionSession(): Result<Unit> {
+        if (!isSingleplayerDevelopment()) {
+            return Result.failure(IllegalStateException("Singleplayer development is disabled in svo_game_config.json"))
+        }
+        if (state is GameServerState.Idle) return Result.success(Unit)
+        turnState(GameServerState.Idle)
+        logger.info("[SVOEX] Local session stopped")
+        return Result.success(Unit)
+    }
+
+    fun giveLocalOperationMap(player: ServerPlayer): Result<Int> {
+        if (!isSingleplayerDevelopment()) {
+            return Result.failure(IllegalStateException("Local operation maps are only available in singleplayer development"))
+        }
+        val extraction = (state as? GameServerState.InGame)?.extractionState
+            ?: return Result.failure(IllegalStateException("Start a local SVOEX match first"))
+        val knownPois = extraction.mapDefinition?.pois?.map { it.id }?.toSet() ?: emptySet()
+        val squadId = findExtractionSquadId(player.uuid, extraction)
+        giveMandatoryItem(player, createOperationMapStack(player, squadId, knownPois, extraction))
+        return Result.success(knownPois.size)
+    }
+
+    /** Keeps a locally-authored POI live for the current match and refreshes the operation map. */
+    fun onRuntimeExtractionPoiPlaced(blockEntity: ExtractionPoiBlockEntity) {
+        if (!isSingleplayerDevelopment()) return
+        val current = state as? GameServerState.InGame ?: return
+        val extraction = current.extractionState ?: return
+        val level = blockEntity.level as? ServerLevel ?: return
+        if (level.server !== server) return
+
+        val definition = extraction.mapDefinition ?: return
+        val poi = ExtractionPoiDefinition(
+            id = blockEntity.poiId,
+            type = blockEntity.poiType,
+            pos = ExtractionBlockPos(
+                x = blockEntity.blockPos.x.toLong(),
+                y = blockEntity.blockPos.y.toLong(),
+                z = blockEntity.blockPos.z.toLong(),
+            ),
+            dimension = level.dimension().location().toString(),
+            facing = "north",
+            preset = blockEntity.preset,
+            settings = runCatching { Json.parseToJsonElement(blockEntity.settingsJson).jsonObject }
+                .getOrDefault(JsonObject(emptyMap())),
+        )
+        if (definition.bounds?.contains(poi.pos) == false) {
+            logger.warn("[SVOEX] Local runtime POI ignored outside map bounds poiId=${poi.id}")
+            return
+        }
+
+        updateExtractionState { currentExtraction ->
+            val currentDefinition = currentExtraction.mapDefinition ?: return@updateExtractionState currentExtraction
+            val updatedDefinition = currentDefinition.copy(
+                pois = (currentDefinition.pois.filterNot { it.id == poi.id } + poi)
+                    .sortedWith(compareBy<ExtractionPoiDefinition> { it.type }.thenBy { it.id }),
+            )
+            val updatedKnowledge = currentExtraction.roster.sides.associate { side ->
+                val squadId = side.squadId ?: side.id
+                squadId to ((currentExtraction.squadKnowledge[squadId] ?: emptySet()) + poi.id)
+            }
+            currentExtraction.copy(mapDefinition = updatedDefinition, squadKnowledge = updatedKnowledge)
+        }
+        val updated = (state as? GameServerState.InGame)?.extractionState ?: return
+        refreshOperationMapsForAllSquads(updated)
+        logger.info("[SVOEX] Local runtime POI registered poiId=${poi.id} type=${poi.type}")
+    }
+
+    private fun createLocalMapInfo(player: ServerPlayer, mapId: String): MapInfoResult.Success {
+        val pos = player.blockPosition()
+        val dimension = player.serverLevel().dimension().location().toString()
+        val radius = LOCAL_MAP_RADIUS
+        val coordinates = Coordinates(dimension, pos.x.toLong(), pos.y.toLong(), pos.z.toLong())
+        return MapInfoResult.Success(
+            mapId = mapId,
+            archivePath = "singleplayer",
+            extractPath = "singleplayer",
+            attackRespawn = coordinates,
+            defenseRespawn = coordinates,
+            attackRespawnZone = MapAABB(dimension, coordinates.x - 8, coordinates.y - 4, coordinates.z - 8, coordinates.x + 8, coordinates.y + 4, coordinates.z + 8),
+            bounds = MapAABB(dimension, coordinates.x - radius, -64, coordinates.z - radius, coordinates.x + radius, 320, coordinates.z + radius),
+        )
+    }
 
     init {
         instance = this
@@ -1895,21 +2087,34 @@ class GameController(
         knownPois: Set<String>,
         extractionState: ExtractionMatchState,
     ): ItemStack {
+        val definition = extractionState.mapDefinition
+        val bounds = definition?.bounds
+        val centerX = bounds?.let { (it.minX + it.maxX) / 2L }?.toInt() ?: player.blockPosition().x
+        val centerZ = bounds?.let { (it.minZ + it.maxZ) / 2L }?.toInt() ?: player.blockPosition().z
+        val scale = bounds?.let(::operationMapScale) ?: 2
+        // The backing map data uses vanilla terrain sampling, while the visible item remains svoex:operation_map.
+        val backingMap = MapItem.create(player.serverLevel(), centerX, centerZ, scale.toByte(), false, false)
+        val backingMapId = MapItem.getMapId(backingMap)
+            ?: error("Vanilla map creation did not produce a map id")
         val stack = ItemStack(SvoGameMod.Companion.Items.OPERATION_MAP.get())
         stack.setHoverName(Component.literal("SVOEX Operation Map"))
         val tag = stack.getOrCreateTag()
+        tag.putInt("map", backingMapId)
         tag.putString("svoexItem", "operation_map")
         tag.putString("matchSeed", extractionState.matchSeed.toString())
         tag.putString("squadId", squadId ?: "")
         tag.putString("knownPois", knownPois.sorted().joinToString(","))
-        extractionState.mapDefinition?.bounds?.let { bounds ->
-            tag.putString("bounds", "${bounds.minX},${bounds.minY},${bounds.minZ}..${bounds.maxX},${bounds.maxY},${bounds.maxZ}")
+        bounds?.let { mapBounds ->
+            tag.putString("bounds", "${mapBounds.minX},${mapBounds.minY},${mapBounds.minZ}..${mapBounds.maxX},${mapBounds.maxY},${mapBounds.maxZ}")
         }
         tag.putString("markers", operationMapMarkers(knownPois, extractionState))
-        logger.info("[SVOEX] Operation map render started mapId=${extractionState.mapDefinition?.mapId ?: "-"} bounds=${extractionState.mapDefinition?.bounds}")
-        logger.info("[SVOEX] Operation map render started player=${player.uuid} squad=${squadId ?: "-"} bounds=${extractionState.mapDefinition?.bounds}")
-        logger.info("[SVOEX] Operation map render finished player=${player.uuid} markers=${knownPois.size}")
+        logger.info("[SVOEX] Operation map created mapId=${definition?.mapId ?: "-"} backingMapId=$backingMapId scale=$scale bounds=$bounds player=${player.uuid} markers=${knownPois.size}")
         return stack
+    }
+
+    private fun operationMapScale(bounds: ru.lavafrai.svogame.gameMod.extraction.definition.ExtractionMapBounds): Int {
+        val longestSide = maxOf(bounds.maxX - bounds.minX + 1L, bounds.maxZ - bounds.minZ + 1L)
+        return (0..4).firstOrNull { scale -> 128L * (1L shl scale) >= longestSide * 2L } ?: 4
     }
 
     private fun operationMapMarkers(knownPois: Set<String>, extractionState: ExtractionMatchState): String {
@@ -1954,7 +2159,7 @@ class GameController(
         var replaced = false
         for (slot in 0 until player.inventory.containerSize) {
             val stack = player.inventory.getItem(slot)
-            if (stack.item != SvoGameMod.Companion.Items.OPERATION_MAP.get()) continue
+            if (!isOperationMap(stack)) continue
             player.inventory.setItem(slot, createOperationMapStack(player, squadId, knownPois, extractionState))
             replaced = true
         }
@@ -1963,6 +2168,9 @@ class GameController(
         }
         return replaced
     }
+
+    private fun isOperationMap(stack: ItemStack): Boolean =
+        stack.item == SvoGameMod.Companion.Items.OPERATION_MAP.get() && stack.tag?.getString("svoexItem") == "operation_map"
 
     private fun refreshOperationMapsForAllSquads(extractionState: ExtractionMatchState) {
         extractionState.roster.sides
@@ -3037,6 +3245,7 @@ class GameController(
 
     companion object {
         const val EXTRACTION_SQUAD_SPECTATOR_TAG = "svoex_squad_spectator"
+        private const val LOCAL_MAP_RADIUS = 256L
 
         private var instance: GameController? = null
         private const val SUPERB_WARFARE_VEHICLE_PACKAGE = "com.atsuishio.superbwarfare.entity.vehicle."

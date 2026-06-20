@@ -2,7 +2,6 @@ package ru.lavafrai.svogame.gameMod.commands
 
 import net.minecraftforge.event.RegisterCommandsEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
-import net.minecraftforge.fml.loading.FMLEnvironment
 import ru.lavafrai.svogame.gameMod.config.loadConfig
 
 object CommandManager {
@@ -10,7 +9,6 @@ object CommandManager {
     fun onRegisterCommands(event: RegisterCommandsEvent) {
         val config = loadConfig() ?: return
         if (!config.enabled) return
-        if (config.autoDisableInSingleplayer && !FMLEnvironment.dist.isDedicatedServer) return
 
         // Registering Skip Prep Command
         SkipPrepCommand.register(event.dispatcher)
