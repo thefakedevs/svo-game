@@ -100,7 +100,6 @@ class DuelManager(
     private fun isPlayerInActiveDuel(player: UUID): Boolean = findMatchForPlayer(player) != null
 
     fun shouldRouteToDuel(player: UUID): Boolean {
-        if (!config.duel.enabled) return false
         return findMatchForPlayer(player) != null
     }
 
@@ -422,7 +421,6 @@ class DuelManager(
     }
 
     suspend fun clearDuelMatch(matchIdStr: String) = mutex.withLock {
-        if (!config.duel.enabled) return@withLock
         val mid = runCatching { UUID.fromString(matchIdStr) }.getOrNull() ?: return@withLock
         activeMatchesById.remove(mid) ?: return@withLock
         returnToLobbyService.discardMatch(mid)
@@ -434,12 +432,13 @@ class DuelManager(
         var winnerUsername: String? = null
         var matchId: UUID? = null
         mutex.withLock {
-            if (!config.duel.enabled) return@withLock
             val w = runCatching { UUID.fromString(result.winner) }.getOrNull() ?: return@withLock
             val l = runCatching { UUID.fromString(result.loser) }.getOrNull() ?: return@withLock
             val mid = runCatching { UUID.fromString(result.matchId) }.getOrNull() ?: return@withLock
+            val activeMatch = activeMatchesById.remove(mid)
+            val trackedPlayers = returnToLobbyService.getTrackedPlayers(mid)
+            if (activeMatch == null && trackedPlayers.isEmpty()) return@withLock
             matchId = mid
-            activeMatchesById.remove(mid) ?: return@withLock
             countdownJob?.cancel()
             countdownJob = null
             val wName = server.getPlayer(w).orElse(null)?.username

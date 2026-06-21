@@ -2,6 +2,7 @@ package ru.lavafrai.svogame.velocity.duel
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.slf4j.Logger
@@ -19,13 +20,17 @@ class DuelRedisSubscriber(
     private val duelManager: DuelManager,
     private val logger: Logger,
 ) {
+    private var job: Job? = null
+
     fun start() {
+        if (job?.isActive == true) return
+
         val config = configHolder.config
         if (!config.duel.enabled) {
             logger.info("Duel Redis subscriber not started (duel.enabled=false)")
             return
         }
-        scope.launch(Dispatchers.IO) {
+        job = scope.launch(Dispatchers.IO) {
             try {
                 val subscriber = object : JedisPubSub() {
                     override fun onMessage(channel: String, messageText: String) {

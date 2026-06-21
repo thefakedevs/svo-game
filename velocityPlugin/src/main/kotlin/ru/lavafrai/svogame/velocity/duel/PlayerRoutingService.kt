@@ -37,7 +37,7 @@ class PlayerRoutingService(
             }
         }
 
-        if (config.duel.enabled && duelManager.shouldRouteToDuel(player.uniqueId)) {
+        if (duelManager.shouldRouteToDuel(player.uniqueId)) {
             val duel = plugin.server.getServer(config.duel.duelServerName).orElse(null)
             if (duel != null) {
                 return duel

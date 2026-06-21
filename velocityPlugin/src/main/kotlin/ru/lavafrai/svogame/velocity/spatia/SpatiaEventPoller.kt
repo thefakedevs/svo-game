@@ -2,6 +2,7 @@ package ru.lavafrai.svogame.velocity.spatia
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -28,13 +29,16 @@ class SpatiaEventPoller(
     private val logger: Logger,
 ) {
     private var cursor: Long = 0
+    private var job: Job? = null
 
     fun start() {
+        if (job?.isActive == true) return
+
         val config = configHolder.config
         val spatia = config.duel.spatia
         if (!config.duel.enabled || !spatia.enabled || spatia.secret.isBlank()) return
 
-        scope.launch {
+        job = scope.launch {
             logger.info("Spatia event poller started (consumerId={})", spatia.pollingConsumerId)
             while (isActive) {
                 try {
