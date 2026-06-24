@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import ru.lavafrai.svogame.gameMod.bootstrap.mixin.WorldProtectionBridge;
+import ru.lavafrai.svogame.gameMod.bootstrap.WorldProtectionBridge;
 
 @Mixin(Explosion.class)
 public abstract class MixinExplosion {

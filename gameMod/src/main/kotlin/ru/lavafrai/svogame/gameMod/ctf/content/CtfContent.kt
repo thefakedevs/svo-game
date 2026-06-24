@@ -34,6 +34,11 @@ object CtfContent {
         BLOCKS.register(modBus)
         ITEMS.register(modBus)
         ENTITIES.register(modBus)
+        modBus.addListener(::entityAttributeCreation)
+    }
+
+    private fun entityAttributeCreation(event: EntityAttributeCreationEvent) {
+        event.put(FLAG.get(), FlagEntity.createAttributes().build())
     }
 
     object BlockIds {
@@ -42,14 +47,5 @@ object CtfContent {
 
     object EntityIds {
         const val FLAG = "flag"
-    }
-
-    @Mod.EventBusSubscriber(modid = SvoGameIds.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
-    object ModBusEvents {
-        @JvmStatic
-        @SubscribeEvent
-        fun entityAttributeCreation(event: EntityAttributeCreationEvent) {
-            event.put(FLAG.get(), FlagEntity.createAttributes().build())
-        }
     }
 }

@@ -2,7 +2,7 @@ package ru.lavafrai.svogame.gameMod.bootstrap
 
 import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.common.MinecraftForge
-import net.minecraftforge.event.server.ServerStartedEvent
+import net.minecraftforge.event.server.ServerAboutToStartEvent
 import net.minecraftforge.event.server.ServerStoppedEvent
 import net.minecraftforge.eventbus.api.IEventBus
 import net.minecraftforge.eventbus.api.SubscribeEvent
@@ -55,7 +55,7 @@ class SvoGameMod {
     }
 
     @SubscribeEvent
-    fun onServerStarted(event: ServerStartedEvent) {
+    fun onServerAboutToStart(event: ServerAboutToStartEvent) {
         val config = loadConfig() ?: run {
             logger.error("[$MOD_ID] Failed to load config, disabling runtime")
             setRuntimeEnabled(false)

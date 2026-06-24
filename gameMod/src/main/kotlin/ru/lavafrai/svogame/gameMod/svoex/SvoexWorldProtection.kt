@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.svoex.mixin
+package ru.lavafrai.svogame.gameMod.svoex
 
 import com.mojang.logging.LogUtils
 import net.minecraft.core.BlockPos

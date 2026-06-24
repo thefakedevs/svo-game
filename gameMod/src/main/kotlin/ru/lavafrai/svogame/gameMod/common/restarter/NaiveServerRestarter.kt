@@ -16,6 +16,6 @@ class NaiveServerRestarter(
     }
 
     override fun requestRestart() {
-        server.halt(true)
+        server.halt(false)
     }
 }

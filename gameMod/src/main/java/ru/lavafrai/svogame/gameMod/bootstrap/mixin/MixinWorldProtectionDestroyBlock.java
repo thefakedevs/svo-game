@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.Nullable;
+import ru.lavafrai.svogame.gameMod.bootstrap.WorldProtectionBridge;
+import ru.lavafrai.svogame.gameMod.bootstrap.BlockUpdateBroadcaster;
 
 @Mixin(Level.class)
 public abstract class MixinWorldProtectionDestroyBlock {

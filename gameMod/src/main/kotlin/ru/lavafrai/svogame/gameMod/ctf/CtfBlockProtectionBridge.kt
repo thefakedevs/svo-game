@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.ctf.mixin
+package ru.lavafrai.svogame.gameMod.ctf
 
 import ru.lavafrai.svogame.gameMod.ctf.content.CtfContent
 import net.minecraft.core.BlockPos

@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.ctf.mixin
+package ru.lavafrai.svogame.gameMod.ctf
 
 import net.minecraft.util.Mth
 import net.minecraft.world.level.Level

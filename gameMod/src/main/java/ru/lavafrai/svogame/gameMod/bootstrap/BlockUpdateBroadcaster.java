@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.bootstrap.mixin;
+package ru.lavafrai.svogame.gameMod.bootstrap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;

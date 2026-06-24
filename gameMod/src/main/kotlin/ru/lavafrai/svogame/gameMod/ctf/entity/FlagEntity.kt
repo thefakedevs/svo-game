@@ -13,7 +13,11 @@ class FlagEntity(
     level: Level,
 ): Mob(entityType, level) {
     init {
+        setNoGravity(true)
+    }
 
+    override fun getAddEntityPacket(): net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this)
     }
 
     override fun isInvulnerableTo(source: DamageSource): Boolean = true

@@ -7,7 +7,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import ru.lavafrai.svogame.gameMod.bootstrap.mixin.BlockUpdateBroadcaster;
+import ru.lavafrai.svogame.gameMod.bootstrap.BlockUpdateBroadcaster;
+import ru.lavafrai.svogame.gameMod.ctf.CtfBlockProtectionBridge;
 
 import javax.annotation.Nullable;
 

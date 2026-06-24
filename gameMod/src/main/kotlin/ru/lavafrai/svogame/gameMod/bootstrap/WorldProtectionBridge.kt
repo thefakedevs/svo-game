@@ -1,14 +1,14 @@
-package ru.lavafrai.svogame.gameMod.bootstrap.mixin
+package ru.lavafrai.svogame.gameMod.bootstrap
 
 import com.mojang.logging.LogUtils
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.Level
 import org.slf4j.Logger
-import ru.lavafrai.svogame.gameMod.ctf.mixin.CtfWorldProtection
+import ru.lavafrai.svogame.gameMod.ctf.CtfWorldProtection
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.modes.ActiveModeGuard
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
-import ru.lavafrai.svogame.gameMod.svoex.mixin.SvoexWorldProtection
+import ru.lavafrai.svogame.gameMod.svoex.SvoexWorldProtection
 
 /**
  * Platform entry point called by bytecode mixins.
