@@ -1,0 +1,13 @@
+package ru.lavafrai.svogame.gameMod.common.network
+
+import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
+import ru.lavafrai.svogame.shared.models.requests.EditStopRequest
+import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
+import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
+
+sealed class EventServerCommand {
+    class WipeRequest(val request: PregameWipeRequest): EventServerCommand()
+    class PrepareGame(val request: PrepareGameRequest): EventServerCommand()
+    class AddPlayer(val request: AddPlayerRequest): EventServerCommand()
+    class EditStop(val request: EditStopRequest): EventServerCommand()
+}

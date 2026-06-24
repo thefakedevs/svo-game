@@ -470,7 +470,7 @@ CTF/event server команды регистрируются только ког
 | `WinCommand` | Админское завершение игры победой команды. |
 | `SkipPrepCommand` | Пропуск preparation. |
 | `StateCommand` | Диагностика текущего state, phase, flag stand и т.п. |
-| `TestModeCommands` | Локальные/test helpers для wipe/prepare/mapinfo emulation. |
+| `CtfTestCommands` | Локальные/test helpers для wipe/prepare/mapinfo emulation. |
 | `ModerateCommand` | Moderation helpers, guarded by runtime. |
 
 CTF-specific команды должны проверять active mode, чтобы не влиять на новый режим.
@@ -550,10 +550,10 @@ interface EventGameMode {
 | `velocityPlugin/src/main/kotlin/ru/lavafrai/svogame/velocity/SvoVelocityPlugin.kt` | Start/cancel/finish pipeline. |
 | `velocityPlugin/src/main/kotlin/ru/lavafrai/svogame/velocity/connector/*` | Proxy-to-event message connector. |
 | `velocityPlugin/src/main/kotlin/ru/lavafrai/svogame/velocity/catalog/EventServerCatalog.kt` | Autocomplete catalog reader. |
-| `gameMod/src/main/kotlin/ru/lavafrai/svogame/gameMod/server/GameController.kt` | Event server state machine and current CTF logic. |
-| `gameMod/src/main/kotlin/ru/lavafrai/svogame/gameMod/mode/*` | Mode registry, active mode guard, capabilities publisher. |
-| `gameMod/src/main/kotlin/ru/lavafrai/svogame/gameMod/listeners/*` | Current event listeners and guard style. |
-| `gameMod/src/main/kotlin/ru/lavafrai/svogame/gameMod/mc/entity/*` | CTF flag entity and interaction logic. |
+| `gameMod/src/main/kotlin/ru/lavafrai/svogame/gameMod/bootstrap/runtime/EventServerRuntime.kt` | Bootstrap lifecycle host and transport/state orchestration. |
+| `gameMod/src/main/kotlin/ru/lavafrai/svogame/gameMod/shared/modes/*` | Mode registry, active mode guard, capabilities publisher. |
+| `gameMod/src/main/kotlin/ru/lavafrai/svogame/gameMod/<mode>/listeners/*` | Mode-owned Forge listeners and guard style. |
+| `gameMod/src/main/kotlin/ru/lavafrai/svogame/gameMod/ctf/entity/*` | CTF flag entity and interaction logic. |
 | `startup/src/main/kotlin/Main.kt` | Map extraction and `mapinfo.json` generation. |
 
 ## Short mental model
