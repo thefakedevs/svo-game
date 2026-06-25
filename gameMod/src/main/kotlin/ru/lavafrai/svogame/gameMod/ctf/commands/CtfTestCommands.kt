@@ -21,8 +21,8 @@ import java.util.UUID
 
 class CtfTestCommands(
     private val config: ServerConfig,
-    private val network: NetworkConnector,
-    private val startup: StartupConnector,
+    private val networkProvider: () -> NetworkConnector?,
+    private val startupProvider: () -> StartupConnector?,
 ) {
     private val logger = LogUtils.getLogger()
 
@@ -40,6 +40,7 @@ class CtfTestCommands(
                         .then(
                             Commands.argument("map", StringArgumentType.string())
                                 .executes { context ->
+                                    val network = networkProvider() ?: return@executes failRuntimeUnavailable(context)
                                     val mapId = StringArgumentType.getString(context, "map")
                                     val request = PregameWipeRequest(MapId(mapId))
                                     network.events.trySend(EventServerCommand.WipeRequest(request))
@@ -51,6 +52,7 @@ class CtfTestCommands(
                 .then(
                     Commands.literal("prepare")
                         .executes { context ->
+                            val network = networkProvider() ?: return@executes failRuntimeUnavailable(context)
                             val players = context.source.server.playerList.players.map { it.uuid.toPlayerId() }
 
                             val shuffled = players.shuffled()
@@ -73,6 +75,7 @@ class CtfTestCommands(
                 .then(
                     Commands.literal("emulatemap")
                         .executes { context ->
+                            val startup = startupProvider() ?: return@executes failRuntimeUnavailable(context)
                             val player = context.source.player
                             if (player == null) {
                                 context.source.sendFailure(Component.literal("Command must be executed by a player"))
@@ -121,5 +124,10 @@ class CtfTestCommands(
                         }
                 )
         )
+    }
+
+    private fun failRuntimeUnavailable(context: com.mojang.brigadier.context.CommandContext<CommandSourceStack>): Int {
+        context.source.sendFailure(Component.literal("SVO game runtime is not initialized"))
+        return 0
     }
 }

@@ -3,6 +3,7 @@ package ru.lavafrai.svogame.gameMod.bootstrap
 import net.minecraftforge.api.distmarker.Dist
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.event.server.ServerAboutToStartEvent
+import net.minecraftforge.event.server.ServerStartedEvent
 import net.minecraftforge.event.server.ServerStoppedEvent
 import net.minecraftforge.eventbus.api.IEventBus
 import net.minecraftforge.eventbus.api.SubscribeEvent
@@ -48,6 +49,7 @@ class SvoGameMod {
         GameModeRegistry.register(ExtractionMode)
 
         MinecraftForge.EVENT_BUS.register(this)
+        commandManager = CommandManager().also(MinecraftForge.EVENT_BUS::register)
         if (FMLEnvironment.dist == Dist.CLIENT) {
             modBus.register(ClientSetup)
         }
@@ -77,8 +79,15 @@ class SvoGameMod {
         setRuntimeEnabled(true)
         logger.info("[$MOD_ID] Initializing MatchController (dist=${FMLEnvironment.dist})")
         matchController = MatchController(event.server)
-        commandManager = CommandManager().also(MinecraftForge.EVENT_BUS::register)
         moderatorListener = ModeratorListener { isRuntimeEnabled() }.also(MinecraftForge.EVENT_BUS::register)
+    }
+
+    @SubscribeEvent
+    fun onServerStarted(event: ServerStartedEvent) {
+        val controller = matchController ?: return
+        if (controller.server !== event.server) return
+
+        controller.onServerStarting()
     }
 
     @SubscribeEvent
@@ -86,9 +95,7 @@ class SvoGameMod {
         val controller = matchController ?: return
         if (controller.server !== event.server) return
 
-        commandManager?.let(MinecraftForge.EVENT_BUS::unregister)
         moderatorListener?.let(MinecraftForge.EVENT_BUS::unregister)
-        commandManager = null
         moderatorListener = null
         controller.closeRuntimeAccess()
         matchController = null

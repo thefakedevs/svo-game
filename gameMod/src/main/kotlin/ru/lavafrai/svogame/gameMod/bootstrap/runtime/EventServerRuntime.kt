@@ -218,13 +218,10 @@ class EventServerRuntime(
             logger.error("[${SvoGameMod.MOD_ID}] Failed to register SafezoneListener", e)
         }
 
-        commandRouterJob = commandRouter.start()
-
-        onServerStarting()
     }
 
     fun onServerStarting() {
-        logger.info("Server starting event received")
+        logger.info("Server started event received")
 
         val rawLoadedState = network.loadStateOrNull()
         val loadedState = hydrateExtractionState(rawLoadedState)
@@ -260,6 +257,10 @@ class EventServerRuntime(
                 scheduleJobsForCurrentState()
             }
             else -> {}
+        }
+
+        if (commandRouterJob == null) {
+            commandRouterJob = commandRouter.start()
         }
     }
 
