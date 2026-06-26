@@ -7,15 +7,15 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.ItemStack
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionDeathCardStatus
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPlayerStatus
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
 import java.util.UUID
 
-/** Owns SVOEX dog-tag POI interaction rules and channel start validation. */
+/** Owns SVOEX dog-tag indexed-block interaction rules and channel start validation. */
 class SvoexPoiUseCase(
     private val server: MinecraftServer,
     private val logger: Logger,
@@ -29,28 +29,27 @@ class SvoexPoiUseCase(
         return deathCards.handlePickup(player, stack, extraction)
     }
 
-    fun handlePoiUse(
+    fun handleIndexedBlockUse(
         player: ServerPlayer,
-        blockEntity: ExtractionPoiBlockEntity,
-        poiType: ExtractionPoiType,
+        blockRef: SvoexIndexedBlockRef,
         hand: InteractionHand,
     ): Boolean {
         val extraction = (stateProvider() as? GameServerState.InGame)?.extractionState
         if (extraction == null) {
             player.sendSystemMessage(Component.literal("[SVOEX] This terminal works only during an extraction match."))
-            logger.info("[SVOEX] POI interaction rejected reason=no_active_extraction poiId=${blockEntity.poiId} type=${poiType.id} player=${player.uuid}")
+            logger.info("[SVOEX] POI interaction rejected reason=no_active_extraction blockId=${blockRef.id} type=${blockRef.type.id} player=${player.uuid}")
             return true
         }
         val playerStatus = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
         if (playerStatus != ExtractionPlayerStatus.ALIVE) {
             player.sendSystemMessage(Component.literal("[SVOEX] Eliminated players cannot use extraction terminals."))
-            logger.info("[SVOEX] POI interaction rejected reason=player_not_alive status=$playerStatus poiId=${blockEntity.poiId} type=${poiType.id} player=${player.uuid}")
+            logger.info("[SVOEX] POI interaction rejected reason=player_not_alive status=$playerStatus blockId=${blockRef.id} type=${blockRef.type.id} player=${player.uuid}")
             return true
         }
         val stack = dogTagStackForInteraction(player, hand)
         if (!dogTags.isDogTag(stack)) {
             player.sendSystemMessage(Component.literal("[SVOEX] Hold a dog tag to use this terminal."))
-            logger.info("[SVOEX] POI interaction rejected reason=missing_dog_tag poiId=${blockEntity.poiId} type=${poiType.id} player=${player.uuid}")
+            logger.info("[SVOEX] POI interaction rejected reason=missing_dog_tag blockId=${blockRef.id} type=${blockRef.type.id} player=${player.uuid}")
             return true
         }
         if (dogTags.isFromAnotherMatch(stack)) {
@@ -58,9 +57,9 @@ class SvoexPoiUseCase(
             logger.info("[SVOEX] Invalid death card rejected reason=another_match player=${player.uuid}")
             return true
         }
-        return when (poiType) {
-            ExtractionPoiType.REVIVE_BEACON -> handleReviveBeaconUse(player, stack, blockEntity, extraction)
-            ExtractionPoiType.BOUNTY_TERMINAL -> handleBountyTerminalUse(player, stack, blockEntity, extraction)
+        return when (blockRef.type) {
+            SvoexIndexedBlockType.REVIVE_BEACON -> handleReviveBeaconUse(player, stack, blockRef, extraction)
+            SvoexIndexedBlockType.BOUNTY_TERMINAL -> handleBountyTerminalUse(player, stack, blockRef, extraction)
             else -> false
         }
     }
@@ -75,14 +74,14 @@ class SvoexPoiUseCase(
     private fun handleReviveBeaconUse(
         player: ServerPlayer,
         stack: ItemStack,
-        blockEntity: ExtractionPoiBlockEntity,
+        blockRef: SvoexIndexedBlockRef,
         extraction: ExtractionMatchState,
     ): Boolean {
         val deathId = dogTags.deathId(stack)
-        logger.info("[SVOEX] Revive requested poiId=${blockEntity.poiId} player=${player.uuid} deathId=${deathId ?: "-"}")
+        logger.info("[SVOEX] Revive requested blockId=${blockRef.id} player=${player.uuid} deathId=${deathId ?: "-"}")
         if (!channels.isReviveAllowedInPhase(extraction.phase)) {
             player.sendSystemMessage(Component.literal("[SVOEX] Revive is unavailable during ${extraction.phase}."))
-            logger.info("[SVOEX] Revive rejected reason=phase_closed phase=${extraction.phase} poiId=${blockEntity.poiId} player=${player.uuid}")
+            logger.info("[SVOEX] Revive rejected reason=phase_closed phase=${extraction.phase} blockId=${blockRef.id} player=${player.uuid}")
             return true
         }
         val card = deathId?.let { extraction.deathCards[it] }
@@ -118,18 +117,18 @@ class SvoexPoiUseCase(
             card = card,
             actorSquad = actorSquad,
             ownerUuid = owner.uuid,
-            blockEntity = blockEntity,
+            blockRef = blockRef,
         )
     }
 
     private fun handleBountyTerminalUse(
         player: ServerPlayer,
         stack: ItemStack,
-        blockEntity: ExtractionPoiBlockEntity,
+        blockRef: SvoexIndexedBlockRef,
         extraction: ExtractionMatchState,
     ): Boolean {
         val deathId = dogTags.deathId(stack)
-        logger.info("[SVOEX] Bounty requested poiId=${blockEntity.poiId} player=${player.uuid} deathId=${deathId ?: "-"}")
+        logger.info("[SVOEX] Bounty requested blockId=${blockRef.id} player=${player.uuid} deathId=${deathId ?: "-"}")
         val card = deathId?.let { extraction.deathCards[it] }
             ?: dogTags.fallbackCard(stack)
         if (card.status == ExtractionDeathCardStatus.CONFIRMED || card.status == ExtractionDeathCardStatus.REVIVED) {
@@ -156,7 +155,7 @@ class SvoexPoiUseCase(
             card = card,
             actorSquad = actorSquad,
             ownerUuid = ownerUuid,
-            blockEntity = blockEntity,
+            blockRef = blockRef,
         )
     }
 

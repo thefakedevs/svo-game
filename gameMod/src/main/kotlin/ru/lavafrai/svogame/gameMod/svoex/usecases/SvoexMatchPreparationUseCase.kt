@@ -1,9 +1,11 @@
 package ru.lavafrai.svogame.gameMod.svoex.usecases
 
 import kotlinx.datetime.Instant
+import net.minecraft.server.MinecraftServer
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockDefinitions
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPhase
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPlayerStatus
@@ -20,6 +22,7 @@ data class PreparedExtractionMatch(
 
 /** Builds SVOEX match state from transport boot data. */
 class SvoexMatchPreparationUseCase(
+    private val server: MinecraftServer,
     private val logger: Logger,
     private val config: ServerConfig,
 ) {
@@ -30,18 +33,28 @@ class SvoexMatchPreparationUseCase(
     ): PreparedExtractionMatch {
         val roster = bootSpec.roster
         val players = (roster.sides.flatMap { it.players } + roster.spectators).distinctBy { it.uuid }
-        val mapDefinition = ExtractionMapDefinitionService.loadOrCreateTemplateDefinition(bootSpec.mapId.id, mapInfo)
-            .onSuccess { definition ->
+        val indexedSnapshots = SvoexIndexedBlockDefinitions.snapshots(server)
+        val mapDefinition = if (indexedSnapshots.isNotEmpty()) {
+            ExtractionMapDefinitionService.buildDefinition(bootSpec.mapId.id, mapInfo, indexedSnapshots).also { definition ->
                 val report = ExtractionMapDefinitionService.validateDefinition(definition)
                 logger.info(
-                    "[SVOEX] Generated map definition loaded mapId=${definition.mapId} pois=${definition.pois.size} errors=${report.errors} warnings=${report.warnings}"
+                    "[SVOEX] Indexed map definition built mapId=${definition.mapId} blocks=${indexedSnapshots.size} errors=${report.errors} warnings=${report.warnings}"
                 )
             }
-            .onFailure { error ->
-                logger.warn("[SVOEX] Generated map definition not loaded mapId=${bootSpec.mapId.id} reason=${error.message}")
-            }
-            .getOrNull()
-        val extractionState = ExtractionMatchState(
+        } else {
+            ExtractionMapDefinitionService.loadOrCreateTemplateDefinition(bootSpec.mapId.id, mapInfo)
+                .onSuccess { definition ->
+                    val report = ExtractionMapDefinitionService.validateDefinition(definition)
+                    logger.info(
+                        "[SVOEX] Generated map definition loaded mapId=${definition.mapId} pois=${definition.pois.size} errors=${report.errors} warnings=${report.warnings}"
+                    )
+                }
+                .onFailure { error ->
+                    logger.warn("[SVOEX] Generated map definition not loaded mapId=${bootSpec.mapId.id} reason=${error.message}")
+                }
+                .getOrNull()
+        }
+val extractionState = ExtractionMatchState(
             phase = ExtractionPhase.WARMUP,
             phaseEndsAtEpochMillis = now.toEpochMilliseconds(),
             roster = roster,
@@ -68,6 +81,8 @@ class SvoexMatchPreparationUseCase(
 
         return PreparedExtractionMatch(ongoingGame, extractionState)
     }
+
+
     private fun totalDurationSeconds(): Long {
         val extraction = config.extraction
         return extraction.activeSeconds.coerceAtLeast(1L) +

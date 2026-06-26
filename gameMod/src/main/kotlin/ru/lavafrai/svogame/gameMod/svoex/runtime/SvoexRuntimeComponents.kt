@@ -79,7 +79,6 @@ class SvoexRuntimeComponents(
             currentState = state,
             operationMaps = operationMaps,
             kits = kits,
-            world = world,
             squadIdForPlayer = { player ->
                 (state() as? GameServerState.InGame)?.extractionState?.roster?.sides
                     ?.firstOrNull { side -> side.players.any { it.uuid == player.uuid } }
@@ -98,11 +97,11 @@ class SvoexRuntimeComponents(
             prepareGame = prepareGame,
             isExtractionActive = { (state() as? GameServerState.InGame)?.extractionState != null },
             preparePlayer = playerRuntime::prepare,
-            teleportPlayerToSpawn = { player -> currentGame()?.let { game -> playerRuntime.teleportToSpawn(player, game) } },
+            teleportPlayerToSpawn = { player -> currentGame()?.let { playerRuntime.teleportToSpawn(player) } },
         )
     }
 
-    val matchPreparation by lazy { SvoexMatchPreparationUseCase(logger, config) }
+    val matchPreparation by lazy { SvoexMatchPreparationUseCase(server, logger, config) }
     val matchStart by lazy { SvoexMatchStartUseCase(matchPreparation) }
     val stateHydration by lazy { SvoexStateHydrationUseCase(logger) }
 

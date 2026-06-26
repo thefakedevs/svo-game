@@ -7,6 +7,7 @@ import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.common.startup.StartupConnector
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockDefinitions
 import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.MapId
 import ru.lavafrai.svogame.shared.models.MapInfoResult
@@ -79,7 +80,7 @@ class SvoexLocalSessionUseCase(
             val definition = ExtractionMapDefinitionService.buildDefinition(
                 mapId = mapId,
                 mapInfo = mapInfo,
-                pois = ExtractionMapDefinitionService.snapshotLoadedPois(),
+                pois = SvoexIndexedBlockDefinitions.snapshots(player.server),
             )
             ExtractionMapDefinitionService.exportDefinition(definition)
             turnState(GameServerState.Idle)

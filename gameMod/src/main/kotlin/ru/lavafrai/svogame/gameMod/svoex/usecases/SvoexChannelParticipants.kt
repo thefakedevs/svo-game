@@ -37,7 +37,7 @@ internal class SvoexChannelParticipants(
     fun teleportRevivedPlayer(player: ServerPlayer, channel: SvoexChannel) {
         val level = server.getLevel(channel.levelKey) ?: server.overworld()
         player.teleportTo(level, channel.x, channel.y + 1.0, channel.z, player.yRot, player.xRot)
-        logger.info("[SVOEX] Player revived at beacon player=${player.uuid} poiId=${channel.poiId} pos=${channel.x},${channel.y + 1.0},${channel.z}")
+        logger.info("[SVOEX] Player revived at beacon player=${player.uuid} indexedBlockId=${channel.indexedBlockId} pos=${channel.x},${channel.y + 1.0},${channel.z}")
     }
 
     private fun livingOnlinePlayersInSquad(squadId: String, extraction: ExtractionMatchState): List<ServerPlayer> {

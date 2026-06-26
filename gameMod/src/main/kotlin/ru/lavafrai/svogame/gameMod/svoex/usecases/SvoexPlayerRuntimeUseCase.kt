@@ -4,10 +4,8 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.ItemStack
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
-import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 
 /** Player-facing SVOEX actions, guarded by the current extraction match state. */
 class SvoexPlayerRuntimeUseCase(
@@ -34,17 +32,15 @@ class SvoexPlayerRuntimeUseCase(
     fun pickUpDogTag(player: ServerPlayer, stack: ItemStack): Boolean =
         poi.handleDogTagPickup(player, stack)
 
-    fun usePoi(
+    fun useIndexedBlock(
         player: ServerPlayer,
-        blockEntity: ExtractionPoiBlockEntity,
-        poiType: ExtractionPoiType,
+        blockRef: SvoexIndexedBlockRef,
         hand: InteractionHand,
-    ): Boolean = poi.handlePoiUse(player, blockEntity, poiType, hand)
+    ): Boolean = poi.handleIndexedBlockUse(player, blockRef, hand)
 
-    fun teleportToSpawn(player: ServerPlayer, game: OngoingGame): Boolean {
+    fun teleportToSpawn(player: ServerPlayer): Boolean {
         val extraction = currentExtraction() ?: return false
-        spawn.teleportPlayerToSpawn(player, extraction, game)
-        return true
+        return spawn.teleportPlayerToSpawn(player, extraction)
     }
 
     fun shouldTeleportToSpawn(player: ServerPlayer): Boolean =

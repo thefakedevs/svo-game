@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer
 import ru.lavafrai.svogame.gameMod.shared.platform.ServerNotificationGateway
 import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPhase
@@ -154,7 +154,7 @@ class SvoexPhaseUseCase(
     private fun selectExpectedExtractionZones(extraction: ExtractionMatchState): List<String> {
         return extraction.mapDefinition
             ?.pois
-            ?.filter { it.type == ExtractionMapDefinitionService.RUNTIME_EXTRACTION_ZONE || it.type == ExtractionPoiType.EXTRACTION_ZONE_MARKER.id }
+            ?.filter { it.type == ExtractionMapDefinitionService.RUNTIME_EXTRACTION_ZONE || it.type == SvoexIndexedBlockType.EXTRACTION_ZONE_MARKER.id }
             ?.sortedBy { it.id }
             ?.map { it.id }
             ?.take(5)

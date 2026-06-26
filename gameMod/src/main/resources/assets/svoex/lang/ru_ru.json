@@ -9,5 +9,6 @@
   "block.svoex.reinforced_glass": "SVOEX Укрепленное стекло",
   "item.svoex.operation_map": "SVOEX Операционная карта",
   "item.svoex.intel_map_fragment": "SVOEX Фрагмент разведкарты",
-  "item.svoex.dog_tag": "SVOEX Жетон"
+  "item.svoex.dog_tag": "SVOEX Жетон",
+  "itemGroup.svoex.blocks": "SVOEX Блоки"
 }

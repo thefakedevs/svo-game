@@ -27,16 +27,16 @@ class SvoexMatchStartUseCase(
     ): Result<PreparedSvoexMatchStart> {
         val spec = bootSpec
             ?: return Result.failure(IllegalStateException("Extraction MatchBootSpec is missing"))
-        val prepared = preparation.prepare(spec, now, mapInfo)
-        val envelope = MatchState(prepared.game, GameModeIds.EXTRACTION)
-        return Result.success(
+        return runCatching {
+            val prepared = preparation.prepare(spec, now, mapInfo)
+            val envelope = MatchState(prepared.game, GameModeIds.EXTRACTION)
             PreparedSvoexMatchStart(
                 game = prepared.game,
                 extraction = prepared.extraction,
                 state = GameServerState.InGame(
                     ExtractionMatchStateCodec.write(envelope, prepared.extraction),
                 ),
-            ),
-        )
+            )
+        }
     }
 }

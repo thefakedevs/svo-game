@@ -1,6 +1,10 @@
 package ru.lavafrai.svogame.gameMod.svoex.usecases
 
+import net.minecraft.core.registries.Registries
+import net.minecraft.resources.ResourceKey
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
@@ -20,7 +24,7 @@ class SvoexSpawnUseCase(
         return status == ExtractionPlayerStatus.ALIVE
     }
 
-    fun teleportPlayerToSpawn(player: ServerPlayer, extraction: ExtractionMatchState, game: OngoingGame) {
+    fun teleportPlayerToSpawn(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
         val sideIndex = extraction.roster.sides.indexOfFirst { side ->
             side.players.any { it.uuid == player.uuid }
         }.coerceAtLeast(0)
@@ -48,16 +52,27 @@ class SvoexSpawnUseCase(
             logger.info(
                 "[SVOEX] Player teleported near living squadmate playerUuid=${player.uuid} squad=$squadId squadmate=${existingSquadmate.uuid} pos=${existingSquadmate.x + offsetX},${existingSquadmate.y},${existingSquadmate.z + offsetZ}"
             )
-            return
+            return true
         }
 
         val spawnPoi = chooseSpawnForNewSquad(extraction, sideIndex, player.uuid)
-        val level = server.overworld()
-        val spawnX = spawnPoi?.pos?.x?.toDouble()?.plus(0.5) ?: game.mapInfo.attackRespawn.x.toDouble().plus(0.5)
-        val spawnY = spawnPoi?.pos?.y?.toDouble()?.plus(1.0) ?: game.mapInfo.attackRespawn.y.toDouble().plus(0.5)
-        val spawnZ = spawnPoi?.pos?.z?.toDouble()?.plus(0.5) ?: game.mapInfo.attackRespawn.z.toDouble().plus(0.5)
+        if (spawnPoi == null) {
+            logger.warn("[SVOEX] No extraction squad spawn marker available, using world spawn playerUuid=${player.uuid} squad=$squadId squadIndex=$sideIndex")
+            teleportToWorldSpawn(player)
+            return true
+        }
+        val level = levelForDimension(spawnPoi.dimension)
+        if (level == null) {
+            logger.warn("[SVOEX] Extraction squad spawn marker has unknown dimension, using world spawn playerUuid=${player.uuid} poiId=${spawnPoi.id} dimension=${spawnPoi.dimension}")
+            teleportToWorldSpawn(player)
+            return true
+        }
+
+        val spawnX = spawnPoi.pos.x.toDouble() + 0.5
+        val spawnY = spawnPoi.pos.y.toDouble() + 1.0
+        val spawnZ = spawnPoi.pos.z.toDouble() + 0.5
         val (offsetX, offsetZ) = spawnOffset(playerIndexInSide)
-        val yaw = spawnPoi?.facing?.let(::facingToYaw) ?: player.yRot
+        val yaw = spawnPoi.facing?.let(::facingToYaw) ?: player.yRot
         player.teleportTo(
             level,
             spawnX + offsetX,
@@ -67,10 +82,10 @@ class SvoexSpawnUseCase(
             player.xRot,
         )
         logger.info(
-            "[SVOEX] Player teleported to extraction spawn playerUuid=${player.uuid} squad=$squadId squadIndex=$sideIndex poiId=${spawnPoi?.id ?: "-"} selection=${if (spawnPoi != null) "farthest_from_alive" else "fallback_mapinfo"}"
+            "[SVOEX] Player teleported to extraction spawn playerUuid=${player.uuid} squad=$squadId squadIndex=$sideIndex poiId=${spawnPoi.id} dimension=${spawnPoi.dimension} selection=farthest_from_alive"
         )
+        return true
     }
-
     private fun isSquadParticipant(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
         return extraction.roster.sides.any { side -> side.players.any { it.uuid == player.uuid } }
     }
@@ -124,6 +139,26 @@ class SvoexSpawnUseCase(
             2 -> 0.0 to step
             else -> step to step
         }
+    }
+
+    private fun teleportToWorldSpawn(player: ServerPlayer) {
+        val level = server.overworld()
+        val spawn = level.sharedSpawnPos
+        player.teleportTo(
+            level,
+            spawn.x.toDouble() + 0.5,
+            spawn.y.toDouble() + 0.5,
+            spawn.z.toDouble() + 0.5,
+            player.yRot,
+            player.xRot,
+        )
+        logger.info("[SVOEX] Player teleported to world spawn playerUuid=${player.uuid} pos=${spawn.x},${spawn.y},${spawn.z}")
+    }
+
+    private fun levelForDimension(dimension: String): ServerLevel? {
+        val normalized = if (dimension.contains(":")) dimension else "minecraft:$dimension"
+        val location = ResourceLocation.tryParse(normalized) ?: return null
+        return server.getLevel(ResourceKey.create(Registries.DIMENSION, location))
     }
 
     private fun facingToYaw(facing: String): Float {

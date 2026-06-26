@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.MapItem
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapBounds
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionPoiDefinition
@@ -31,7 +31,7 @@ class SvoexOperationMapUseCase(
     fun initialKnowledge(extraction: ExtractionMatchState): Set<String> {
         return extraction.mapDefinition
             ?.pois
-            ?.filter { poi -> poi.type != ExtractionPoiType.LOOT_CONTAINER.id }
+            ?.filter { poi -> poi.type != SvoexIndexedBlockType.LOOT_CONTAINER.id }
             ?.map { it.id }
             ?.toSet()
             ?: emptySet()
@@ -181,12 +181,12 @@ class SvoexOperationMapUseCase(
     private fun intelRevealCandidates(extraction: ExtractionMatchState, revealRule: String): List<String> {
         val pois = extraction.mapDefinition?.pois ?: return emptyList()
         return when (revealRule.lowercase()) {
-            "loot" -> pois.filter { it.type == ExtractionPoiType.LOOT_CONTAINER.id }
-            "revive" -> pois.filter { it.type == ExtractionPoiType.REVIVE_BEACON.id }
-            "bounty" -> pois.filter { it.type == ExtractionPoiType.BOUNTY_TERMINAL.id }
-            "extraction" -> pois.filter { it.type == ExtractionMapDefinitionService.RUNTIME_EXTRACTION_ZONE || it.type == ExtractionPoiType.EXTRACTION_ZONE_MARKER.id }
+            "loot" -> pois.filter { it.type == SvoexIndexedBlockType.LOOT_CONTAINER.id }
+            "revive" -> pois.filter { it.type == SvoexIndexedBlockType.REVIVE_BEACON.id }
+            "bounty" -> pois.filter { it.type == SvoexIndexedBlockType.BOUNTY_TERMINAL.id }
+            "extraction" -> pois.filter { it.type == ExtractionMapDefinitionService.RUNTIME_EXTRACTION_ZONE || it.type == SvoexIndexedBlockType.EXTRACTION_ZONE_MARKER.id }
             "all" -> pois
-            else -> pois.filter { it.type == ExtractionPoiType.LOOT_CONTAINER.id }
+            else -> pois.filter { it.type == SvoexIndexedBlockType.LOOT_CONTAINER.id }
         }.map { it.id }
     }
 

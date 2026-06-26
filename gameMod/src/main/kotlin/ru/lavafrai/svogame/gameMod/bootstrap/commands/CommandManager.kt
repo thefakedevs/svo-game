@@ -24,8 +24,7 @@ import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
 import ru.lavafrai.svogame.gameMod.svoex.api.SvoexGameAccess
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
 import ru.lavafrai.svogame.gameMod.svoex.commands.ExtractionCommand
 import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.SvoTeam
@@ -84,10 +83,8 @@ class CommandManager {
             currentControllerOrNull()?.stopLocalExtractionSession() ?: missingRuntime()
         override fun giveLocalOperationMap(player: ServerPlayer): Result<Int> =
             currentControllerOrNull()?.giveLocalOperationMap(player) ?: Result.failure(runtimeUnavailable())
-        override fun onRuntimeExtractionPoiPlaced(blockEntity: ExtractionPoiBlockEntity) =
-            currentController().onRuntimeExtractionPoiPlaced(blockEntity)
-        override fun repairExtractionPoisFromDefinition(mapId: String): Boolean =
-            currentControllerOrNull()?.repairExtractionPoisFromDefinition(mapId) == true
+        override fun repairExtractionIndexedBlocksFromDefinition(mapId: String): Boolean =
+            currentControllerOrNull()?.repairExtractionIndexedBlocksFromDefinition(mapId) == true
         override fun preparePlayer(player: ServerPlayer) = currentController().preparePlayer(player)
         override fun handleExtractionPlayerJoin(player: ServerPlayer) = currentController().handleExtractionPlayerJoin(player)
         override fun handleExtractionPlayerDeath(player: ServerPlayer) = currentController().handleExtractionPlayerDeath(player)
@@ -96,12 +93,11 @@ class CommandManager {
             currentControllerOrNull()?.handleExtractionDogTagPickup(player, stack) == true
         override fun useExtractionIntel(player: ServerPlayer, stack: ItemStack): Boolean =
             currentControllerOrNull()?.useExtractionIntel(player, stack) == true
-        override fun handleExtractionPoiUse(
+        override fun handleExtractionIndexedBlockUse(
             player: ServerPlayer,
-            blockEntity: ExtractionPoiBlockEntity,
-            poiType: ExtractionPoiType,
+            blockRef: SvoexIndexedBlockRef,
             hand: InteractionHand,
-        ): Boolean = currentControllerOrNull()?.handleExtractionPoiUse(player, blockEntity, poiType, hand) == true
+        ): Boolean = currentControllerOrNull()?.handleExtractionIndexedBlockUse(player, blockRef, hand) == true
         override fun teleportPlayerToSpawn(player: ServerPlayer) = currentController().teleportPlayerToSpawn(player)
         override fun shouldTeleportPlayerToSpawn(player: ServerPlayer): Boolean =
             currentControllerOrNull()?.shouldTeleportPlayerToSpawn(player) == true

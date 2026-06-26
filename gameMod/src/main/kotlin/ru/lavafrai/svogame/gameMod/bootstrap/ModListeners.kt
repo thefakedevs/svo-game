@@ -2,6 +2,7 @@ package ru.lavafrai.svogame.gameMod.bootstrap
 
 import net.minecraftforge.common.MinecraftForge
 import com.mojang.logging.LogUtils
+import ru.lavafrai.svogame.gameMod.indexed.IndexedBlockEvents
 
 /**
  * Unified listener registry.
@@ -13,6 +14,8 @@ object ModListeners {
     fun register() {
         logger.info("[SVOEX] Registering static Forge listeners")
         MinecraftForge.EVENT_BUS.register(this)
+        MinecraftForge.EVENT_BUS.register(IndexedBlockEvents)
+        logger.info("[SVOEX] Listener registered: IndexedBlockEvents")
         MinecraftForge.EVENT_BUS.register(TestModeListener)
         logger.info("[SVOEX] Listener registered: TestModeListener")
     }

@@ -1,7 +1,11 @@
 package ru.lavafrai.svogame.gameMod.svoex.content
 
+import net.minecraft.core.registries.Registries
+import net.minecraft.network.chat.Component
 import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks as VanillaBlocks
 import net.minecraft.world.level.block.entity.BlockEntityType
@@ -10,12 +14,13 @@ import net.minecraftforge.registries.DeferredRegister
 import net.minecraftforge.registries.ForgeRegistries
 import net.minecraftforge.registries.RegistryObject
 import ru.lavafrai.svogame.gameMod.common.SvoGameIds
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlock
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
 import ru.lavafrai.svogame.gameMod.svoex.authoring.ReinforcedBlock
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlock
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.item.IntelMapFragmentItem
 import ru.lavafrai.svogame.gameMod.svoex.item.OperationMapItem
+import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlock
+import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlockEntity
 
 /** Forge registrations owned exclusively by SVOEX content. */
 object SvoexContent {
@@ -23,21 +28,23 @@ object SvoexContent {
     val ITEMS: DeferredRegister<Item> = DeferredRegister.create(ForgeRegistries.ITEMS, SvoGameIds.SVOEX_ID)
     val BLOCK_ENTITIES: DeferredRegister<BlockEntityType<*>> =
         DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, SvoGameIds.SVOEX_ID)
+    val CREATIVE_TABS: DeferredRegister<CreativeModeTab> =
+        DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SvoGameIds.SVOEX_ID)
 
     val LOOT_CONTAINER: RegistryObject<Block> = BLOCKS.register(BlockIds.LOOT_CONTAINER) {
-        ExtractionPoiBlock(ExtractionPoiType.LOOT_CONTAINER)
+        LootContainerBlock()
     }
     val REVIVE_BEACON: RegistryObject<Block> = BLOCKS.register(BlockIds.REVIVE_BEACON) {
-        ExtractionPoiBlock(ExtractionPoiType.REVIVE_BEACON)
+        SvoexIndexedBlock(SvoexIndexedBlockType.REVIVE_BEACON)
     }
     val BOUNTY_TERMINAL: RegistryObject<Block> = BLOCKS.register(BlockIds.BOUNTY_TERMINAL) {
-        ExtractionPoiBlock(ExtractionPoiType.BOUNTY_TERMINAL)
+        SvoexIndexedBlock(SvoexIndexedBlockType.BOUNTY_TERMINAL)
     }
     val SQUAD_SPAWN_MARKER: RegistryObject<Block> = BLOCKS.register(BlockIds.SQUAD_SPAWN_MARKER) {
-        ExtractionPoiBlock(ExtractionPoiType.SQUAD_SPAWN_MARKER)
+        SvoexIndexedBlock(SvoexIndexedBlockType.SQUAD_SPAWN_MARKER)
     }
     val EXTRACTION_ZONE_MARKER: RegistryObject<Block> = BLOCKS.register(BlockIds.EXTRACTION_ZONE_MARKER) {
-        ExtractionPoiBlock(ExtractionPoiType.EXTRACTION_ZONE_MARKER)
+        SvoexIndexedBlock(SvoexIndexedBlockType.EXTRACTION_ZONE_MARKER)
     }
     val REINFORCED_CONCRETE: RegistryObject<Block> = BLOCKS.register(BlockIds.REINFORCED_CONCRETE) {
         ReinforcedBlock(VanillaBlocks.LIGHT_GRAY_CONCRETE)
@@ -61,23 +68,37 @@ object SvoexContent {
     val INTEL_MAP_FRAGMENT = ITEMS.register(ItemIds.INTEL_MAP_FRAGMENT) { IntelMapFragmentItem(Item.Properties().stacksTo(16)) }
     val DOG_TAG = ITEMS.register(ItemIds.DOG_TAG) { Item(Item.Properties().stacksTo(1)) }
 
-    val EXTRACTION_POI: RegistryObject<BlockEntityType<ExtractionPoiBlockEntity>> =
-        BLOCK_ENTITIES.register("extraction_poi") {
+    val LOOT_CONTAINER_BLOCK_ENTITY: RegistryObject<BlockEntityType<LootContainerBlockEntity>> =
+        BLOCK_ENTITIES.register("loot_container") {
             @Suppress("NULLABILITY_MISMATCH_BASED_ON_JAVA_ANNOTATIONS")
             BlockEntityType.Builder.of(
-                ::ExtractionPoiBlockEntity,
+                ::LootContainerBlockEntity,
                 LOOT_CONTAINER.get(),
-                REVIVE_BEACON.get(),
-                BOUNTY_TERMINAL.get(),
-                SQUAD_SPAWN_MARKER.get(),
-                EXTRACTION_ZONE_MARKER.get(),
             ).build(null)
         }
+
+    val SVOEX_BLOCKS_TAB: RegistryObject<CreativeModeTab> = CREATIVE_TABS.register("blocks") {
+        CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.svoex.blocks"))
+            .icon { ItemStack(LOOT_CONTAINER_ITEM.get()) }
+            .displayItems { _, output ->
+                output.accept(LOOT_CONTAINER_ITEM.get())
+                output.accept(REVIVE_BEACON_ITEM.get())
+                output.accept(BOUNTY_TERMINAL_ITEM.get())
+                output.accept(SQUAD_SPAWN_MARKER_ITEM.get())
+                output.accept(EXTRACTION_ZONE_MARKER_ITEM.get())
+                output.accept(REINFORCED_CONCRETE_ITEM.get())
+                output.accept(REINFORCED_METAL_ITEM.get())
+                output.accept(REINFORCED_GLASS_ITEM.get())
+            }
+            .build()
+    }
 
     fun register(modBus: IEventBus) {
         BLOCKS.register(modBus)
         ITEMS.register(modBus)
         BLOCK_ENTITIES.register(modBus)
+        CREATIVE_TABS.register(modBus)
     }
 
     object BlockIds {

@@ -1,18 +1,12 @@
 package ru.lavafrai.svogame.gameMod.svoex.definition
 
 import com.mojang.logging.LogUtils
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import net.minecraft.core.Direction
-import net.minecraft.server.level.ServerLevel
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionAuthoringRuntime
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.loot.ExtractionLootService
 import ru.lavafrai.svogame.shared.models.AABB
 import ru.lavafrai.svogame.shared.models.MapInfoResult
@@ -44,11 +38,6 @@ object ExtractionMapDefinitionService {
         }
     }
 
-    fun snapshotLoadedPois(): List<ExtractionPoiSnapshot> {
-        return ExtractionAuthoringRuntime.loadedPois()
-            .map { it.toSnapshot() }
-            .sortedWith(compareBy<ExtractionPoiSnapshot> { it.type }.thenBy { it.id })
-    }
 
     fun buildDefinition(
         mapId: String,
@@ -145,10 +134,10 @@ object ExtractionMapDefinitionService {
             add(templatePoi("spawn_south_west", RUNTIME_SQUAD_SPAWN, dimension, minX + quarterX / 2, y, maxZ - quarterZ / 2, "north"))
             add(templatePoi("spawn_south_east", RUNTIME_SQUAD_SPAWN, dimension, maxX - quarterX / 2, y, maxZ - quarterZ / 2, "north"))
 
-            add(templatePoi("revive_west", ExtractionPoiType.REVIVE_BEACON.id, dimension, centerX - quarterX, y, centerZ, "east", settings = reviveSettings(centerX - quarterX, y, centerZ)))
-            add(templatePoi("revive_east", ExtractionPoiType.REVIVE_BEACON.id, dimension, centerX + quarterX, y, centerZ, "west", settings = reviveSettings(centerX + quarterX, y, centerZ)))
-            add(templatePoi("bounty_north", ExtractionPoiType.BOUNTY_TERMINAL.id, dimension, centerX, y, centerZ - quarterZ, "south"))
-            add(templatePoi("bounty_south", ExtractionPoiType.BOUNTY_TERMINAL.id, dimension, centerX, y, centerZ + quarterZ, "north"))
+            add(templatePoi("revive_west", SvoexIndexedBlockType.REVIVE_BEACON.id, dimension, centerX - quarterX, y, centerZ, "east", settings = reviveSettings(centerX - quarterX, y, centerZ)))
+            add(templatePoi("revive_east", SvoexIndexedBlockType.REVIVE_BEACON.id, dimension, centerX + quarterX, y, centerZ, "west", settings = reviveSettings(centerX + quarterX, y, centerZ)))
+            add(templatePoi("bounty_north", SvoexIndexedBlockType.BOUNTY_TERMINAL.id, dimension, centerX, y, centerZ - quarterZ, "south"))
+            add(templatePoi("bounty_south", SvoexIndexedBlockType.BOUNTY_TERMINAL.id, dimension, centerX, y, centerZ + quarterZ, "north"))
 
             add(templatePoi("extraction_center", RUNTIME_EXTRACTION_ZONE, dimension, centerX, y, centerZ, "north", settings = extractionZoneSettings()))
             add(templatePoi("extraction_north", RUNTIME_EXTRACTION_ZONE, dimension, centerX, y, minZ + quarterZ, "south", settings = extractionZoneSettings()))
@@ -171,7 +160,7 @@ object ExtractionMapDefinitionService {
                 maxX - quarterX to maxZ - quarterZ,
             )
             containerPoints.forEachIndexed { index, (x, z) ->
-                add(templatePoi("container_${(index + 1).toString().padStart(2, '0')}", ExtractionPoiType.LOOT_CONTAINER.id, dimension, x, y, z, "north", preset = "common_t1"))
+                add(templatePoi("container_${(index + 1).toString().padStart(2, '0')}", SvoexIndexedBlockType.LOOT_CONTAINER.id, dimension, x, y, z, "north", settings = lootTableSettings("common_t1")))
             }
         }
 
@@ -211,6 +200,9 @@ object ExtractionMapDefinitionService {
             settings = settings,
         )
     }
+
+    private fun lootTableSettings(lootTableId: String): JsonObject =
+        JsonObject(mapOf("lootTableId" to JsonPrimitive(lootTableId)))
 
     private fun reviveSettings(x: Long, y: Long, z: Long): JsonObject {
         return JsonObject(
@@ -289,23 +281,15 @@ object ExtractionMapDefinitionService {
                     poiId = poi.id,
                 )
             }
-            if (poi.type == ExtractionPoiType.LOOT_CONTAINER.id) {
-                val preset = poi.preset ?: "common_t1"
-                val loadedPreset = ExtractionLootService.loadPresets()[preset]
-                if (loadedPreset == null && !ExtractionAuthoringRuntime.knownPreset(preset)) {
-                    issues += ExtractionValidationIssue(
-                        severity = ExtractionValidationSeverity.WARN,
-                        code = "unknown_container_preset",
-                        message = "Unknown container preset '$preset'",
-                        poiId = poi.id,
-                    )
-                }
-                val lootTable = loadedPreset?.lootTable
-                if (lootTable != null && ExtractionLootService.loadLootTables()[lootTable] == null) {
+            if (poi.type == SvoexIndexedBlockType.LOOT_CONTAINER.id) {
+                val lootTableId = poi.settings["lootTableId"]?.toString()?.trim('"')
+                    ?: poi.preset
+                    ?: "common_t1"
+                if (ExtractionLootService.loadLootTables()[lootTableId] == null) {
                     issues += ExtractionValidationIssue(
                         severity = ExtractionValidationSeverity.WARN,
                         code = "unknown_loot_table",
-                        message = "Unknown loot table '$lootTable' for preset '$preset'",
+                        message = "Unknown loot table '$lootTableId'",
                         poiId = poi.id,
                     )
                 }
@@ -318,7 +302,7 @@ object ExtractionMapDefinitionService {
                     poiId = poi.id,
                 )
             }
-            if (poi.type == ExtractionPoiType.REVIVE_BEACON.id && poi.settings["spawnPoints"] == null) {
+            if (poi.type == SvoexIndexedBlockType.REVIVE_BEACON.id && poi.settings["spawnPoints"] == null) {
                 issues += ExtractionValidationIssue(
                     severity = ExtractionValidationSeverity.WARN,
                     code = "revive_without_spawn_points",
@@ -328,14 +312,14 @@ object ExtractionMapDefinitionService {
             }
         }
 
-        if (pois.none { it.type == ExtractionPoiType.REVIVE_BEACON.id }) {
+        if (pois.none { it.type == SvoexIndexedBlockType.REVIVE_BEACON.id }) {
             issues += ExtractionValidationIssue(
                 severity = ExtractionValidationSeverity.ERROR,
                 code = "no_revive_points",
                 message = "No revive beacons found",
             )
         }
-        if (pois.none { it.type == ExtractionPoiType.BOUNTY_TERMINAL.id }) {
+        if (pois.none { it.type == SvoexIndexedBlockType.BOUNTY_TERMINAL.id }) {
             issues += ExtractionValidationIssue(
                 severity = ExtractionValidationSeverity.ERROR,
                 code = "no_bounty_terminals",
@@ -370,7 +354,7 @@ object ExtractionMapDefinitionService {
         issues: MutableList<ExtractionValidationIssue>,
     ) {
         val interactive = pois.filter {
-            it.type == ExtractionPoiType.REVIVE_BEACON.id || it.type == ExtractionPoiType.BOUNTY_TERMINAL.id
+            it.type == SvoexIndexedBlockType.REVIVE_BEACON.id || it.type == SvoexIndexedBlockType.BOUNTY_TERMINAL.id
         }
         for (leftIndex in interactive.indices) {
             for (rightIndex in leftIndex + 1 until interactive.size) {
@@ -390,51 +374,17 @@ object ExtractionMapDefinitionService {
     }
 
     private fun isKnownRuntimeType(type: String): Boolean {
-        return ExtractionPoiType.fromId(type) != null ||
+        return SvoexIndexedBlockType.fromId(type) != null ||
             type == RUNTIME_SQUAD_SPAWN ||
             type == RUNTIME_EXTRACTION_ZONE
-    }
-
-    private fun ExtractionPoiBlockEntity.toSnapshot(): ExtractionPoiSnapshot {
-        val state = blockState
-        val facing = state.properties
-            .firstOrNull { it.name == "facing" }
-            ?.let { property -> state.getValue(property).toString() }
-            ?: Direction.NORTH.serializedName
-        val dimension = (level as? ServerLevel)?.dimension()?.location()?.toString() ?: "minecraft:overworld"
-        val settings = parseSettings(settingsJson, poiId)
-        return ExtractionPoiSnapshot(
-            id = poiId,
-            type = poiType,
-            preset = preset,
-            settings = settings,
-            dimension = dimension,
-            x = blockPos.x.toLong(),
-            y = blockPos.y.toLong(),
-            z = blockPos.z.toLong(),
-            facing = facing,
-        )
-    }
-
-    private fun parseSettings(raw: String, poiId: String): JsonObject {
-        if (raw.isBlank()) return JsonObject(emptyMap())
-        return try {
-            json.parseToJsonElement(raw).jsonObject
-        } catch (e: SerializationException) {
-            logger.warn("[SVOEX] Invalid settingsJson poiId=$poiId error=${e.message}")
-            JsonObject(emptyMap())
-        } catch (e: IllegalArgumentException) {
-            logger.warn("[SVOEX] Invalid settingsJson poiId=$poiId error=${e.message}")
-            JsonObject(emptyMap())
-        }
     }
 
     private fun ExtractionPoiSnapshot.toDefinition(): ExtractionPoiDefinition {
         return ExtractionPoiDefinition(
             id = id,
             type = when (type) {
-                ExtractionPoiType.SQUAD_SPAWN_MARKER.id -> RUNTIME_SQUAD_SPAWN
-                ExtractionPoiType.EXTRACTION_ZONE_MARKER.id -> RUNTIME_EXTRACTION_ZONE
+                SvoexIndexedBlockType.SQUAD_SPAWN_MARKER.id -> RUNTIME_SQUAD_SPAWN
+                SvoexIndexedBlockType.EXTRACTION_ZONE_MARKER.id -> RUNTIME_EXTRACTION_ZONE
                 else -> type
             },
             pos = ExtractionBlockPos(x, y, z),

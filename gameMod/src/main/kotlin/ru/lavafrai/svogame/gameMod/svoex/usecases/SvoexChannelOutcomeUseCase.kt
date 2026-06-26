@@ -59,12 +59,12 @@ internal class SvoexChannelOutcomeUseCase(
         server.getLevel(channel.levelKey)?.playSound(null, channel.x, channel.y, channel.z, SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8f, 1.0f)
         squadNotifier.notify(
             channel.actorSquadId, extraction,
-            chat = "[SVOEX] Squadmate revived at beacon ${channel.poiId}.",
+            chat = "[SVOEX] Squadmate revived at beacon ${channel.indexedBlockId}.",
             title = "Revive complete",
-            subtitle = "Squadmate returned at ${channel.poiId}",
+            subtitle = "Squadmate returned at ${channel.indexedBlockId}",
         )
         owner.sendSystemMessage(Component.literal("[SVOEX] You were revived by your squad."))
-        logger.info("[SVOEX] Revive completed deathId=${card.deathId} owner=${owner.uuid} actor=${channel.actorUuid} poiId=${channel.poiId}")
+        logger.info("[SVOEX] Revive completed deathId=${card.deathId} owner=${owner.uuid} actor=${channel.actorUuid} indexedBlockId=${channel.indexedBlockId}")
         return SvoexChannelCompletion.Completed
     }
 
@@ -98,7 +98,7 @@ internal class SvoexChannelOutcomeUseCase(
         server.getLevel(channel.levelKey)?.playSound(null, channel.x, channel.y, channel.z, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 1.0f)
         squadNotifier.notify(
             channel.actorSquadId, extraction,
-            chat = "[SVOEX] Bounty confirmed at ${channel.poiId}: +${card.scoreValue}.",
+            chat = "[SVOEX] Bounty confirmed at ${channel.indexedBlockId}: +${card.scoreValue}.",
             title = "Bounty confirmed",
             subtitle = "+${card.scoreValue} squad score",
         )
@@ -112,7 +112,7 @@ internal class SvoexChannelOutcomeUseCase(
                     subtitle = "Revive unavailable",
                 )
             }
-        logger.info("[SVOEX] Bounty completed deathId=${card.deathId} squad=${channel.actorSquadId} actor=${channel.actorUuid} scoreAdded=${card.scoreValue} poiId=${channel.poiId}")
+        logger.info("[SVOEX] Bounty completed deathId=${card.deathId} squad=${channel.actorSquadId} actor=${channel.actorUuid} scoreAdded=${card.scoreValue} indexedBlockId=${channel.indexedBlockId}")
         return SvoexChannelCompletion.Completed
     }
 }

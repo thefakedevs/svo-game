@@ -5,7 +5,7 @@ import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPhase
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
 import ru.lavafrai.svogame.gameMod.svoex.model.withExtractionState
 
@@ -40,7 +40,7 @@ class SvoexStateHydrationUseCase(
             ?: return state
 
         val initiallyKnownPois = definition.pois
-            .filter { poi -> poi.type != ExtractionPoiType.LOOT_CONTAINER.id }
+            .filter { poi -> poi.type != SvoexIndexedBlockType.LOOT_CONTAINER.id }
             .map { poi -> poi.id }
             .toSet()
         val repairedKnowledge = extraction.roster.sides.fold(extraction.squadKnowledge) { knowledge, side ->
@@ -50,7 +50,7 @@ class SvoexStateHydrationUseCase(
         val extractionZoneIds = definition.pois
             .filter { poi ->
                 poi.type == ExtractionMapDefinitionService.RUNTIME_EXTRACTION_ZONE ||
-                    poi.type == ExtractionPoiType.EXTRACTION_ZONE_MARKER.id
+                    poi.type == SvoexIndexedBlockType.EXTRACTION_ZONE_MARKER.id
             }
             .sortedBy { poi -> poi.id }
             .map { poi -> poi.id }

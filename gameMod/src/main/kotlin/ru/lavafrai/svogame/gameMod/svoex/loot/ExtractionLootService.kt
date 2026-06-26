@@ -9,7 +9,6 @@ import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraftforge.registries.ForgeRegistries
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
 import java.io.File
 import java.util.UUID
 import java.util.Random
@@ -22,30 +21,10 @@ object ExtractionLootService {
         isLenient = true
     }
 
-    private val presetsFile = File("config/svoex/extraction/container_presets.json")
     private val lootTablesDir = File("config/svoex/extraction/loot_tables")
 
     @Volatile
-    private var cachedPresets: Map<String, ExtractionContainerPreset>? = null
-
-    @Volatile
     private var cachedTables: Map<String, ExtractionLootTableFile>? = null
-
-    fun loadPresets(): Map<String, ExtractionContainerPreset> {
-        cachedPresets?.let { return it }
-        ensureDefaultConfig()
-        val loaded = runCatching {
-            json.decodeFromString(ExtractionContainerPresetsFile.serializer(), presetsFile.readText())
-                .presets
-                .associateBy { it.id }
-        }.getOrElse { error ->
-            logger.warn("[SVOEX] Container presets load failed path=${presetsFile.path} error=${error.message}")
-            defaultPresets().presets.associateBy { it.id }
-        }
-        cachedPresets = loaded
-        logger.info("[SVOEX] Container presets loaded count=${loaded.size}")
-        return loaded
-    }
 
     fun loadLootTables(): Map<String, ExtractionLootTableFile> {
         cachedTables?.let { return it }
@@ -68,36 +47,32 @@ object ExtractionLootService {
     }
 
     fun reload() {
-        cachedPresets = null
         cachedTables = null
-        loadPresets()
         loadLootTables()
     }
 
-    fun presetIds(): Set<String> = loadPresets().keys
-
     fun generateForContainer(
-        blockEntity: ExtractionPoiBlockEntity,
+        blockEntity: LootContainerBlockEntity,
         matchSeed: Long,
     ): ExtractionLootGenerationResult {
         if (blockEntity.lootGenerated) {
             return ExtractionLootGenerationResult(
                 generatedNow = false,
-                lootTableId = resolveLootTableId(blockEntity.preset),
+                lootTableId = blockEntity.lootTableId,
                 generatedStacks = blockEntity.nonEmptyContainerItems(),
             )
         }
 
-        val lootTableId = resolveLootTableId(blockEntity.preset)
-        val table = lootTableId?.let { loadLootTables()[it] }
+        val lootTableId = blockEntity.lootTableId.ifBlank { LootContainerBlockEntity.DEFAULT_LOOT_TABLE_ID }
+        val table = loadLootTables()[lootTableId]
         if (table == null) {
-            logger.warn("[SVOEX] Container loot skipped reason=unknown_loot_table poiId=${blockEntity.poiId} preset=${blockEntity.preset}")
+            logger.warn("[SVOEX] Container loot skipped reason=unknown_loot_table indexedId=${containerSeedId(blockEntity)} lootTableId=$lootTableId")
             blockEntity.lootGenerated = true
             blockEntity.setChanged()
             return ExtractionLootGenerationResult(true, lootTableId, 0)
         }
 
-        val random = Random(seed(matchSeed, blockEntity.poiId, table.id))
+        val random = Random(seed(matchSeed, containerSeedId(blockEntity), table.id))
         val generated = mutableListOf<ItemStack>()
         repeat(table.rolls.coerceAtLeast(0)) {
             pickEntry(table.entries, random)?.let { entry ->
@@ -142,12 +117,6 @@ object ExtractionLootService {
         return totals
     }
 
-    private fun resolveLootTableId(presetId: String?): String? {
-        val presets = loadPresets()
-        val normalizedPreset = presetId ?: "common_t1"
-        return presets[normalizedPreset]?.lootTable ?: presets["common_t1"]?.lootTable
-    }
-
     private fun pickEntry(entries: List<ExtractionLootEntry>, random: Random): ExtractionLootEntry? {
         val valid = entries.filter { it.weight > 0 }
         val total = valid.sumOf { it.weight }
@@ -160,9 +129,15 @@ object ExtractionLootService {
         return valid.lastOrNull()
     }
 
-    private fun seed(matchSeed: Long, poiId: String, lootTableId: String): Long {
+    private fun containerSeedId(blockEntity: LootContainerBlockEntity): String {
+        val levelId = blockEntity.level?.dimension()?.location()?.toString() ?: "minecraft:overworld"
+        val pos = blockEntity.blockPos
+        return "$levelId:${pos.x}:${pos.y}:${pos.z}"
+    }
+
+    private fun seed(matchSeed: Long, containerId: String, lootTableId: String): Long {
         var value = matchSeed
-        value = value * 31 + poiId.hashCode()
+        value = value * 31 + containerId.hashCode()
         value = value * 31 + lootTableId.hashCode()
         return value
     }
@@ -192,30 +167,11 @@ object ExtractionLootService {
     }
 
     private fun ensureDefaultConfig() {
-        if (!presetsFile.exists()) {
-            presetsFile.parentFile?.mkdirs()
-            presetsFile.writeText(json.encodeToString(defaultPresets()))
-        }
         if (!lootTablesDir.exists()) lootTablesDir.mkdirs()
         defaultLootTables().forEach { table ->
             val file = File(lootTablesDir, "${table.id}.json")
             if (!file.exists()) file.writeText(json.encodeToString(table))
         }
-    }
-
-    private fun defaultPresets(): ExtractionContainerPresetsFile {
-        return ExtractionContainerPresetsFile(
-            presets = listOf(
-                ExtractionContainerPreset("default", "Default", "common_t1"),
-                ExtractionContainerPreset("common_t1", "Common T1", "common_t1"),
-                ExtractionContainerPreset("medical_t1", "Medical T1", "medical_t1"),
-                ExtractionContainerPreset("military_t1", "Military T1", "military_t1"),
-                ExtractionContainerPreset("military_t2", "Military T2", "military_t2"),
-                ExtractionContainerPreset("technical_t1", "Technical T1", "technical_t1"),
-                ExtractionContainerPreset("intel_t1", "Intel T1", "intel_t1"),
-                ExtractionContainerPreset("rare_cache", "Rare Cache", "rare_cache"),
-            )
-        )
     }
 
     private fun defaultLootTables(): List<ExtractionLootTableFile> {

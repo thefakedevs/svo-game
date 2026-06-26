@@ -5,8 +5,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.ItemStack
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
 import ru.lavafrai.svogame.shared.models.SvoTeam
 
 /** Narrow SVOEX-facing controller contract for extraction commands and listeners. */
@@ -21,18 +20,16 @@ interface SvoexGameAccess {
     fun startLocalExtractionMatch(player: ServerPlayer, mapId: String): Result<Unit>
     fun stopLocalExtractionSession(): Result<Unit>
     fun giveLocalOperationMap(player: ServerPlayer): Result<Int>
-    fun onRuntimeExtractionPoiPlaced(blockEntity: ExtractionPoiBlockEntity)
-    fun repairExtractionPoisFromDefinition(mapId: String): Boolean
+    fun repairExtractionIndexedBlocksFromDefinition(mapId: String): Boolean
     fun preparePlayer(player: ServerPlayer)
     fun handleExtractionPlayerJoin(player: ServerPlayer)
     fun handleExtractionPlayerDeath(player: ServerPlayer)
     fun handleExtractionPlayerLogout(player: ServerPlayer)
     fun handleExtractionDogTagPickup(player: ServerPlayer, stack: ItemStack): Boolean
     fun useExtractionIntel(player: ServerPlayer, stack: ItemStack): Boolean
-    fun handleExtractionPoiUse(
+    fun handleExtractionIndexedBlockUse(
         player: ServerPlayer,
-        blockEntity: ExtractionPoiBlockEntity,
-        poiType: ExtractionPoiType,
+        blockRef: SvoexIndexedBlockRef,
         hand: InteractionHand,
     ): Boolean
     fun teleportPlayerToSpawn(player: ServerPlayer)

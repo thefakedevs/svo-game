@@ -9,5 +9,6 @@
   "block.svoex.reinforced_glass": "SVOEX Reinforced Glass",
   "item.svoex.operation_map": "SVOEX Operation Map",
   "item.svoex.intel_map_fragment": "SVOEX Intel Map Fragment",
-  "item.svoex.dog_tag": "SVOEX Dog Tag"
+  "item.svoex.dog_tag": "SVOEX Dog Tag",
+  "itemGroup.svoex.blocks": "SVOEX Blocks"
 }

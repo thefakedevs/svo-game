@@ -18,13 +18,16 @@ import net.minecraftforge.registries.RegistryObject
 import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionAuthoringRuntime
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.indexed.IndexedBlockPreviewRuntime
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionValidationIssue
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionValidationSeverity
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockDefinitions
+import ru.lavafrai.svogame.gameMod.indexed.IndexedBlocks
 import ru.lavafrai.svogame.gameMod.svoex.kit.ExtractionKitService
 import ru.lavafrai.svogame.gameMod.svoex.loot.ExtractionLootService
+import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlockEntity
 import ru.lavafrai.svogame.gameMod.svoex.usecases.SvoexKitAdminUseCase
 import ru.lavafrai.svogame.shared.models.MapInfoResult
 import ru.lavafrai.svogame.gameMod.svoex.api.SvoexGameAccess
@@ -68,7 +71,7 @@ class ExtractionCommand(
                 .then(matchCommands.node())
                 .then(
                     Commands.literal("wand")
-                        .executes { context -> giveWand(context, ExtractionPoiType.LOOT_CONTAINER.id, "common_t1") }
+                        .executes { context -> giveWand(context, SvoexIndexedBlockType.LOOT_CONTAINER.id, "common_t1") }
                         .then(
                             Commands.argument("type", StringArgumentType.word())
                                 .suggests { _, builder -> suggestAll(wandTypeIds(), builder) }
@@ -76,7 +79,7 @@ class ExtractionCommand(
                                     giveWand(context, StringArgumentType.getString(context, "type"), null)
                                 }
                                 .then(
-                                    Commands.argument("preset", StringArgumentType.word())
+                                    Commands.argument("lootTableId", StringArgumentType.word())
                                         .suggests { context, builder ->
                                             suggestAll(wandPresetIds(StringArgumentType.getString(context, "type")), builder)
                                         }
@@ -84,7 +87,7 @@ class ExtractionCommand(
                                             giveWand(
                                                 context,
                                                 StringArgumentType.getString(context, "type"),
-                                                StringArgumentType.getString(context, "preset"),
+                                                StringArgumentType.getString(context, "lootTableId"),
                                             )
                                         }
                                 )
@@ -135,12 +138,12 @@ class ExtractionCommand(
                 sendStateLine(source, "hint=waiting_for_startup_wipe_response")
             }
             is GameServerState.EditingMap -> {
-                val pois = ExtractionAuthoringRuntime.loadedPois()
-                val counts = pois.groupingBy { it.poiType }.eachCount()
+                val indexedBlocks = IndexedBlocks.entries(source.server)
+                val counts = indexedBlocks.groupingBy { it.type }.eachCount()
                 val mapInfo = ExtractionMapDefinitionService.loadMapInfoFromDisk()
                 val bounds = (mapInfo as? MapInfoResult.Success)?.bounds
                 sendStateLine(source, "state=EditingMap mode=${state.modeId.value} map=${state.map.id} editSessionId=${state.editSessionId}")
-                sendStateLine(source, "authoring loadedPois=${pois.size} counts=$counts")
+                sendStateLine(source, "indexedBlocks=${indexedBlocks.size} counts=$counts")
                 sendStateLine(source, "mapinfo=${if (mapInfo is MapInfoResult.Success) "ok" else "error"} bounds=${bounds ?: "-"}")
                 sendStateLine(source, "next=/svoex validate -> /svoex export -> /svoex repair-from-definition -> /svo edit-stop")
             }
@@ -237,19 +240,19 @@ class ExtractionCommand(
     private fun showEditStatus(context: CommandContext<CommandSourceStack>): Int {
         val source = context.source
         val editing = currentEditingState(source) ?: return 0
-        val pois = ExtractionAuthoringRuntime.loadedPois()
+        val indexedBlocks = IndexedBlocks.entries(source.server)
         val mapInfo = ExtractionMapDefinitionService.loadMapInfoFromDisk()
         val mapInfoText = if (mapInfo is MapInfoResult.Success) {
             "mapinfo=ok bounds=${mapInfo.bounds}"
         } else {
             "mapinfo=error"
         }
-        val counts = pois.groupingBy { it.poiType }.eachCount()
+        val counts = indexedBlocks.groupingBy { it.type }.eachCount()
         source.sendSuccess({
             Component.literal("[SVOEX] edit map=${editing.map.id} mode=${editing.modeId.value} session=${editing.editSessionId}")
         }, false)
         source.sendSuccess({
-            Component.literal("[SVOEX] edit loadedPois=${pois.size} counts=$counts $mapInfoText")
+            Component.literal("[SVOEX] edit indexedBlocks=${indexedBlocks.size} counts=$counts $mapInfoText")
         }, false)
         source.sendSuccess({
             Component.literal("[SVOEX] next: /svoex validate -> /svoex export -> /svoex repair-from-definition")
@@ -276,7 +279,7 @@ class ExtractionCommand(
         return 1
     }
 
-    private fun giveWand(context: CommandContext<CommandSourceStack>, typeId: String, presetArg: String?): Int {
+    private fun giveWand(context: CommandContext<CommandSourceStack>, typeId: String, lootTableArg: String?): Int {
         val source = context.source
         currentAuthoringMapId(source) ?: return 0
         val player = source.player ?: run {
@@ -291,11 +294,15 @@ class ExtractionCommand(
         val stack = ItemStack(item.get())
         val tag = stack.orCreateTag
         tag.putString("svoexWandType", typeId)
-        val preset = presetArg ?: ExtractionPoiType.fromId(typeId)?.defaultPreset
-        if (preset != null) tag.putString("svoexPreset", preset)
-        stack.setHoverName(Component.literal("SVOEX ${typeId}${preset?.let { " [$it]" } ?: ""}"))
+        val lootTableId = if (typeId == SvoexIndexedBlockType.LOOT_CONTAINER.id) {
+            lootTableArg ?: LootContainerBlockEntity.DEFAULT_LOOT_TABLE_ID
+        } else {
+            null
+        }
+        if (lootTableId != null) tag.putString("svoexLootTableId", lootTableId)
+        stack.setHoverName(Component.literal("SVOEX $typeId${lootTableId?.let { " [$it]" } ?: ""}"))
         player.inventory.add(stack)
-        source.sendSuccess({ Component.literal("[SVOEX] Wand item given: $typeId preset=${preset ?: "-"}") }, false)
+        source.sendSuccess({ Component.literal("[SVOEX] Wand item given: $typeId lootTable=${lootTableId ?: "-"}") }, false)
         return 1
     }
 
@@ -306,7 +313,7 @@ class ExtractionCommand(
             source.sendFailure(Component.literal("[SVOEX] Preview is player-only"))
             return 0
         }
-        ExtractionAuthoringRuntime.setPreview(player.uuid, enabled)
+        IndexedBlockPreviewRuntime.setPreview(player.uuid, enabled)
         source.sendSuccess({
             Component.literal("[SVOEX] Preview ${if (enabled) "enabled" else "disabled"}")
         }, false)
@@ -316,21 +323,7 @@ class ExtractionCommand(
     private fun validateAuthoring(context: CommandContext<CommandSourceStack>, fix: Boolean): Int {
         val source = context.source
         currentAuthoringMapId(source) ?: return 0
-        val pois = ExtractionAuthoringRuntime.loadedPois()
-        val byId = pois.groupBy { it.poiId }
-
-        byId.filter { it.value.size > 1 }.forEach { (poiId, duplicates) ->
-            logger.warn("[SVOEX] Duplicate POI id detected poiId=$poiId count=${duplicates.size}")
-            if (fix) {
-                duplicates.drop(1).forEach { duplicate ->
-                    val old = duplicate.poiId
-                    duplicate.regenerateId()
-                    logger.info("[SVOEX] POI updated poiId=${duplicate.poiId} changes=regenerated_duplicate_id old=$old")
-                }
-            }
-        }
-
-        val snapshots = ExtractionMapDefinitionService.snapshotLoadedPois()
+        val snapshots = SvoexIndexedBlockDefinitions.snapshots(source.server)
         val mapInfo = ExtractionMapDefinitionService.loadMapInfoFromDisk() as? MapInfoResult.Success
         val report = ExtractionMapDefinitionService.validateSnapshots(mapInfo, snapshots)
         report.issues.forEach { issue ->
@@ -338,7 +331,7 @@ class ExtractionCommand(
             sendValidationIssue(source, issue)
         }
 
-        val message = "[SVOEX] Validation finished pois=${snapshots.size} errors=${report.errors} warnings=${report.warnings} fixed=${fix}"
+        val message = "[SVOEX] Validation finished indexedBlocks=${snapshots.size} errors=${report.errors} warnings=${report.warnings} fixed=false"
         source.sendSuccess({ Component.literal(message) }, false)
         logger.info(message)
         return if (report.errors == 0 || fix) 1 else 0
@@ -355,11 +348,11 @@ class ExtractionCommand(
             return 0
         }
 
-        val snapshots = ExtractionMapDefinitionService.snapshotLoadedPois()
+        val snapshots = SvoexIndexedBlockDefinitions.snapshots(source.server)
         logger.info("[SVOEX] Export started mapId=$mapId")
-        logger.info("[SVOEX] Export scanned blockEntities=${snapshots.size}")
+        logger.info("[SVOEX] Export scanned indexedBlocks=${snapshots.size}")
         source.sendSuccess({
-            Component.literal("[SVOEX] Export started mapId=$mapId scanned=${snapshots.size}")
+            Component.literal("[SVOEX] Export started mapId=$mapId indexedBlocks=${snapshots.size}")
         }, false)
 
         val server = source.server
@@ -371,9 +364,9 @@ class ExtractionCommand(
                 val file = ExtractionMapDefinitionService.exportDefinition(definition)
                 val counts = definition.pois.groupingBy { it.type }.eachCount()
                 logger.info(
-                    "[SVOEX] Export finished containers=${counts[ExtractionPoiType.LOOT_CONTAINER.id] ?: 0} " +
-                        "revive=${counts[ExtractionPoiType.REVIVE_BEACON.id] ?: 0} " +
-                        "bounty=${counts[ExtractionPoiType.BOUNTY_TERMINAL.id] ?: 0} " +
+                    "[SVOEX] Export finished containers=${counts[SvoexIndexedBlockType.LOOT_CONTAINER.id] ?: 0} " +
+                        "revive=${counts[SvoexIndexedBlockType.REVIVE_BEACON.id] ?: 0} " +
+                        "bounty=${counts[SvoexIndexedBlockType.BOUNTY_TERMINAL.id] ?: 0} " +
                         "spawn=${counts[ExtractionMapDefinitionService.RUNTIME_SQUAD_SPAWN] ?: 0} " +
                         "extractionZones=${counts[ExtractionMapDefinitionService.RUNTIME_EXTRACTION_ZONE] ?: 0}"
                 )
@@ -409,7 +402,7 @@ class ExtractionCommand(
             source.sendFailure(Component.literal("[SVOEX] repair-from-definition requires edit mode or active extraction match"))
             return 0
         }
-        val repaired = controller.repairExtractionPoisFromDefinition(mapId)
+        val repaired = controller.repairExtractionIndexedBlocksFromDefinition(mapId)
         if (!repaired) {
             source.sendFailure(Component.literal("[SVOEX] Repair failed: generated definition not found for map=$mapId"))
             return 0
@@ -492,11 +485,11 @@ class ExtractionCommand(
 
     private fun wandItem(typeId: String): RegistryObject<Item>? {
         return when (typeId) {
-            ExtractionPoiType.LOOT_CONTAINER.id -> SvoexContent.LOOT_CONTAINER_ITEM
-            ExtractionPoiType.REVIVE_BEACON.id -> SvoexContent.REVIVE_BEACON_ITEM
-            ExtractionPoiType.BOUNTY_TERMINAL.id -> SvoexContent.BOUNTY_TERMINAL_ITEM
-            ExtractionPoiType.SQUAD_SPAWN_MARKER.id -> SvoexContent.SQUAD_SPAWN_MARKER_ITEM
-            ExtractionPoiType.EXTRACTION_ZONE_MARKER.id -> SvoexContent.EXTRACTION_ZONE_MARKER_ITEM
+            SvoexIndexedBlockType.LOOT_CONTAINER.id -> SvoexContent.LOOT_CONTAINER_ITEM
+            SvoexIndexedBlockType.REVIVE_BEACON.id -> SvoexContent.REVIVE_BEACON_ITEM
+            SvoexIndexedBlockType.BOUNTY_TERMINAL.id -> SvoexContent.BOUNTY_TERMINAL_ITEM
+            SvoexIndexedBlockType.SQUAD_SPAWN_MARKER.id -> SvoexContent.SQUAD_SPAWN_MARKER_ITEM
+            SvoexIndexedBlockType.EXTRACTION_ZONE_MARKER.id -> SvoexContent.EXTRACTION_ZONE_MARKER_ITEM
             SvoexContent.BlockIds.REINFORCED_CONCRETE -> SvoexContent.REINFORCED_CONCRETE_ITEM
             SvoexContent.BlockIds.REINFORCED_METAL -> SvoexContent.REINFORCED_METAL_ITEM
             SvoexContent.BlockIds.REINFORCED_GLASS -> SvoexContent.REINFORCED_GLASS_ITEM
@@ -506,11 +499,11 @@ class ExtractionCommand(
 
     private fun wandTypeIds(): List<String> {
         return listOf(
-            ExtractionPoiType.LOOT_CONTAINER.id,
-            ExtractionPoiType.REVIVE_BEACON.id,
-            ExtractionPoiType.BOUNTY_TERMINAL.id,
-            ExtractionPoiType.SQUAD_SPAWN_MARKER.id,
-            ExtractionPoiType.EXTRACTION_ZONE_MARKER.id,
+            SvoexIndexedBlockType.LOOT_CONTAINER.id,
+            SvoexIndexedBlockType.REVIVE_BEACON.id,
+            SvoexIndexedBlockType.BOUNTY_TERMINAL.id,
+            SvoexIndexedBlockType.SQUAD_SPAWN_MARKER.id,
+            SvoexIndexedBlockType.EXTRACTION_ZONE_MARKER.id,
             SvoexContent.BlockIds.REINFORCED_CONCRETE,
             SvoexContent.BlockIds.REINFORCED_METAL,
             SvoexContent.BlockIds.REINFORCED_GLASS,
@@ -518,18 +511,12 @@ class ExtractionCommand(
     }
 
     private fun wandPresetIds(typeId: String): Collection<String> {
-        if (typeId == ExtractionPoiType.LOOT_CONTAINER.id) {
-            return ExtractionLootService.loadPresets().keys.sorted()
+        if (typeId == SvoexIndexedBlockType.LOOT_CONTAINER.id) {
+            return ExtractionLootService.loadLootTables().keys.sorted()
         }
-        return ExtractionPoiType.fromId(typeId)?.defaultPreset?.let { listOf(it) } ?: emptyList()
+        return emptyList()
     }
 
-    private fun loadedLootContainerIds(): List<String> {
-        return ExtractionAuthoringRuntime.loadedPois()
-            .filter { it.poiType == ExtractionPoiType.LOOT_CONTAINER.id }
-            .map { it.poiId }
-            .sorted()
-    }
 
     private fun suggestAll(values: Iterable<String>, builder: SuggestionsBuilder): CompletableFuture<Suggestions> {
         val remaining = builder.remainingLowerCase

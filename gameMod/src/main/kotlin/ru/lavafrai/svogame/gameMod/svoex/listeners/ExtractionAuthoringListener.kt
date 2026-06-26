@@ -12,14 +12,14 @@ import net.minecraftforge.event.entity.player.PlayerEvent
 import net.minecraftforge.event.level.BlockEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
-import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
-import ru.lavafrai.svogame.gameMod.svoex.loot.ExtractionLootService
 import ru.lavafrai.svogame.gameMod.svoex.api.SvoexGameAccess
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionAuthoringRuntime
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlock
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
 import ru.lavafrai.svogame.gameMod.svoex.authoring.ReinforcedBlock
+import ru.lavafrai.svogame.gameMod.indexed.IndexedBlockPreviewRuntime
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
+import ru.lavafrai.svogame.gameMod.indexed.IndexedBlocks
+import ru.lavafrai.svogame.gameMod.svoex.loot.ExtractionLootService
+import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlockEntity
+import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
 
 class ExtractionAuthoringListener(
     private val controller: SvoexGameAccess,
@@ -28,7 +28,7 @@ class ExtractionAuthoringListener(
 
     @SubscribeEvent
     fun onPlayerLogout(event: PlayerEvent.PlayerLoggedOutEvent) {
-        ExtractionAuthoringRuntime.clearPreview(event.entity.uuid)
+        IndexedBlockPreviewRuntime.clearPreview(event.entity.uuid)
     }
 
     @SubscribeEvent
@@ -38,15 +38,15 @@ class ExtractionAuthoringListener(
         if (state.extractionState == null) return
 
         val block = event.state.block
-        val poiBlock = block as? ExtractionPoiBlock
-        if (poiBlock != null && poiBlock.poiType == ExtractionPoiType.LOOT_CONTAINER) {
+        val indexedType = SvoexIndexedBlockType.fromBlock(block)
+        if (indexedType == SvoexIndexedBlockType.LOOT_CONTAINER) {
             breakLootContainer(event, state)
             return
         }
 
-        if (poiBlock != null && poiBlock.poiType != ExtractionPoiType.LOOT_CONTAINER) {
+        if (indexedType != null) {
             event.isCanceled = true
-            event.player.sendSystemMessage(Component.literal("[SVOEX] Protected POI cannot be destroyed during match."))
+            event.player.sendSystemMessage(Component.literal("[SVOEX] Protected indexed block cannot be destroyed during match."))
             return
         }
 
@@ -58,7 +58,7 @@ class ExtractionAuthoringListener(
 
     private fun breakLootContainer(event: BlockEvent.BreakEvent, state: GameServerState.InGame) {
         val level = event.player.level() as? ServerLevel ?: return
-        val blockEntity = level.getBlockEntity(event.pos) as? ExtractionPoiBlockEntity ?: return
+        val blockEntity = level.getBlockEntity(event.pos) as? LootContainerBlockEntity ?: return
         val generatedBeforeDrop = blockEntity.lootGenerated
         ExtractionLootService.generateForContainer(blockEntity, state.extractionState?.matchSeed ?: 0L)
         Containers.dropContents(level, event.pos, blockEntity)
@@ -68,7 +68,7 @@ class ExtractionAuthoringListener(
         level.setBlock(event.pos, Blocks.AIR.defaultBlockState(), 3)
         event.isCanceled = true
         LogUtils.getLogger().info(
-            "[SVOEX] Container destroyed poiId=${blockEntity.poiId} generatedBeforeDrop=$generatedBeforeDrop"
+            "[SVOEX] Container destroyed lootTableId=" + blockEntity.lootTableId + " generatedBeforeDrop=" + generatedBeforeDrop
         )
     }
 
@@ -84,19 +84,20 @@ class ExtractionAuthoringListener(
 
         val server = controller.server
         server.playerList.players
-            .filter { ExtractionAuthoringRuntime.isPreviewEnabled(it.uuid) }
+            .filter { IndexedBlockPreviewRuntime.isPreviewEnabled(it.uuid) }
             .forEach(::previewFor)
     }
 
     private fun previewFor(player: ServerPlayer) {
         val level = player.serverLevel()
-        val nearby = ExtractionAuthoringRuntime.loadedPois()
-            .filter { it.level === level }
-            .filter { it.blockPos.distSqr(player.blockPosition()) <= PREVIEW_RADIUS_SQ }
-            .sortedBy { it.blockPos.distSqr(player.blockPosition()) }
+        val dimension = IndexedBlocks.dimensionId(level)
+        val nearby = IndexedBlocks.entries(player.server)
+            .filter { it.dimension == dimension }
+            .filter { it.pos.distSqr(player.blockPosition()) <= PREVIEW_RADIUS_SQ }
+            .sortedBy { it.pos.distSqr(player.blockPosition()) }
 
-        nearby.take(32).forEach { poi ->
-            val pos = poi.blockPos
+        nearby.take(32).forEach { entry ->
+            val pos = entry.pos
             level.sendParticles(
                 player,
                 ParticleTypes.HAPPY_VILLAGER,
@@ -114,9 +115,10 @@ class ExtractionAuthoringListener(
 
         val nearest = nearby.firstOrNull()
         val text = if (nearest != null) {
-            "[SVOEX] ${nearest.poiType} ${nearest.poiId} preset=${nearest.preset ?: "-"} loaded=${nearby.size}"
+            val indexedId = IndexedBlocks.indexedId(nearest.type, nearest.dimension, nearest.pos)
+            "[SVOEX] " + nearest.type + " " + indexedId + " loaded=" + nearby.size
         } else {
-            "[SVOEX] Preview enabled: no loaded POI nearby"
+            "[SVOEX] Preview enabled: no indexed blocks nearby"
         }
         player.displayClientMessage(Component.literal(text), true)
     }

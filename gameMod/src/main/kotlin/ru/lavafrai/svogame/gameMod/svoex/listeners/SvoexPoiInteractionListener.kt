@@ -1,21 +1,20 @@
 package ru.lavafrai.svogame.gameMod.svoex.listeners
 
-import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import com.mojang.logging.LogUtils
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraftforge.event.entity.player.PlayerInteractEvent
-import net.minecraftforge.event.level.BlockEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import ru.lavafrai.svogame.gameMod.svoex.api.SvoexGameAccess
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlock
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.loot.ExtractionLootService
+import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlockEntity
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
 
-/** The only Forge adapter for SVOEX POI content. */
+/** Forge adapter for SVOEX indexed world blocks. */
 class SvoexPoiInteractionListener(
     private val controller: SvoexGameAccess,
 ) {
@@ -25,18 +24,20 @@ class SvoexPoiInteractionListener(
     fun onRightClick(event: PlayerInteractEvent.RightClickBlock) {
         val player = event.entity as? ServerPlayer ?: return
         val level = event.level as? ServerLevel ?: return
-        val block = level.getBlockState(event.pos).block as? ExtractionPoiBlock ?: return
-        val blockEntity = level.getBlockEntity(event.pos) as? ExtractionPoiBlockEntity ?: return
-        val poiType = ExtractionPoiType.fromId(block.poiType.id) ?: return
+        val block = level.getBlockState(event.pos).block
+        val indexedType = SvoexIndexedBlockType.fromBlock(block) ?: return
 
-        when (poiType) {
-            ExtractionPoiType.REVIVE_BEACON,
-            ExtractionPoiType.BOUNTY_TERMINAL,
-            -> if (controller.handleExtractionPoiUse(player, blockEntity, poiType, event.hand)) {
+        when (indexedType) {
+            SvoexIndexedBlockType.REVIVE_BEACON,
+            SvoexIndexedBlockType.BOUNTY_TERMINAL,
+            -> if (controller.handleExtractionIndexedBlockUse(player, SvoexIndexedBlockRef.of(level, event.pos, indexedType), event.hand)) {
                 event.isCanceled = true
             }
 
-            ExtractionPoiType.LOOT_CONTAINER -> openLootContainer(player, blockEntity, event)
+            SvoexIndexedBlockType.LOOT_CONTAINER -> {
+                val blockEntity = level.getBlockEntity(event.pos) as? LootContainerBlockEntity ?: return
+                openLootContainer(player, blockEntity, event)
+            }
             else -> Unit
         }
     }
@@ -51,17 +52,9 @@ class SvoexPoiInteractionListener(
         event.isCanceled = true
     }
 
-    @SubscribeEvent
-    fun onPoiPlaced(event: BlockEvent.EntityPlaceEvent) {
-        val level = event.level as? ServerLevel ?: return
-        val block = event.placedBlock.block as? ExtractionPoiBlock ?: return
-        val blockEntity = level.getBlockEntity(event.pos) as? ExtractionPoiBlockEntity ?: return
-        if (block.poiType.id == blockEntity.poiType) controller.onRuntimeExtractionPoiPlaced(blockEntity)
-    }
-
     private fun openLootContainer(
         player: ServerPlayer,
-        blockEntity: ExtractionPoiBlockEntity,
+        blockEntity: LootContainerBlockEntity,
         event: PlayerInteractEvent.RightClickBlock,
     ) {
         if (blockEntity.containerDestroyed) {
@@ -74,6 +67,6 @@ class SvoexPoiInteractionListener(
         val result = ExtractionLootService.generateForContainer(blockEntity, matchSeed)
         player.openMenu(blockEntity)
         event.isCanceled = true
-        logger.info("[SVOEX] Container opened poiId=${blockEntity.poiId} lootTable=${result.lootTableId ?: "-"} generatedNow=${result.generatedNow}")
+        logger.info("[SVOEX] Container opened lootTable=" + (result.lootTableId ?: "-") + " generatedNow=" + result.generatedNow)
     }
 }

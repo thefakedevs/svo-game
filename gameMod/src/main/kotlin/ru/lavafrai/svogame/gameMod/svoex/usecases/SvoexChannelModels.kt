@@ -8,7 +8,7 @@ import java.util.UUID
 internal data class SvoexChannel(
     val id: String,
     val action: SvoexChannelAction,
-    val poiId: String,
+    val indexedBlockId: String,
     val deathId: String,
     val actorUuid: UUID,
     val actorSquadId: String,

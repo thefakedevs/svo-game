@@ -12,8 +12,7 @@ import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.bootstrap.runtime.EventServerRuntime
 import ru.lavafrai.svogame.gameMod.ctf.api.CtfGameAccess
 import ru.lavafrai.svogame.gameMod.svoex.api.SvoexGameAccess
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeView
 import ru.lavafrai.svogame.gameMod.svoex.runtime.SvoexSpectatorPacketAccess
@@ -74,9 +73,6 @@ class MatchController(
 
     override fun stopLocalExtractionSession() = runtime.stopLocalExtractionSession()
     override fun giveLocalOperationMap(player: ServerPlayer) = runtime.giveLocalOperationMap(player)
-    override fun onRuntimeExtractionPoiPlaced(blockEntity: ExtractionPoiBlockEntity) =
-        runtime.onRuntimeExtractionPoiPlaced(blockEntity)
-
     fun onServerStarting() = runtime.onServerStarting()
     fun onWipeRequest(request: PregameWipeRequest) = runtime.onWipeRequest(request)
     fun onEditStop(request: EditStopRequest) = runtime.onEditStop(request)
@@ -84,8 +80,8 @@ class MatchController(
     fun onAddPlayer(request: AddPlayerRequest) = runtime.onAddPlayer(request)
     override fun beginGameOrTechnicalDefeat(game: OngoingGame) = runtime.beginGameOrTechnicalDefeat(game)
 
-    override fun repairExtractionPoisFromDefinition(mapId: String) =
-        runtime.repairExtractionPoisFromDefinition(mapId)
+    override fun repairExtractionIndexedBlocksFromDefinition(mapId: String) =
+        runtime.repairExtractionIndexedBlocksFromDefinition(mapId)
 
     override fun preparePlayer(player: ServerPlayer) = runtime.preparePlayer(player)
     override fun handleExtractionPlayerJoin(player: ServerPlayer) = runtime.handleExtractionPlayerJoin(player)
@@ -95,12 +91,11 @@ class MatchController(
         runtime.handleExtractionDogTagPickup(player, stack)
 
     override fun useExtractionIntel(player: ServerPlayer, stack: ItemStack) = runtime.useExtractionIntel(player, stack)
-    override fun handleExtractionPoiUse(
+    override fun handleExtractionIndexedBlockUse(
         player: ServerPlayer,
-        blockEntity: ExtractionPoiBlockEntity,
-        poiType: ExtractionPoiType,
+        blockRef: SvoexIndexedBlockRef,
         hand: InteractionHand,
-    ) = runtime.handleExtractionPoiUse(player, blockEntity, poiType, hand)
+    ) = runtime.handleExtractionIndexedBlockUse(player, blockRef, hand)
 
     override fun teleportPlayerToSpawn(player: ServerPlayer) = runtime.teleportPlayerToSpawn(player)
     override fun shouldTeleportPlayerToSpawn(player: ServerPlayer) = runtime.shouldTeleportPlayerToSpawn(player)

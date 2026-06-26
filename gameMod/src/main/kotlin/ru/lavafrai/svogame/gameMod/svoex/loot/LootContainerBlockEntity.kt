@@ -1,12 +1,12 @@
-package ru.lavafrai.svogame.gameMod.svoex.authoring
+package ru.lavafrai.svogame.gameMod.svoex.loot
 
-import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import net.minecraft.core.BlockPos
 import net.minecraft.core.NonNullList
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.world.Container
 import net.minecraft.world.ContainerHelper
+import net.minecraft.world.MenuProvider
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AbstractContainerMenu
@@ -14,40 +14,27 @@ import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
-import java.util.UUID
+import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
+import ru.lavafrai.svogame.gameMod.indexed.IndexedBlocks
 import java.util.Random
 
-class ExtractionPoiBlockEntity(
+class LootContainerBlockEntity(
     pos: BlockPos,
     state: BlockState,
-) : BlockEntity(SvoexContent.EXTRACTION_POI.get(), pos, state), Container, net.minecraft.world.MenuProvider {
-    var poiId: String = newPoiId()
-    var poiType: String = ExtractionPoiType.LOOT_CONTAINER.id
-    var preset: String? = null
-    var settingsJson: String = "{}"
+) : BlockEntity(SvoexContent.LOOT_CONTAINER_BLOCK_ENTITY.get(), pos, state), Container, MenuProvider {
+    var lootTableId: String = DEFAULT_LOOT_TABLE_ID
     var lootGenerated: Boolean = false
     var containerDestroyed: Boolean = false
     private val items: NonNullList<ItemStack> = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY)
 
-    fun ensureDefaults(type: ExtractionPoiType, presetFromItem: String?) {
-        if (poiId.isBlank()) poiId = newPoiId()
-        poiType = type.id
-        preset = presetFromItem ?: preset ?: type.defaultPreset
-        setChanged()
-        ExtractionAuthoringRuntime.register(this)
-    }
-
-    fun regenerateId() {
-        poiId = newPoiId()
+    fun configureLootTable(id: String?) {
+        lootTableId = id?.ifBlank { null } ?: DEFAULT_LOOT_TABLE_ID
         setChanged()
     }
 
     override fun saveAdditional(tag: CompoundTag) {
         super.saveAdditional(tag)
-        tag.putString("poiId", poiId)
-        tag.putString("poiType", poiType)
-        preset?.let { tag.putString("preset", it) }
-        tag.putString("settingsJson", settingsJson)
+        tag.putString("lootTableId", lootTableId)
         tag.putBoolean("lootGenerated", lootGenerated)
         tag.putBoolean("containerDestroyed", containerDestroyed)
         ContainerHelper.saveAllItems(tag, items)
@@ -55,10 +42,7 @@ class ExtractionPoiBlockEntity(
 
     override fun load(tag: CompoundTag) {
         super.load(tag)
-        poiId = tag.getString("poiId").ifBlank { newPoiId() }
-        poiType = tag.getString("poiType").ifBlank { ExtractionPoiType.LOOT_CONTAINER.id }
-        preset = tag.getString("preset").ifBlank { null }
-        settingsJson = tag.getString("settingsJson").ifBlank { "{}" }
+        lootTableId = tag.getString("lootTableId").ifBlank { DEFAULT_LOOT_TABLE_ID }
         lootGenerated = tag.getBoolean("lootGenerated")
         containerDestroyed = tag.getBoolean("containerDestroyed")
         items.clear()
@@ -67,16 +51,12 @@ class ExtractionPoiBlockEntity(
 
     override fun onLoad() {
         super.onLoad()
-        ExtractionAuthoringRuntime.register(this)
+        IndexedBlocks.recordPresent(level ?: return, blockPos, blockState.block)
     }
 
     override fun setRemoved() {
-        ExtractionAuthoringRuntime.unregister(this)
+        level?.let { IndexedBlocks.recordRemoved(it, blockPos, blockState.block) }
         super.setRemoved()
-    }
-
-    fun toSummary(): String {
-        return "poiId=$poiId type=$poiType preset=${preset ?: "-"} pos=${blockPos.x},${blockPos.y},${blockPos.z}"
     }
 
     override fun getContainerSize(): Int = CONTAINER_SIZE
@@ -91,9 +71,7 @@ class ExtractionPoiBlockEntity(
         return stack
     }
 
-    override fun removeItemNoUpdate(slot: Int): ItemStack {
-        return ContainerHelper.takeItem(items, slot)
-    }
+    override fun removeItemNoUpdate(slot: Int): ItemStack = ContainerHelper.takeItem(items, slot)
 
     override fun setItem(slot: Int, stack: ItemStack) {
         items[slot] = stack
@@ -101,18 +79,14 @@ class ExtractionPoiBlockEntity(
         setChanged()
     }
 
-    override fun stillValid(player: Player): Boolean {
-        return !containerDestroyed && Container.stillValidBlockEntity(this, player)
-    }
+    override fun stillValid(player: Player): Boolean = !containerDestroyed && Container.stillValidBlockEntity(this, player)
 
     override fun clearContent() {
         items.clear()
         setChanged()
     }
 
-    override fun getDisplayName(): Component {
-        return Component.literal("SVOEX Cache ${preset ?: "unknown"}")
-    }
+    override fun getDisplayName(): Component = Component.literal("SVOEX Case $lootTableId")
 
     override fun createMenu(containerId: Int, playerInventory: Inventory, player: Player): AbstractContainerMenu {
         return ChestMenu.threeRows(containerId, playerInventory, this)
@@ -132,7 +106,6 @@ class ExtractionPoiBlockEntity(
 
     companion object {
         const val CONTAINER_SIZE = 27
-
-        private fun newPoiId(): String = "poi_${UUID.randomUUID().toString().replace("-", "").take(12)}"
+        const val DEFAULT_LOOT_TABLE_ID = "common_t1"
     }
 }

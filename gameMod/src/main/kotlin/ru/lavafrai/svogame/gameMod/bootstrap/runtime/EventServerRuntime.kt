@@ -33,7 +33,6 @@ import ru.lavafrai.svogame.gameMod.shared.lifecycle.MatchStateStore
 import ru.lavafrai.svogame.gameMod.shared.platform.MinecraftServerDispatcher
 import ru.lavafrai.svogame.gameMod.shared.platform.ServerBossBarTask
 import ru.lavafrai.svogame.gameMod.bootstrap.controllers.MatchController
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
 import ru.lavafrai.svogame.gameMod.svoex.kit.ExtractionKitService
 import ru.lavafrai.svogame.gameMod.ctf.entity.FlagListener
 import ru.lavafrai.svogame.gameMod.ctf.usecases.CtfMatchRuntimeCoordinator
@@ -55,7 +54,7 @@ import ru.lavafrai.svogame.gameMod.svoex.listeners.SvoexServerGameListener
 import ru.lavafrai.svogame.gameMod.svoex.listeners.ExtractionAuthoringListener
 import ru.lavafrai.svogame.gameMod.svoex.listeners.SvoexPoiInteractionListener
 import ru.lavafrai.svogame.gameMod.svoex.usecases.SvoexStateHydrationUseCase
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiType
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
 import ru.lavafrai.svogame.gameMod.svoex.model.withExtractionState
 import ru.lavafrai.svogame.gameMod.ctf.listeners.TeamListener
 import ru.lavafrai.svogame.gameMod.shared.modes.ActiveModeGuard
@@ -189,10 +188,6 @@ class EventServerRuntime(
 
     fun giveLocalOperationMap(player: ServerPlayer): Result<Int> =
         svoex.development.giveOperationMap(player)
-
-    /** Keeps a locally-authored POI live for the current match and refreshes the operation map. */
-    fun onRuntimeExtractionPoiPlaced(blockEntity: ExtractionPoiBlockEntity) =
-        svoex.development.registerRuntimePoi(blockEntity)
 
     init {
         logger.info("[${SvoGameMod.MOD_ID}] SVOEX runtime use cases initialized")
@@ -469,15 +464,18 @@ class EventServerRuntime(
         svoex.prepareWorld(extractionState)
     }
 
-    fun repairExtractionPoisFromDefinition(mapId: String): Boolean {
+    fun repairExtractionIndexedBlocksFromDefinition(mapId: String): Boolean {
         return svoex.repairWorld(mapId)
     }
 
 
     fun preparePlayer(player: ServerPlayer) {
-        if (svoex.playerRuntime.prepare(player)) return
         val current = state as? GameServerState.InGame ?: return
-        ctfRuntime.prepareExistingPlayer(player, current.game)
+        when (current.game.modeId) {
+            GameModeIds.EXTRACTION -> svoex.playerRuntime.prepare(player)
+            GameModeIds.CTF -> ctfRuntime.prepareExistingPlayer(player, current.game)
+            else -> Unit
+        }
     }
 
     fun handleExtractionPlayerJoin(player: ServerPlayer) =
@@ -523,20 +521,33 @@ class EventServerRuntime(
     fun handleExtractionDogTagPickup(player: ServerPlayer, stack: ItemStack): Boolean =
         svoex.playerRuntime.pickUpDogTag(player, stack)
 
-    fun handleExtractionPoiUse(
+    fun handleExtractionIndexedBlockUse(
         player: ServerPlayer,
-        blockEntity: ExtractionPoiBlockEntity,
-        poiType: ExtractionPoiType,
+        blockRef: SvoexIndexedBlockRef,
         hand: InteractionHand,
-    ): Boolean = svoex.playerRuntime.usePoi(player, blockEntity, poiType, hand)
+    ): Boolean = svoex.playerRuntime.useIndexedBlock(player, blockRef, hand)
 
     fun teleportPlayerToSpawn(player: ServerPlayer) {
         val game = getOngoingGameOrNull() ?: return
-        if (!svoex.playerRuntime.teleportToSpawn(player, game)) ctfRuntime.teleportPlayerToSpawn(player, game)
+        when (game.modeId) {
+            GameModeIds.EXTRACTION -> {
+                if (!svoex.playerRuntime.teleportToSpawn(player)) {
+                    logger.warn("[SVOEX] Extraction spawn teleport skipped: extraction state is unavailable playerUuid=${player.uuid}")
+                }
+            }
+            GameModeIds.CTF -> ctfRuntime.teleportPlayerToSpawn(player, game)
+            else -> Unit
+        }
     }
 
-    fun shouldTeleportPlayerToSpawn(player: ServerPlayer): Boolean =
-        svoex.playerRuntime.shouldTeleportToSpawn(player)
+    fun shouldTeleportPlayerToSpawn(player: ServerPlayer): Boolean {
+        val game = getOngoingGameOrNull() ?: return false
+        return when (game.modeId) {
+            GameModeIds.EXTRACTION -> svoex.playerRuntime.shouldTeleportToSpawn(player)
+            GameModeIds.CTF -> true
+            else -> false
+        }
+    }
 
     fun shouldCancelExtractionSpectatorInteraction(player: ServerPlayer): Boolean =
         svoex.playerRuntime.shouldCancelSpectatorInteraction(player)

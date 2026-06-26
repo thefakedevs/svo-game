@@ -3,7 +3,6 @@ package ru.lavafrai.svogame.gameMod.svoex.usecases
 import kotlinx.datetime.Clock
 import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
-import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
@@ -11,7 +10,7 @@ import net.minecraft.world.item.ItemStack
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
-import ru.lavafrai.svogame.gameMod.svoex.authoring.ExtractionPoiBlockEntity
+import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionDeathCardState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionDeathCardStatus
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
@@ -105,7 +104,7 @@ class SvoexChannelUseCase(
         card: ExtractionDeathCardState,
         actorSquad: String,
         ownerUuid: UUID?,
-        blockEntity: ExtractionPoiBlockEntity,
+        blockRef: SvoexIndexedBlockRef,
     ): Boolean {
         val extraction = (stateProvider() as? GameServerState.InGame)?.extractionState
         val activeCard = extraction?.let { deathCards.effectiveCard(it, card.deathId) } ?: card
@@ -126,7 +125,7 @@ class SvoexChannelUseCase(
             return true
         }
 
-        val level = blockEntity.level as? ServerLevel ?: player.serverLevel()
+        val level = player.serverLevel()
         val channelId = "${action.name.lowercase()}:${card.deathId}"
         if (channels.containsKey(channelId)) {
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already being processed."))
@@ -143,11 +142,11 @@ class SvoexChannelUseCase(
         insertedTag.count = 1
         stack.shrink(1)
 
-        val pos = blockEntity.blockPos
+        val pos = blockRef.pos
         val channel = SvoexChannel(
             id = channelId,
             action = action,
-            poiId = blockEntity.poiId,
+            indexedBlockId = blockRef.id,
             deathId = card.deathId,
             actorUuid = player.uuid,
             actorSquadId = actorSquad,
@@ -178,13 +177,13 @@ class SvoexChannelUseCase(
             squadNotifier.notify(
                 actorSquad,
                 currentExtraction,
-                chat = startSquadMessage(action, blockEntity.poiId),
+                chat = startSquadMessage(action, blockRef.id),
                 title = startTitle(action),
                 subtitle = "Hold position ${durationSeconds}s",
             )
         }
         logger.info(
-            "[SVOEX] ${action.name.lowercase()} channel started poiId=${blockEntity.poiId} player=${player.uuid} deathId=${card.deathId} duration=${durationSeconds}s radius=${channel.radius}"
+            "[SVOEX] ${action.name.lowercase()} channel started indexedBlockId=${blockRef.id} player=${player.uuid} deathId=${card.deathId} duration=${durationSeconds}s radius=${channel.radius}"
         )
         return true
     }
@@ -232,7 +231,7 @@ class SvoexChannelUseCase(
             squadNotifier.notify(
                 channel.actorSquadId,
                 extraction,
-                chat = "[SVOEX] ${channel.action.name.lowercase()} channel cancelled at ${channel.poiId}: $reason.",
+                chat = "[SVOEX] ${channel.action.name.lowercase()} channel cancelled at ${channel.indexedBlockId}: $reason.",
                 title = "${channel.action.name.lowercase().replaceFirstChar { it.uppercase() }} cancelled",
                 subtitle = reason,
             )
@@ -256,10 +255,10 @@ class SvoexChannelUseCase(
         }
     }
 
-    private fun startSquadMessage(action: SvoexChannelAction, poiId: String): String {
+    private fun startSquadMessage(action: SvoexChannelAction, indexedBlockId: String): String {
         return when (action) {
-            SvoexChannelAction.REVIVE -> "[SVOEX] Revive channel started at $poiId. Cover the beacon."
-            SvoexChannelAction.BOUNTY -> "[SVOEX] Bounty upload started at $poiId. Hold the terminal."
+            SvoexChannelAction.REVIVE -> "[SVOEX] Revive channel started at $indexedBlockId. Cover the beacon."
+            SvoexChannelAction.BOUNTY -> "[SVOEX] Bounty upload started at $indexedBlockId. Hold the terminal."
         }
     }
 
