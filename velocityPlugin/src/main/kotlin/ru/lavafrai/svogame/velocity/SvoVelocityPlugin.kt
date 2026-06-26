@@ -589,6 +589,10 @@ class SvoVelocityPlugin @Inject constructor(
             val duelLeaderboardPublisher: DuelLeaderboardPublisher by inject()
             duelLeaderboardPublisher.publishConfig()
             duelLeaderboardPublisher.publishSnapshot()
+            val duelRedis: DuelRedisSubscriber by inject()
+            duelRedis.start()
+            val spatiaPoller: SpatiaEventPoller by inject()
+            spatiaPoller.start()
             logger.info("Reloaded svo-velocity-config.json (warnings: {})", warnings.size)
             ConfigReloadResult.Success(warnings)
         } catch (e: Throwable) {
