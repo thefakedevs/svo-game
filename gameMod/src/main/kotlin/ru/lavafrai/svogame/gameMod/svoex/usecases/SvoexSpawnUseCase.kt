@@ -11,34 +11,32 @@ import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionServi
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionPoiDefinition
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPlayerStatus
-import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import java.util.UUID
 
 /** Owns SVOEX spawn and squad-spawn teleport rules. */
 class SvoexSpawnUseCase(
     private val server: MinecraftServer,
     private val logger: Logger,
+    private val squads: SvoexSquads,
 ) {
     fun shouldTeleportPlayerToSpawn(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
-        if (!isSquadParticipant(player, extraction)) return false
+        if (!squads.isSquadParticipant(player, extraction)) return false
         val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
         return status == ExtractionPlayerStatus.ALIVE
     }
 
     fun teleportPlayerToSpawn(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
-        val sideIndex = extraction.roster.sides.indexOfFirst { side ->
-            side.players.any { it.uuid == player.uuid }
-        }.coerceAtLeast(0)
-        val side = extraction.roster.sides.getOrNull(sideIndex)
-        val squadId = side?.let { it.squadId ?: it.id }
-        val playerIndexInSide = side?.players?.indexOfFirst { it.uuid == player.uuid }?.coerceAtLeast(0) ?: 0
+        val squadId = squads.squadIdOf(player, extraction)
+        val squadIds = squads.allSquadIds(extraction).sorted()
+        val sideIndex = squadId?.let { squadIds.indexOf(it) }?.takeIf { it >= 0 } ?: 0
+        val playerIndexInSide = squadId
+            ?.let { squads.memberUuids(it, extraction).sortedBy { it.toString() }.indexOf(player.uuid).coerceAtLeast(0) }
+            ?: 0
 
-        val existingSquadmate = if (squadId != null) {
-            livingOnlinePlayersInSquad(squadId, extraction)
-                .filter { it.uuid != player.uuid }
-                .minByOrNull { it.distanceToSqr(player.x, player.y, player.z) }
-        } else {
-            null
-        }
+        val existingSquadmate = squadId
+            ?.let { squads.livingOnlinePlayers(it, extraction) }
+            ?.filter { it.uuid != player.uuid }
+            ?.minByOrNull { it.distanceToSqr(player.x, player.y, player.z) }
         if (existingSquadmate != null) {
             val (offsetX, offsetZ) = spawnOffset(playerIndexInSide)
             player.teleportTo(
@@ -86,17 +84,6 @@ class SvoexSpawnUseCase(
         )
         return true
     }
-    private fun isSquadParticipant(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
-        return extraction.roster.sides.any { side -> side.players.any { it.uuid == player.uuid } }
-    }
-
-    private fun livingOnlinePlayersInSquad(squadId: String, extraction: ExtractionMatchState): List<ServerPlayer> {
-        val side = extraction.roster.sides.firstOrNull { (it.squadId ?: it.id) == squadId } ?: return emptyList()
-        return side.players
-            .filter { playerId -> (extraction.playerStatuses[playerId.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE) == ExtractionPlayerStatus.ALIVE }
-            .mapNotNull { playerId -> server.playerList.getPlayer(playerId.uuid) }
-    }
-
     private fun chooseSpawnForNewSquad(
         extraction: ExtractionMatchState,
         sideIndex: Int,

@@ -22,6 +22,7 @@ class SvoexOperationMapUseCase(
     private val server: MinecraftServer,
     private val logger: Logger,
     private val operationMapItem: () -> Item,
+    private val squads: SvoexSquads,
     private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
 ) {
     fun allPoiIds(extraction: ExtractionMatchState): Set<String> {
@@ -69,7 +70,7 @@ class SvoexOperationMapUseCase(
     }
 
     fun refreshForPlayer(player: ServerPlayer, extraction: ExtractionMatchState) {
-        val squadId = squadIdOf(player.uuid, extraction)
+        val squadId = squads.squadIdOf(player, extraction)
         val knownPois = squadId?.let { extraction.squadKnowledge[it] ?: initialKnowledge(extraction) } ?: emptySet()
         if (replaceOperationMaps(player, squadId, knownPois, extraction)) {
             logger.info("[SVOEX] Operation map refreshed player=${player.uuid} squad=${squadId ?: "-"} knownPois=${knownPois.size}")
@@ -78,7 +79,7 @@ class SvoexOperationMapUseCase(
 
     fun refreshForSquad(squadId: String, extraction: ExtractionMatchState) {
         val knownPois = extraction.squadKnowledge[squadId] ?: initialKnowledge(extraction)
-        squadOnlinePlayers(squadId, extraction).forEach { player ->
+        squads.livingOnlinePlayers(squadId, extraction).forEach { player ->
             if (replaceOperationMaps(player, squadId, knownPois, extraction)) {
                 player.displayClientMessage(Component.literal("[SVOEX] Operation map updated."), true)
             }
@@ -86,14 +87,13 @@ class SvoexOperationMapUseCase(
     }
 
     fun refreshAllSquads(extraction: ExtractionMatchState) {
-        extraction.roster.sides
-            .map { side -> side.squadId ?: side.id }
+        squads.allSquadIds(extraction)
             .forEach { squadId -> refreshForSquad(squadId, extraction) }
     }
 
     fun useIntel(player: ServerPlayer, stack: ItemStack, current: GameServerState.InGame?): Boolean {
         val extraction = current?.extractionState ?: return false
-        val squadId = squadIdOf(player.uuid, extraction)
+        val squadId = squads.squadIdOf(player, extraction)
         if (squadId == null) {
             player.sendSystemMessage(Component.literal("[SVOEX] Intel can only be used by a squad member."))
             return false
@@ -188,19 +188,6 @@ class SvoexOperationMapUseCase(
             "all" -> pois
             else -> pois.filter { it.type == SvoexIndexedBlockType.LOOT_CONTAINER.id }
         }.map { it.id }
-    }
-
-    private fun squadOnlinePlayers(squadId: String, extraction: ExtractionMatchState): List<ServerPlayer> {
-        val side = extraction.roster.sides.firstOrNull { (it.squadId ?: it.id) == squadId } ?: return emptyList()
-        return side.players
-            .filter { playerId -> (extraction.playerStatuses[playerId.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE) == ExtractionPlayerStatus.ALIVE }
-            .mapNotNull { playerId -> server.playerList.getPlayer(playerId.uuid) }
-    }
-
-    private fun squadIdOf(playerUuid: UUID, extraction: ExtractionMatchState): String? {
-        return extraction.roster.sides
-            .firstOrNull { side -> side.players.any { it.uuid == playerUuid } }
-            ?.let { side -> side.squadId ?: side.id }
     }
 
     private fun isOperationMap(stack: ItemStack): Boolean {

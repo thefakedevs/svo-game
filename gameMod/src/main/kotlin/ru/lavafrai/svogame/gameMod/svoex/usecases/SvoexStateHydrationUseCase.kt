@@ -44,7 +44,7 @@ class SvoexStateHydrationUseCase(
             .map { poi -> poi.id }
             .toSet()
         val repairedKnowledge = extraction.roster.sides.fold(extraction.squadKnowledge) { knowledge, side ->
-            val squadId = side.squadId ?: side.id
+            val squadId = side.id
             knowledge + (squadId to ((knowledge[squadId] ?: emptySet()) + initiallyKnownPois))
         }
         val extractionZoneIds = definition.pois

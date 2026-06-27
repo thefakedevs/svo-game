@@ -13,6 +13,7 @@ import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 class SvoexSquadNotifierUseCase(
     private val server: MinecraftServer,
     private val logger: Logger,
+    private val squads: SvoexSquads,
 ) {
     fun notify(
         squadId: String,
@@ -35,13 +36,8 @@ class SvoexSquadNotifierUseCase(
         logger.info("[SVOEX] Squad notification squad=$squadId players=${players.size} title=${title ?: "-"} chat=$chat")
     }
 
-    fun onlinePlayers(squadId: String, extraction: ExtractionMatchState): List<ServerPlayer> {
-        return extraction.roster.sides
-            .firstOrNull { side -> (side.squadId ?: side.id) == squadId }
-            ?.players
-            ?.mapNotNull { player -> server.playerList.getPlayer(player.uuid) }
-            ?: emptyList()
-    }
+    fun onlinePlayers(squadId: String, extraction: ExtractionMatchState): List<ServerPlayer> =
+        squads.onlinePlayers(squadId, extraction)
 
     private fun sendTitle(player: ServerPlayer, title: Component, subtitle: Component? = null) {
         player.connection.send(ClientboundSetTitlesAnimationPacket(10, 50, 10))

@@ -73,7 +73,7 @@ class CtfPlayerRosterUseCase(
         player.heal(20.0f)
         player.foodData.foodLevel = 20
         player.removeAllEffects()
-        if (team == SvoTeam.Spectators) {
+        if (team == SvoTeam.Spectators && !player.server.playerList.isOp(player.gameProfile) && !player.hasPermissions(2)) {
             player.setGameMode(GameType.SPECTATOR)
         }
         spawn.teleportPlayerToSpawn(player, game)

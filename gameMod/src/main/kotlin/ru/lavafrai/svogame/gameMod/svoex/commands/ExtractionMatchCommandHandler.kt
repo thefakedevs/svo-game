@@ -26,7 +26,7 @@ class ExtractionMatchCommandHandler(private val controller: SvoexGameAccess) {
     }
     private fun squads(source: CommandSourceStack): Int {
         val extraction = current(source)?.extractionState ?: return 0
-        extraction.roster.sides.forEach { side -> source.sendSuccess({ Component.literal("[SVOEX] squad=" + (side.squadId ?: side.id) + " players=" + side.players.size) }, false) }; return 1
+        extraction.roster.sides.forEach { side -> source.sendSuccess({ Component.literal("[SVOEX] squad=" + side.id + " players=" + side.players.size) }, false) }; return 1
     }
     private fun score(source: CommandSourceStack): Int {
         val score = current(source)?.extractionState?.score ?: return 0

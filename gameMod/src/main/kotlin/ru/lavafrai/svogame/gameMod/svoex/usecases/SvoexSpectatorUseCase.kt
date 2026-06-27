@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 class SvoexSpectatorUseCase(
     private val server: MinecraftServer,
     private val logger: Logger,
+    private val squads: SvoexSquads,
 ) {
     private val targets = ConcurrentHashMap<UUID, UUID>()
 
@@ -27,9 +28,10 @@ class SvoexSpectatorUseCase(
     }
 
     fun enforce(player: ServerPlayer, extraction: ExtractionMatchState, tickCounter: Int = 0) {
-        if (!isSquadParticipant(player.uuid, extraction)) {
+        val canForcePlayer = canForcePlayerState(player)
+        if (!squads.isSquadParticipant(player, extraction)) {
             if (extraction.roster.spectators.any { it.uuid == player.uuid }) {
-                player.setGameMode(GameType.SPECTATOR)
+                setManagedGameMode(player, GameType.SPECTATOR)
             }
             player.removeTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
             clearTarget(player)
@@ -40,11 +42,17 @@ class SvoexSpectatorUseCase(
         if (status == ExtractionPlayerStatus.ALIVE) {
             player.removeTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
             clearTarget(player)
-            if (player.gameMode.gameModeForPlayer == GameType.SPECTATOR) {
+            if (canForcePlayer && player.gameMode.gameModeForPlayer == GameType.SPECTATOR) {
                 player.setCamera(player)
                 player.setGameMode(GameType.SURVIVAL)
                 logger.info("[SVOEX] Player restored from spectator player=${player.uuid} reason=alive_state")
             }
+            return
+        }
+
+        if (!canForcePlayer) {
+            player.removeTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
+            clearTarget(player)
             return
         }
 
@@ -91,7 +99,8 @@ class SvoexSpectatorUseCase(
     }
 
     fun shouldCancelInteraction(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
-        if (!isSquadParticipant(player.uuid, extraction)) return false
+        if (!canForcePlayerState(player)) return false
+        if (!squads.isSquadParticipant(player, extraction)) return false
         val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
         return status != ExtractionPlayerStatus.ALIVE
     }
@@ -102,13 +111,14 @@ class SvoexSpectatorUseCase(
     }
 
     fun switchTarget(player: ServerPlayer, direction: Int, extraction: ExtractionMatchState): Boolean {
-        if (!isSquadParticipant(player.uuid, extraction)) return false
+        if (!squads.isSquadParticipant(player, extraction)) return false
+        if (!canForcePlayerState(player)) return false
 
         val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
         if (status == ExtractionPlayerStatus.ALIVE) return false
 
-        val squadId = squadIdOf(player.uuid, extraction) ?: return false
-        val candidates = livingOnlinePlayersInSquad(squadId, extraction)
+        val squadId = squads.squadIdOf(player, extraction) ?: return false
+        val candidates = squads.livingOnlinePlayers(squadId, extraction)
             .filter { it.uuid != player.uuid }
             .sortedWith(compareBy<ServerPlayer> { it.uuid.toString() })
         if (candidates.isEmpty()) {
@@ -134,30 +144,22 @@ class SvoexSpectatorUseCase(
         return true
     }
 
+    private fun setManagedGameMode(player: ServerPlayer, gameType: GameType) {
+        if (canForcePlayerState(player)) {
+            player.setGameMode(gameType)
+        }
+    }
+
+    private fun canForcePlayerState(player: ServerPlayer): Boolean =
+        !server.playerList.isOp(player.gameProfile) && !player.hasPermissions(2)
+
     private fun selectTarget(player: ServerPlayer, extraction: ExtractionMatchState): ServerPlayer? {
-        val squadId = squadIdOf(player.uuid, extraction) ?: return null
-        val candidates = livingOnlinePlayersInSquad(squadId, extraction)
+        val squadId = squads.squadIdOf(player, extraction) ?: return null
+        val candidates = squads.livingOnlinePlayers(squadId, extraction)
             .filter { it.uuid != player.uuid }
             .sortedWith(compareBy<ServerPlayer> { it.uuid.toString() })
         val currentTarget = targets[player.uuid]
         return candidates.firstOrNull { it.uuid == currentTarget } ?: candidates.firstOrNull()
-    }
-
-    private fun isSquadParticipant(playerUuid: UUID, extraction: ExtractionMatchState): Boolean {
-        return extraction.roster.sides.any { side -> side.players.any { it.uuid == playerUuid } }
-    }
-
-    private fun squadIdOf(playerUuid: UUID, extraction: ExtractionMatchState): String? {
-        return extraction.roster.sides
-            .firstOrNull { side -> side.players.any { it.uuid == playerUuid } }
-            ?.let { side -> side.squadId ?: side.id }
-    }
-
-    private fun livingOnlinePlayersInSquad(squadId: String, extraction: ExtractionMatchState): List<ServerPlayer> {
-        val side = extraction.roster.sides.firstOrNull { (it.squadId ?: it.id) == squadId } ?: return emptyList()
-        return side.players
-            .filter { playerId -> (extraction.playerStatuses[playerId.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE) == ExtractionPlayerStatus.ALIVE }
-            .mapNotNull { playerId -> server.playerList.getPlayer(playerId.uuid) }
     }
 
     companion object {

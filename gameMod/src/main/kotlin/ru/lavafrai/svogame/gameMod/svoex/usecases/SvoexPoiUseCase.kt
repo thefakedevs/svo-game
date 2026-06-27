@@ -22,6 +22,7 @@ class SvoexPoiUseCase(
     private val deathCards: SvoexDeathCardUseCase,
     private val dogTags: SvoexDogTagItemUseCase,
     private val channels: SvoexChannelUseCase,
+    private val squads: SvoexSquads,
     private val stateProvider: () -> GameServerState,
 ) {
     fun handleDogTagPickup(player: ServerPlayer, stack: ItemStack): Boolean {
@@ -90,7 +91,7 @@ class SvoexPoiUseCase(
             logger.info("[SVOEX] Revive rejected reason=confirmed deathId=${deathId ?: "-"}")
             return true
         }
-        val actorSquad = findSquadId(player.uuid, extraction)
+        val actorSquad = squads.squadIdOf(player, extraction)
         if (actorSquad == null || actorSquad != card.ownerSquadId) {
             player.sendSystemMessage(Component.literal("[SVOEX] Only squadmates can revive this tag."))
             logger.info("[SVOEX] Revive rejected reason=enemy_card deathId=${card.deathId} actor=${player.uuid}")
@@ -136,7 +137,7 @@ class SvoexPoiUseCase(
             logger.info("[SVOEX] Invalid death card rejected reason=resolved deathId=${card.deathId}")
             return true
         }
-        val actorSquad = findSquadId(player.uuid, extraction)
+        val actorSquad = squads.squadIdOf(player, extraction)
         if (actorSquad == null) {
             player.sendSystemMessage(Component.literal("[SVOEX] Only squad members can confirm bounties."))
             return true
@@ -159,9 +160,4 @@ class SvoexPoiUseCase(
         )
     }
 
-    private fun findSquadId(playerUuid: UUID, extractionState: ExtractionMatchState): String? {
-        return extractionState.roster.sides
-            .firstOrNull { side -> side.players.any { it.uuid == playerUuid } }
-            ?.let { side -> side.squadId ?: side.id }
-    }
 }

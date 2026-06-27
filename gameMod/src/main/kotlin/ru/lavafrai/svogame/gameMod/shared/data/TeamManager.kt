@@ -1,9 +1,10 @@
 package ru.lavafrai.svogame.gameMod.shared.data
 
-import net.minecraft.server.MinecraftServer
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
+import net.minecraft.server.MinecraftServer
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.scores.PlayerTeam
 import net.minecraft.world.scores.Team
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.match.MatchRoster
@@ -14,25 +15,26 @@ class TeamManager(val server: MinecraftServer) {
         val teamsCreated = scoreboard.playerTeams
         if (!teamsCreated.any { team -> team.name == ATTACK_TEAM_NAME }) {
             val attackTeam = scoreboard.addPlayerTeam(ATTACK_TEAM_NAME)
-            attackTeam.color = net.minecraft.ChatFormatting.RED
-            attackTeam.displayName = net.minecraft.network.chat.Component.translatable("svocraft.team.attack")
+            attackTeam.color = ChatFormatting.RED
+            attackTeam.displayName = Component.translatable("svocraft.team.attack")
             attackTeam.nameTagVisibility = Team.Visibility.HIDE_FOR_OTHER_TEAMS
         }
         if (!teamsCreated.any { team -> team.name == DEFENCE_TEAM_NAME }) {
             val defenceTeam = scoreboard.addPlayerTeam(DEFENCE_TEAM_NAME)
-            defenceTeam.color = net.minecraft.ChatFormatting.BLUE
-            defenceTeam.displayName = net.minecraft.network.chat.Component.translatable("svocraft.team.defence")
+            defenceTeam.color = ChatFormatting.BLUE
+            defenceTeam.displayName = Component.translatable("svocraft.team.defence")
             defenceTeam.nameTagVisibility = Team.Visibility.HIDE_FOR_OTHER_TEAMS
         }
         if (!teamsCreated.any { team -> team.name == SPECTATOR_TEAM_NAME }) {
             val spectatorTeam = scoreboard.addPlayerTeam(SPECTATOR_TEAM_NAME)
-            spectatorTeam.color = net.minecraft.ChatFormatting.GRAY
-            spectatorTeam.displayName = net.minecraft.network.chat.Component.translatable("svocraft.team.spectator")
+            spectatorTeam.color = ChatFormatting.GRAY
+            spectatorTeam.displayName = Component.translatable("svocraft.team.spectator")
             spectatorTeam.nameTagVisibility = Team.Visibility.ALWAYS
         }
-        // Clear all offline players from svo teams
+        ensureExtractionObserverTeam()
+
         val knownPlayers = server.playerList.players.map { it.scoreboardName }.toSet()
-        val svoTeams = listOf(ATTACK_TEAM_NAME, DEFENCE_TEAM_NAME, SPECTATOR_TEAM_NAME)
+        val svoTeams = listOf(ATTACK_TEAM_NAME, DEFENCE_TEAM_NAME, SPECTATOR_TEAM_NAME, EXTRACTION_OBSERVERS_TEAM_NAME)
         for (teamName in svoTeams) {
             val team = scoreboard.getPlayerTeam(teamName) ?: continue
             val members = team.players.toList()
@@ -42,11 +44,11 @@ class TeamManager(val server: MinecraftServer) {
                 }
             }
         }
-
     }
 
     fun prepareExtractionSquads(roster: MatchRoster) {
         val scoreboard = server.overworld().scoreboard
+        ensureExtractionObserverTeam()
         roster.sides.forEachIndexed { index, side ->
             val teamName = extractionTeamName(side.id)
             val team = scoreboard.getPlayerTeam(teamName) ?: scoreboard.addPlayerTeam(teamName)
@@ -60,18 +62,41 @@ class TeamManager(val server: MinecraftServer) {
         }
         roster.spectators.forEach { playerId ->
             val player = server.playerList.getPlayer(playerId.uuid) ?: return@forEach
-            addPlayerToTeam(player, SvoTeam.Spectators)
+            addPlayerToExtractionObservers(player)
         }
     }
 
     fun addPlayerToExtractionSquad(player: Player, roster: MatchRoster): String? {
+        getExtractionSquadId(player)?.let { return it }
+        if (isExtractionObserver(player)) return null
         val side = roster.sides.firstOrNull { side ->
             side.players.any { it.uuid == player.uuid }
         } ?: return null
         val scoreboard = server.overworld().scoreboard
         val team = scoreboard.getPlayerTeam(extractionTeamName(side.id)) ?: return null
         scoreboard.addPlayerToTeam(player.scoreboardName, team)
-        return side.squadId ?: side.id
+        return side.id
+    }
+
+    fun addPlayerToExtractionObservers(player: Player) {
+        val scoreboard = server.overworld().scoreboard
+        val team = ensureExtractionObserverTeam()
+        scoreboard.addPlayerToTeam(player.scoreboardName, team)
+    }
+
+    fun getExtractionSquadId(player: Player): String? {
+        val teamName = server.overworld().scoreboard.getPlayersTeam(player.scoreboardName)?.name ?: return null
+        return extractionSquadIdFromTeamName(teamName)
+    }
+
+    fun isExtractionObserver(player: Player): Boolean {
+        return server.overworld().scoreboard.getPlayersTeam(player.scoreboardName)?.name == EXTRACTION_OBSERVERS_TEAM_NAME
+    }
+
+    fun extractionSquadIds(): Set<String> {
+        return server.overworld().scoreboard.playerTeams
+            .mapNotNull { team -> extractionSquadIdFromTeamName(team.name) }
+            .toSet()
     }
 
     fun addPlayerToTeam(player: Player, team: SvoTeam) {
@@ -91,7 +116,7 @@ class TeamManager(val server: MinecraftServer) {
 
     fun clearAllSvoTeams() {
         val scoreboard = server.overworld().scoreboard
-        listOf(ATTACK_TEAM_NAME, DEFENCE_TEAM_NAME, SPECTATOR_TEAM_NAME).forEach { teamName ->
+        listOf(ATTACK_TEAM_NAME, DEFENCE_TEAM_NAME, SPECTATOR_TEAM_NAME, EXTRACTION_OBSERVERS_TEAM_NAME).forEach { teamName ->
             val team = scoreboard.getPlayerTeam(teamName) ?: return@forEach
             team.players.toList().forEach { player ->
                 scoreboard.removePlayerFromTeam(player, team)
@@ -117,11 +142,24 @@ class TeamManager(val server: MinecraftServer) {
         }
     }
 
+    private fun ensureExtractionObserverTeam(): PlayerTeam {
+        val scoreboard = server.overworld().scoreboard
+        val existing = scoreboard.getPlayerTeam(EXTRACTION_OBSERVERS_TEAM_NAME)
+        if (existing != null) return existing
+        return scoreboard.addPlayerTeam(EXTRACTION_OBSERVERS_TEAM_NAME).also { team ->
+            team.color = ChatFormatting.GRAY
+            team.displayName = Component.literal("SVOEX Observers")
+            team.nameTagVisibility = Team.Visibility.ALWAYS
+        }
+    }
+
     companion object {
         const val ATTACK_TEAM_NAME = "svo_attack"
         const val DEFENCE_TEAM_NAME = "svo_defence"
         const val SPECTATOR_TEAM_NAME = "svo_spectator"
-        private const val EXTRACTION_TEAM_PREFIX = "svoex_"
+        const val EXTRACTION_TEAM_PREFIX = "svoex_"
+        const val EXTRACTION_OBSERVERS_TEAM_ID = "observers"
+        const val EXTRACTION_OBSERVERS_TEAM_NAME = "svoex_observers"
         private val EXTRACTION_COLORS = listOf(
             ChatFormatting.GREEN,
             ChatFormatting.AQUA,
@@ -134,6 +172,12 @@ class TeamManager(val server: MinecraftServer) {
         fun extractionTeamName(sideId: String): String {
             val normalized = sideId.lowercase().replace(Regex("[^a-z0-9_]"), "_")
             return "$EXTRACTION_TEAM_PREFIX$normalized"
+        }
+
+        fun extractionSquadIdFromTeamName(teamName: String): String? {
+            if (teamName == EXTRACTION_OBSERVERS_TEAM_NAME) return null
+            if (!teamName.startsWith(EXTRACTION_TEAM_PREFIX)) return null
+            return teamName.removePrefix(EXTRACTION_TEAM_PREFIX).ifBlank { null }
         }
     }
 }

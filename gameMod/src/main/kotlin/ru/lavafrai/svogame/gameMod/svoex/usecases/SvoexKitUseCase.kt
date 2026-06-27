@@ -14,6 +14,7 @@ class SvoexKitUseCase(
     private val config: ServerConfig,
     private val logger: Logger,
     private val operationMaps: SvoexOperationMapUseCase,
+    private val squads: SvoexSquads,
     private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
 ) {
     fun giveStartKitIfNeeded(player: ServerPlayer, extractionState: ExtractionMatchState) {
@@ -28,7 +29,7 @@ class SvoexKitUseCase(
         if (!kitApplied) {
             giveFallbackStartKit(player)
         }
-        val squadId = findSquadId(player, extractionState)
+        val squadId = squads.squadIdOf(player, extractionState)
         val knownPois = if (squadId != null) {
             extractionState.squadKnowledge[squadId] ?: operationMaps.initialKnowledge(extractionState)
         } else {
@@ -60,7 +61,7 @@ class SvoexKitUseCase(
             player.inventory.add(ItemStack(Items.BREAD, 4))
             player.inventory.setChanged()
         }
-        val squadId = findSquadId(player, extractionState)
+        val squadId = squads.squadIdOf(player, extractionState)
         val knownPois = squadId?.let { extractionState.squadKnowledge[it] ?: operationMaps.initialKnowledge(extractionState) } ?: emptySet()
         giveMandatoryItem(player, operationMaps.createStack(player, squadId, knownPois, extractionState))
         logger.info("[SVOEX] Revive kit given player=${player.uuid} kitId=${if (kitApplied) kitId else "local_fallback_revive"}")
@@ -88,9 +89,4 @@ class SvoexKitUseCase(
         player.inventory.setChanged()
     }
 
-    private fun findSquadId(player: ServerPlayer, extractionState: ExtractionMatchState): String? {
-        return extractionState.roster.sides
-            .firstOrNull { side -> side.players.any { it.uuid == player.uuid } }
-            ?.let { side -> side.squadId ?: side.id }
-    }
 }

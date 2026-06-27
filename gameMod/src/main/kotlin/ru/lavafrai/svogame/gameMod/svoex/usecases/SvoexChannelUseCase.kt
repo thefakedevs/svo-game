@@ -33,13 +33,14 @@ class SvoexChannelUseCase(
     private val presentation: SvoexChannelPresentationUseCase,
     private val deathCards: SvoexDeathCardUseCase,
     private val squadNotifier: SvoexSquadNotifierUseCase,
+    private val squads: SvoexSquads,
     private val stateProvider: () -> GameServerState,
     private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
     private val prepareRevivedPlayer: (ServerPlayer, ExtractionMatchState) -> Unit,
     private val prepareConfirmedOwner: (ServerPlayer, ExtractionMatchState, Int) -> Unit,
 ) {
     private val channels = ConcurrentHashMap<String, SvoexChannel>()
-    private val participants = SvoexChannelParticipants(server, logger)
+    private val participants = SvoexChannelParticipants(server, logger, squads)
     private val outcome = SvoexChannelOutcomeUseCase(
         server = server,
         logger = logger,

@@ -18,16 +18,15 @@ class SvoexDeathCardUseCase(
     private val server: MinecraftServer,
     private val logger: Logger,
     private val dogTags: SvoexDogTagItemUseCase,
+    private val squads: SvoexSquads,
     private val activeChannelDeathIds: () -> Set<String>,
     private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
 ) {
     fun create(playerUuid: UUID, extraction: ExtractionMatchState, offline: Boolean): ExtractionDeathCardState {
         val playerKey = playerUuid.toString()
-        val squadId = squadIdOf(playerUuid, extraction)
-        val squadMemberUuids = extraction.roster.sides
-            .firstOrNull { side -> side.players.any { it.uuid == playerUuid } }
-            ?.players
-            ?.map { it.uuid.toString() }
+        val squadId = squads.squadIdOf(playerUuid, extraction)
+        val squadMemberUuids = squadId
+            ?.let { squads.memberUuids(it, extraction).map(UUID::toString) }
             ?: emptyList()
         val livingSquadmates = squadMemberUuids.count { uuid ->
             uuid != playerKey && (extraction.playerStatuses[uuid] ?: ExtractionPlayerStatus.ALIVE) == ExtractionPlayerStatus.ALIVE
@@ -141,12 +140,6 @@ class SvoexDeathCardUseCase(
             if (dogTags.deathId(stack) == card.deathId) return true
         }
         return false
-    }
-
-    private fun squadIdOf(playerUuid: UUID, extraction: ExtractionMatchState): String? {
-        return extraction.roster.sides
-            .firstOrNull { side -> side.players.any { it.uuid == playerUuid } }
-            ?.let { side -> side.squadId ?: side.id }
     }
 
     private fun customModelData(kind: String): Int? {

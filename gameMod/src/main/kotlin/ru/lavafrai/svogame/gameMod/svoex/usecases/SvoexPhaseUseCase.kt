@@ -26,6 +26,7 @@ class SvoexPhaseUseCase(
     private val server: MinecraftServer,
     private val config: ServerConfig,
     private val notification: ServerNotificationGateway,
+    private val squads: SvoexSquads,
     private val publishState: (GameServerState.InGame) -> Unit,
     private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
     private val refreshOperationMapsForAllSquads: (ExtractionMatchState) -> Unit,
@@ -111,7 +112,7 @@ class SvoexPhaseUseCase(
 
         val finalScore = extraction.score.mapValues { (squadId, baseScore) ->
             val evacuatedInSquad = evacuatedPlayers.count { playerUuid ->
-                findSquadId(UUID.fromString(playerUuid), extraction) == squadId
+                squads.squadIdOf(UUID.fromString(playerUuid), extraction) == squadId
             }
             val multiplierPercent = 100 + config.extraction.finaleExtractionMultiplierPercent.coerceAtLeast(0) * evacuatedInSquad
             val score = baseScore * multiplierPercent / 100
@@ -166,9 +167,4 @@ class SvoexPhaseUseCase(
         return expected.sorted().take(3)
     }
 
-    private fun findSquadId(playerUuid: UUID, extraction: ExtractionMatchState): String? {
-        return extraction.roster.sides
-            .firstOrNull { side -> side.players.any { it.uuid == playerUuid } }
-            ?.let { side -> side.squadId ?: side.id }
-    }
 }

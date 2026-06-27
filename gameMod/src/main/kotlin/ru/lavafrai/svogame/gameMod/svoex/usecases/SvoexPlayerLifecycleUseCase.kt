@@ -10,7 +10,6 @@ import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPlayerStatus
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
 import ru.lavafrai.svogame.shared.models.SvoTeam
-import java.util.UUID
 
 /** Owns SVOEX player preparation, reconnect, death and logout lifecycle rules. */
 class SvoexPlayerLifecycleUseCase(
@@ -21,6 +20,7 @@ class SvoexPlayerLifecycleUseCase(
     private val deathCards: SvoexDeathCardUseCase,
     private val dogTags: SvoexDogTagItemUseCase,
     private val squadNotifier: SvoexSquadNotifierUseCase,
+    private val squads: SvoexSquads,
     private val stateProvider: () -> GameServerState,
     private val tickCounter: () -> Int,
     private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
@@ -34,7 +34,7 @@ class SvoexPlayerLifecycleUseCase(
         val status = extractionState.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
         if (status != ExtractionPlayerStatus.ALIVE) {
             teams.addPlayerToTeam(player, SvoTeam.Spectators)
-            player.setGameMode(GameType.SPECTATOR)
+            setManagedGameMode(player, GameType.SPECTATOR)
             spectator.enforce(player, extractionState, tickCounter())
             logger.info("[SVOEX] Player entered spectator state player=${player.uuid} reason=status_$status")
             return
@@ -42,12 +42,13 @@ class SvoexPlayerLifecycleUseCase(
 
         player.setCamera(player)
         spectator.clearPlayerState(player)
-        player.setGameMode(GameType.SURVIVAL)
+        setManagedGameMode(player, GameType.SURVIVAL)
         if (squadId != null) {
             logger.info("[SVOEX] Player assigned to extraction squad playerUuid=${player.uuid} squadId=$squadId")
-        } else if (extractionState.roster.spectators.any { it.uuid == player.uuid }) {
+        } else if (squads.isObserver(player, extractionState) || extractionState.roster.spectators.any { it.uuid == player.uuid }) {
+            teams.addPlayerToExtractionObservers(player)
             teams.addPlayerToTeam(player, SvoTeam.Spectators)
-            player.setGameMode(GameType.SPECTATOR)
+            setManagedGameMode(player, GameType.SPECTATOR)
             player.setCamera(player)
             spectator.clearTarget(player)
             return
@@ -126,9 +127,10 @@ class SvoexPlayerLifecycleUseCase(
         val oldStatus = extraction.playerStatuses[key] ?: ExtractionPlayerStatus.ALIVE
         if (oldStatus == ExtractionPlayerStatus.DOWN) {
             updateExtractionState { state ->
-                state.copy(playerStatuses = state.playerStatuses + (key to ExtractionPlayerStatus.OFFLINE))
+                val cached = squads.cachePlayerTeam(player, state)
+                cached.copy(playerStatuses = cached.playerStatuses + (key to ExtractionPlayerStatus.OFFLINE))
             }
-            findSquadId(player.uuid, extraction)?.let { squadId ->
+            squads.squadIdOf(player, extraction)?.let { squadId ->
                 squadNotifier.notify(
                     squadId,
                     extraction,
@@ -146,9 +148,10 @@ class SvoexPlayerLifecycleUseCase(
         val cardsDroppedByCarrier = deathCards.markCarrierCardsDropped(extraction, key)
         deathCards.dropCarriedDogTagsFromInventory(player)
         updateExtractionState { state ->
-            state.copy(
-                playerStatuses = state.playerStatuses + (key to ExtractionPlayerStatus.OFFLINE),
-                deathCards = state.deathCards + cardsDroppedByCarrier + (deathCard.deathId to deathCard),
+            val cached = squads.cachePlayerTeam(player, state)
+            cached.copy(
+                playerStatuses = cached.playerStatuses + (key to ExtractionPlayerStatus.OFFLINE),
+                deathCards = cached.deathCards + cardsDroppedByCarrier + (deathCard.deathId to deathCard),
             )
         }
         deathCards.dropDogTag(player.serverLevel(), player.x, player.y, player.z, dogTag)
@@ -164,9 +167,10 @@ class SvoexPlayerLifecycleUseCase(
         logger.info("[SVOEX] Offline death card dropped deathId=${deathCard.deathId} owner=$key squad=${deathCard.ownerSquadId ?: "-"}")
     }
 
-    private fun findSquadId(playerUuid: UUID, extractionState: ExtractionMatchState): String? {
-        return extractionState.roster.sides
-            .firstOrNull { side -> side.players.any { it.uuid == playerUuid } }
-            ?.let { side -> side.squadId ?: side.id }
+    private fun setManagedGameMode(player: ServerPlayer, gameType: GameType) {
+        if (!player.server.playerList.isOp(player.gameProfile) && !player.hasPermissions(2)) {
+            player.setGameMode(gameType)
+        }
     }
+
 }

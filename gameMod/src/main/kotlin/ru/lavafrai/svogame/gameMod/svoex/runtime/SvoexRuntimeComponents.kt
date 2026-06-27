@@ -56,17 +56,20 @@ class SvoexRuntimeComponents(
         )
     }
 
+    private val squads = SvoexSquads(server, teams)
+
     val operationMaps by lazy {
         SvoexOperationMapUseCase(
             server = server,
             logger = logger,
             operationMapItem = { SvoexContent.OPERATION_MAP.get() },
+            squads = squads,
             updateExtractionState = ::updateExtraction,
         )
     }
 
     private val kits by lazy {
-        SvoexKitUseCase(config, logger, operationMaps, ::updateExtraction)
+        SvoexKitUseCase(config, logger, operationMaps, squads, ::updateExtraction)
     }
 
     val world by lazy {
@@ -80,9 +83,7 @@ class SvoexRuntimeComponents(
             operationMaps = operationMaps,
             kits = kits,
             squadIdForPlayer = { player ->
-                (state() as? GameServerState.InGame)?.extractionState?.roster?.sides
-                    ?.firstOrNull { side -> side.players.any { it.uuid == player.uuid } }
-                    ?.let { side -> side.squadId ?: side.id }
+                (state() as? GameServerState.InGame)?.extractionState?.let { extraction -> squads.squadIdOf(player, extraction) }
             },
         )
     }
@@ -107,9 +108,9 @@ class SvoexRuntimeComponents(
 
     private val evacuationUi = SvoexEvacuationUiUseCase(server)
     private val channelPresentation = SvoexChannelPresentationUseCase()
-    private val spectator = SvoexSpectatorUseCase(server, logger)
-    private val squadNotifier = SvoexSquadNotifierUseCase(server, logger)
-    private val spawn = SvoexSpawnUseCase(server, logger)
+    private val spectator = SvoexSpectatorUseCase(server, logger, squads)
+    private val squadNotifier = SvoexSquadNotifierUseCase(server, logger, squads)
+    private val spawn = SvoexSpawnUseCase(server, logger, squads)
 
     private val dogTags: SvoexDogTagItemUseCase by lazy {
         SvoexDogTagItemUseCase(
@@ -119,12 +120,12 @@ class SvoexRuntimeComponents(
     }
 
     private val deathCards: SvoexDeathCardUseCase by lazy {
-        SvoexDeathCardUseCase(server, logger, dogTags, { channels.activeDeathIds() }, ::updateExtraction)
+        SvoexDeathCardUseCase(server, logger, dogTags, squads, { channels.activeDeathIds() }, ::updateExtraction)
     }
 
     private val channels: SvoexChannelUseCase by lazy {
         SvoexChannelUseCase(
-            server, config, logger, channelPresentation, deathCards, squadNotifier, state, ::updateExtraction,
+            server, config, logger, channelPresentation, deathCards, squadNotifier, squads, state, ::updateExtraction,
             prepareRevivedPlayer = { player, extraction ->
                 playerRuntime.prepare(player)
                 kits.giveReviveKit(player, extraction)
@@ -145,14 +146,14 @@ class SvoexRuntimeComponents(
 
     private val lifecycle: SvoexPlayerLifecycleUseCase by lazy {
         SvoexPlayerLifecycleUseCase(
-            logger, teams, spectator, kits, deathCards, dogTags, squadNotifier, state,
+            logger, teams, spectator, kits, deathCards, dogTags, squadNotifier, squads, state,
             tickCounter = { tick.tickCounter },
             updateExtractionState = ::updateExtraction,
         )
     }
 
     private val poi: SvoexPoiUseCase by lazy {
-        SvoexPoiUseCase(server, logger, deathCards, dogTags, channels, state)
+        SvoexPoiUseCase(server, logger, deathCards, dogTags, channels, squads, state)
     }
 
     val playerRuntime: SvoexPlayerRuntimeUseCase by lazy {
@@ -161,7 +162,7 @@ class SvoexRuntimeComponents(
 
     val phase: SvoexPhaseUseCase by lazy {
         SvoexPhaseUseCase(
-            server, config, notification, transition, ::updateExtraction,
+            server, config, notification, squads, transition, ::updateExtraction,
             refreshOperationMapsForAllSquads = operationMaps::refreshAllSquads,
             clearReviveChannels = { channels.clear(SvoexChannelAction.REVIVE, "evacuation_started") },
             finishMatch = { finishGame(null) },

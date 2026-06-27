@@ -53,6 +53,7 @@ data class ExtractionMatchState(
     val phase: ExtractionPhase = ExtractionPhase.WARMUP,
     val phaseEndsAtEpochMillis: Long = 0L,
     val roster: MatchRoster = MatchRoster(),
+    val playerTeamCache: Map<String, String> = emptyMap(),
     val mapDefinition: ExtractionMapDefinition? = null,
     val matchSeed: Long = 0L,
     val playerStatuses: Map<String, ExtractionPlayerStatus> = emptyMap(),
