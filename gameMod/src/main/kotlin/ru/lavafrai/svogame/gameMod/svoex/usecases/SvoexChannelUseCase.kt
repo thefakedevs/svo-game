@@ -47,6 +47,7 @@ class SvoexChannelUseCase(
         squadNotifier = squadNotifier,
         participants = participants,
         deathCards = deathCards,
+        squads = squads,
         stateProvider = stateProvider,
         updateExtractionState = updateExtractionState,
         prepareRevivedPlayer = prepareRevivedPlayer,
@@ -100,6 +101,7 @@ class SvoexChannelUseCase(
         player: ServerPlayer,
         stack: ItemStack,
         card: ExtractionDeathCardState,
+        dogTagData: DogTagData,
         actorSquad: String,
         ownerUuid: UUID?,
         blockRef: SvoexIndexedBlockRef,
@@ -134,6 +136,7 @@ class SvoexChannelUseCase(
             actorUuid = player.uuid,
             actorSquadId = actorSquad,
             ownerUuid = ownerUuid,
+            dogTagData = dogTagData,
             startedAtEpochMillis = now,
             endsAtEpochMillis = now + durationSeconds * 1000L,
             radius = config.extraction.channelRadius.coerceAtLeast(1.0),
@@ -188,7 +191,7 @@ class SvoexChannelUseCase(
         val currentExtraction = (stateProvider() as? GameServerState.InGame)?.extractionState
         val card = currentExtraction?.deathCards?.get(channel.deathId)
         if (dropTag && level != null && card?.status == ExtractionDeathCardStatus.UNRESOLVED) {
-            deathCards.dropDogTag(level, channel.x, channel.y, channel.z, deathCards.createDogTag(card))
+            deathCards.dropDogTag(level, channel.x, channel.y, channel.z, deathCards.createDogTag(channel.dogTagData))
         }
         server.playerList.getPlayer(channel.actorUuid)?.sendSystemMessage(
             Component.literal("[SVOEX] ${channel.action.name.lowercase()} channel cancelled: $reason.")

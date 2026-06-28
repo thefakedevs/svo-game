@@ -140,7 +140,7 @@ class SvoexRuntimeComponents(
 
     private val tick: SvoexTickUseCase by lazy {
         SvoexTickUseCase(
-            server, config, channels, evacuationUi, spectator,
+            server, config, channels, evacuationUi, spectator, squads,
             phase::isPlayerInsideActiveExtractionZone,
         )
     }

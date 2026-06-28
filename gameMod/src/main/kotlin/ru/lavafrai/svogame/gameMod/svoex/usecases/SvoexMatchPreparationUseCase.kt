@@ -9,7 +9,6 @@ import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionServi
 import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockDefinitions
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPhase
-import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPlayerStatus
 import ru.lavafrai.svogame.shared.models.MapInfoResult
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
@@ -55,7 +54,7 @@ class SvoexMatchPreparationUseCase(
                 }
                 .getOrNull()
         }
-val extractionState = ExtractionMatchState(
+        val extractionState = ExtractionMatchState(
             phase = ExtractionPhase.WARMUP,
             phaseEndsAtEpochMillis = now.toEpochMilliseconds(),
             roster = roster,
@@ -63,7 +62,6 @@ val extractionState = ExtractionMatchState(
                 roster.spectators.associate { it.uuid.toString() to TeamManager.EXTRACTION_OBSERVERS_TEAM_ID },
             mapDefinition = mapDefinition,
             matchSeed = bootSpec.matchId.mostSignificantBits xor bootSpec.matchId.leastSignificantBits,
-            playerStatuses = players.associate { it.uuid.toString() to ExtractionPlayerStatus.ALIVE },
             score = roster.sides.associate { it.id to 0 },
         )
         logger.info("[SVOEX] Match prepare started matchId=${bootSpec.matchId} mapId=${bootSpec.mapId.id} squads=${roster.sides.size}")

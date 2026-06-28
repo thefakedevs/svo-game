@@ -20,6 +20,7 @@ internal class SvoexChannelOutcomeUseCase(
     private val squadNotifier: SvoexSquadNotifierUseCase,
     private val participants: SvoexChannelParticipants,
     private val deathCards: SvoexDeathCardUseCase,
+    private val squads: SvoexSquads,
     private val stateProvider: () -> GameServerState,
     private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
     private val prepareRevivedPlayer: (ServerPlayer, ExtractionMatchState) -> Unit,
@@ -41,14 +42,13 @@ internal class SvoexChannelOutcomeUseCase(
         val ownerUuid = channel.ownerUuid
             ?: card.ownerPlayerUuid?.let { runCatching { UUID.fromString(it) }.getOrNull() }
             ?: return SvoexChannelCompletion.Cancel("revive_target_unavailable")
-        val ownerStatus = extraction.playerStatuses[ownerUuid.toString()] ?: ExtractionPlayerStatus.ALIVE
-        if (card.status != ExtractionDeathCardStatus.UNRESOLVED || !card.reviveable || ownerStatus == ExtractionPlayerStatus.ALIVE || ownerStatus == ExtractionPlayerStatus.CONFIRMED) {
+        val ownerStatus = squads.playerStatusOf(ownerUuid, extraction)
+        if (card.status != ExtractionDeathCardStatus.UNRESOLVED || !channel.dogTagData.reviveable || ownerStatus == ExtractionPlayerStatus.ALIVE || ownerStatus == ExtractionPlayerStatus.CONFIRMED) {
             return SvoexChannelCompletion.Cancel("revive_target_unavailable")
         }
 
         updateExtractionState { current ->
             current.copy(
-                playerStatuses = current.playerStatuses + (ownerUuid.toString() to ExtractionPlayerStatus.ALIVE),
                 deathCards = current.deathCards + (card.deathId to card.copy(
                     status = ExtractionDeathCardStatus.REVIVED,
                 )),
@@ -81,12 +81,8 @@ internal class SvoexChannelOutcomeUseCase(
         if (card.status != ExtractionDeathCardStatus.UNRESOLVED) return SvoexChannelCompletion.Cancel("bounty_card_resolved")
 
         updateExtractionState { current ->
-            val ownerStatus = card.ownerPlayerUuid?.let { ownerUuid ->
-                current.playerStatuses + (ownerUuid to ExtractionPlayerStatus.CONFIRMED)
-            } ?: current.playerStatuses
             current.copy(
-                playerStatuses = ownerStatus,
-                score = current.score + (channel.actorSquadId to ((current.score[channel.actorSquadId] ?: 0) + card.scoreValue)),
+                score = current.score + (channel.actorSquadId to ((current.score[channel.actorSquadId] ?: 0) + channel.dogTagData.scoreValue)),
                 deathCards = current.deathCards + (card.deathId to card.copy(
                     status = ExtractionDeathCardStatus.CONFIRMED,
                 )),
@@ -104,9 +100,9 @@ internal class SvoexChannelOutcomeUseCase(
         server.getLevel(channel.levelKey)?.playSound(null, channel.x, channel.y, channel.z, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 1.0f)
         squadNotifier.notify(
             channel.actorSquadId, extraction,
-            chat = "[SVOEX] Bounty confirmed at ${channel.indexedBlockId}: +${card.scoreValue}.",
+            chat = "[SVOEX] Bounty confirmed at ${channel.indexedBlockId}: +${channel.dogTagData.scoreValue}.",
             title = "Bounty confirmed",
-            subtitle = "+${card.scoreValue} squad score",
+            subtitle = "+${channel.dogTagData.scoreValue} squad score",
         )
         card.ownerSquadId
             ?.takeIf { it != channel.actorSquadId }
@@ -118,7 +114,7 @@ internal class SvoexChannelOutcomeUseCase(
                     subtitle = "Revive unavailable",
                 )
             }
-        logger.info("[SVOEX] Bounty completed deathId=${card.deathId} squad=${channel.actorSquadId} actor=${channel.actorUuid} scoreAdded=${card.scoreValue} indexedBlockId=${channel.indexedBlockId} discardedTags=$discardedTags")
+        logger.info("[SVOEX] Bounty completed deathId=${card.deathId} squad=${channel.actorSquadId} actor=${channel.actorUuid} scoreAdded=${channel.dogTagData.scoreValue} indexedBlockId=${channel.indexedBlockId} discardedTags=$discardedTags")
         return SvoexChannelCompletion.Completed
     }
 }

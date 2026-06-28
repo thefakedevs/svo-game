@@ -38,7 +38,7 @@ class SvoexSpectatorUseCase(
             return
         }
 
-        val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
+        val status = squads.playerStatusOf(player, extraction)
         if (status == ExtractionPlayerStatus.ALIVE) {
             player.removeTag(EXTRACTION_SQUAD_SPECTATOR_TAG)
             clearTarget(player)
@@ -101,8 +101,7 @@ class SvoexSpectatorUseCase(
     fun shouldCancelInteraction(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
         if (!canForcePlayerState(player)) return false
         if (!squads.isSquadParticipant(player, extraction)) return false
-        val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
-        return status != ExtractionPlayerStatus.ALIVE
+        return !squads.isAlive(player, extraction)
     }
 
     fun shouldCancelTeleport(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
@@ -114,8 +113,7 @@ class SvoexSpectatorUseCase(
         if (!squads.isSquadParticipant(player, extraction)) return false
         if (!canForcePlayerState(player)) return false
 
-        val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
-        if (status == ExtractionPlayerStatus.ALIVE) return false
+        if (squads.isAlive(player, extraction)) return false
 
         val squadId = squads.squadIdOf(player, extraction) ?: return false
         val candidates = squads.livingOnlinePlayers(squadId, extraction)

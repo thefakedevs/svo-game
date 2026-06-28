@@ -12,6 +12,7 @@ internal data class SvoexChannel(
     val actorUuid: UUID,
     val actorSquadId: String,
     val ownerUuid: UUID?,
+    val dogTagData: DogTagData,
     val startedAtEpochMillis: Long,
     val endsAtEpochMillis: Long,
     val radius: Double,

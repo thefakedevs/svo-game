@@ -104,7 +104,7 @@ class SvoexPhaseUseCase(
         val evacuatedPlayers = current.game.players
             .mapNotNull { playerId -> server.playerList.getPlayer(playerId.uuid) }
             .filter { player ->
-                (extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE) == ExtractionPlayerStatus.ALIVE &&
+                squads.isAlive(player, extraction) &&
                     isPlayerInsideActiveExtractionZone(player, extraction)
             }
             .map { it.uuid.toString() }

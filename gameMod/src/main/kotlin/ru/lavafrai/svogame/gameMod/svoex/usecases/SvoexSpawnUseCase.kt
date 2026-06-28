@@ -10,7 +10,6 @@ import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionPoiDefinition
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
-import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPlayerStatus
 import java.util.UUID
 
 /** Owns SVOEX spawn and squad-spawn teleport rules. */
@@ -21,8 +20,7 @@ class SvoexSpawnUseCase(
 ) {
     fun shouldTeleportPlayerToSpawn(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
         if (!squads.isSquadParticipant(player, extraction)) return false
-        val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
-        return status == ExtractionPlayerStatus.ALIVE
+        return squads.isAlive(player, extraction)
     }
 
     fun teleportPlayerToSpawn(player: ServerPlayer, extraction: ExtractionMatchState): Boolean {
@@ -98,7 +96,7 @@ class SvoexSpawnUseCase(
 
         val alivePlayers = server.playerList.players
             .filter { player -> player.uuid != spawningPlayerUuid }
-            .filter { player -> (extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE) == ExtractionPlayerStatus.ALIVE }
+            .filter { player -> squads.isAlive(player, extraction) }
         if (alivePlayers.isEmpty()) {
             return spawnPois[sideIndex % spawnPois.size]
         }

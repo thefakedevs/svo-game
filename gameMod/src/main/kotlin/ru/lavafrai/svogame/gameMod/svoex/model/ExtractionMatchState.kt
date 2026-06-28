@@ -40,9 +40,6 @@ data class ExtractionDeathCardState(
     val deathId: String,
     val ownerPlayerUuid: String? = null,
     val ownerSquadId: String? = null,
-    val kind: String = "player",
-    val scoreValue: Int = 1,
-    val reviveable: Boolean = true,
     val status: ExtractionDeathCardStatus = ExtractionDeathCardStatus.UNRESOLVED,
 )
 
@@ -54,7 +51,6 @@ data class ExtractionMatchState(
     val playerTeamCache: Map<String, String> = emptyMap(),
     val mapDefinition: ExtractionMapDefinition? = null,
     val matchSeed: Long = 0L,
-    val playerStatuses: Map<String, ExtractionPlayerStatus> = emptyMap(),
     val issuedStartKits: Set<String> = emptySet(),
     val score: Map<String, Int> = emptyMap(),
     val squadKnowledge: Map<String, Set<String>> = emptyMap(),

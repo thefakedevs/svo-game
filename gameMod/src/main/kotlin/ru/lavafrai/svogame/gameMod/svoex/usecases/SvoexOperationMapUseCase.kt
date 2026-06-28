@@ -99,10 +99,9 @@ class SvoexOperationMapUseCase(
             return false
         }
 
-        val status = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
-        if (status != ExtractionPlayerStatus.ALIVE) {
+        if (!squads.isAlive(player, extraction)) {
             player.sendSystemMessage(Component.literal("[SVOEX] Eliminated players cannot use intel."))
-            logger.info("[SVOEX] Intel rejected reason=player_not_alive player=${player.uuid} status=$status")
+            logger.info("[SVOEX] Intel rejected reason=player_not_alive player=${player.uuid}")
             return false
         }
 

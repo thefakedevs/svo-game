@@ -7,7 +7,6 @@ import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPhase
-import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPlayerStatus
 
 /** Owns SVOEX tick cadence, transient presentation and channel cleanup. */
 class SvoexTickUseCase(
@@ -16,6 +15,7 @@ class SvoexTickUseCase(
     private val channels: SvoexChannelUseCase,
     private val evacuationUi: SvoexEvacuationUiUseCase,
     private val spectator: SvoexSpectatorUseCase,
+    private val squads: SvoexSquads,
     private val isInsideActiveExtractionZone: (ServerPlayer, ExtractionMatchState) -> Boolean,
     private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
@@ -56,9 +56,7 @@ class SvoexTickUseCase(
             return
         }
 
-        val alivePlayers = onlinePlayers.filter { player ->
-            (extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE) == ExtractionPlayerStatus.ALIVE
-        }
+        val alivePlayers = onlinePlayers.filter { player -> squads.isAlive(player, extraction) }
         val remainingMillis = (extraction.phaseEndsAtEpochMillis - nowMillis()).coerceAtLeast(0L)
         val totalMillis = config.extraction.evacuationSeconds.coerceAtLeast(1L) * 1000L
         evacuationUi.render(

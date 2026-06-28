@@ -3,28 +3,59 @@ package ru.lavafrai.svogame.gameMod.svoex.usecases
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
-import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionDeathCardState
 
-/** Owns the SVOEX dog-tag ItemStack/NBT contract. */
+/** Physical dog-tag data carried in ItemStack NBT. */
+data class DogTagData(
+    val deathId: String,
+    val ownerPlayerUuid: String?,
+    val ownerSquadId: String?,
+    val kind: String,
+    val scoreValue: Int,
+    val reviveable: Boolean,
+)
+
+/** Owns the SVOEX dog-tag ItemStack/NBT contract. NBT is the physical source of truth. */
 class SvoexDogTagItemUseCase(
     private val dogTagItem: () -> Item,
     private val currentMatchId: () -> String?,
 ) {
-    fun createStack(card: ExtractionDeathCardState): ItemStack {
+    fun createStack(data: DogTagData): ItemStack {
         val stack = ItemStack(dogTagItem())
-        stack.setHoverName(Component.literal("SVOEX Dog Tag [${card.kind}] squad=${card.ownerSquadId ?: "unknown"}"))
+        stack.setHoverName(Component.literal("SVOEX Dog Tag [${data.kind}] squad=${data.ownerSquadId ?: "unknown"}"))
         val tag = stack.getOrCreateTag()
-        customModelData(card.kind)?.let { tag.putInt("CustomModelData", it) }
+        customModelData(data.kind)?.let { tag.putInt("CustomModelData", it) }
         tag.putString("svoexItem", "dog_tag")
         currentMatchId()?.let { tag.putString("svoexMatchId", it) }
-        tag.putString("svoexDeathId", card.deathId)
-        tag.putString("svoexOwnerPlayerUuid", card.ownerPlayerUuid ?: "")
-        tag.putString("svoexOwnerSquadId", card.ownerSquadId ?: "")
-        tag.putString("svoexKind", card.kind)
-        tag.putInt("svoexScoreValue", card.scoreValue)
-        tag.putBoolean("svoexReviveable", card.reviveable)
+        tag.putString("svoexDeathId", data.deathId)
+        tag.putString("svoexOwnerPlayerUuid", data.ownerPlayerUuid ?: "")
+        tag.putString("svoexOwnerSquadId", data.ownerSquadId ?: "")
+        tag.putString("svoexKind", data.kind)
+        tag.putInt("svoexScoreValue", data.scoreValue)
+        tag.putBoolean("svoexReviveable", data.reviveable)
+        tag.putBoolean("svoexUntouched", true)
         return stack
     }
+
+    fun readData(stack: ItemStack): DogTagData? {
+        val tag = stack.tag ?: return null
+        val deathId = tag.getString("svoexDeathId").ifBlank { null } ?: return null
+        return DogTagData(
+            deathId = deathId,
+            ownerPlayerUuid = tag.getString("svoexOwnerPlayerUuid").ifBlank { null },
+            ownerSquadId = tag.getString("svoexOwnerSquadId").ifBlank { null },
+            kind = tag.getString("svoexKind").ifBlank { "player" },
+            scoreValue = tag.getInt("svoexScoreValue").takeIf { it > 0 } ?: 1,
+            reviveable = tag.getBoolean("svoexReviveable"),
+        )
+    }
+
+    fun markTouched(stack: ItemStack) {
+        if (!isDogTag(stack)) return
+        stack.getOrCreateTag().putBoolean("svoexUntouched", false)
+    }
+
+    fun isUntouched(stack: ItemStack): Boolean =
+        isDogTag(stack) && stack.tag?.getBoolean("svoexUntouched") != false
 
     fun selectInteractionStack(selected: ItemStack, other: ItemStack): ItemStack =
         if (isDogTag(selected)) selected else if (isDogTag(other)) other else selected

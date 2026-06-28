@@ -31,7 +31,7 @@ class SvoexPlayerLifecycleUseCase(
         player.removeAllEffects()
 
         val squadId = teams.addPlayerToExtractionSquad(player, extractionState.roster)
-        val status = extractionState.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
+        val status = squads.playerStatusOf(player, extractionState)
         if (status != ExtractionPlayerStatus.ALIVE) {
             teams.addPlayerToTeam(player, SvoTeam.Spectators)
             setManagedGameMode(player, GameType.SPECTATOR)
@@ -60,25 +60,23 @@ class SvoexPlayerLifecycleUseCase(
     fun handleJoin(player: ServerPlayer) {
         val extractionState = (stateProvider() as? GameServerState.InGame)?.extractionState ?: return
         val key = player.uuid.toString()
-        if ((extractionState.playerStatuses[key] ?: ExtractionPlayerStatus.ALIVE) != ExtractionPlayerStatus.OFFLINE) return
+        val status = squads.playerStatusOf(player, extractionState)
+        if (status != ExtractionPlayerStatus.OFFLINE) return
 
         val activeCard = extractionState.deathCards.values.firstOrNull { card ->
             card.ownerPlayerUuid == key &&
-                card.reviveable &&
-                card.status != ExtractionDeathCardStatus.REVIVED &&
-                card.status != ExtractionDeathCardStatus.CONFIRMED
+                card.status == ExtractionDeathCardStatus.UNRESOLVED
         }
-        if (activeCard == null) {
+        if (activeCard == null) return
+
+        if (deathCards.discardUntouchedDogTag(activeCard.deathId)) {
             updateExtractionState { current ->
-                current.copy(playerStatuses = current.playerStatuses + (key to ExtractionPlayerStatus.CONFIRMED))
+                current.copy(deathCards = current.deathCards - activeCard.deathId)
             }
-            logger.info("[SVOEX] Offline player rejoined without active revive card player=$key status=confirmed")
+            logger.info("[SVOEX] Offline player rejoined, untouched dog tag removed, player revived player=$key deathId=${activeCard.deathId}")
             return
         }
 
-        updateExtractionState { current ->
-            current.copy(playerStatuses = current.playerStatuses + (key to ExtractionPlayerStatus.DOWN))
-        }
         activeCard.ownerSquadId?.let { squadId ->
             squadNotifier.notify(
                 squadId,
@@ -93,18 +91,13 @@ class SvoexPlayerLifecycleUseCase(
 
     fun handleDeath(player: ServerPlayer) {
         val extraction = (stateProvider() as? GameServerState.InGame)?.extractionState ?: return
-        val key = player.uuid.toString()
-        val oldStatus = extraction.playerStatuses[key] ?: ExtractionPlayerStatus.ALIVE
-        if (oldStatus != ExtractionPlayerStatus.ALIVE) return
-        val deathCard = deathCards.create(player.uuid, extraction, offline = false)
-        val dogTag = dogTags.createStack(deathCard)
+        if (!squads.isAlive(player, extraction)) return
+        val (deathCard, dogTagData) = deathCards.create(player.uuid, extraction, offline = false)
+        val dogTag = dogTags.createStack(dogTagData)
         deathCards.dropDogTagsFromInventory(player)
 
         updateExtractionState { state ->
-            state.copy(
-                playerStatuses = state.playerStatuses + (key to ExtractionPlayerStatus.DOWN),
-                deathCards = state.deathCards + (deathCard.deathId to deathCard),
-            )
+            state.copy(deathCards = state.deathCards + (deathCard.deathId to deathCard))
         }
         deathCards.dropDogTag(player.serverLevel(), player.x, player.y, player.z, dogTag)
         deathCard.ownerSquadId?.let { squadId ->
@@ -112,45 +105,26 @@ class SvoexPlayerLifecycleUseCase(
                 squadId,
                 extraction,
                 chat = "[SVOEX] Squadmate down. Recover the dog tag for revive.",
-                title = if (deathCard.kind == "squad_wipe") "Squad wiped" else "Squadmate down",
-                subtitle = if (deathCard.reviveable) "Dog tag dropped" else "Bounty tag dropped",
+                title = if (dogTagData.kind == "squad_wipe") "Squad wiped" else "Squadmate down",
+                subtitle = if (dogTagData.reviveable) "Dog tag dropped" else "Bounty tag dropped",
             )
         }
-        logger.info("[SVOEX] Death card dropped deathId=${deathCard.deathId} owner=$key squad=${deathCard.ownerSquadId ?: "-"} kind=${deathCard.kind} score=${deathCard.scoreValue}")
+        logger.info("[SVOEX] Death card dropped deathId=${deathCard.deathId} owner=${player.uuid} squad=${deathCard.ownerSquadId ?: "-"} kind=${dogTagData.kind} score=${dogTagData.scoreValue}")
         logger.info("[SVOEX] Player entered spectator state player=${player.uuid} reason=death")
     }
 
     fun handleLogout(player: ServerPlayer) {
         val extraction = (stateProvider() as? GameServerState.InGame)?.extractionState ?: return
-        val key = player.uuid.toString()
-        val oldStatus = extraction.playerStatuses[key] ?: ExtractionPlayerStatus.ALIVE
-        if (oldStatus == ExtractionPlayerStatus.DOWN) {
-            updateExtractionState { state ->
-                val cached = squads.cachePlayerTeam(player, state)
-                cached.copy(playerStatuses = cached.playerStatuses + (key to ExtractionPlayerStatus.OFFLINE))
-            }
-            squads.squadIdOf(player, extraction)?.let { squadId ->
-                squadNotifier.notify(
-                    squadId,
-                    extraction,
-                    chat = "[SVOEX] Downed squadmate disconnected. Existing dog tag remains valid for revive after reconnect.",
-                    title = "Squadmate offline",
-                    subtitle = "Dog tag remains in play",
-                )
-            }
-            logger.info("[SVOEX] Downed player marked offline player=$key")
+        if (!squads.isAlive(player, extraction)) {
+            updateExtractionState { state -> squads.cachePlayerTeam(player, state) }
             return
         }
-        if (oldStatus != ExtractionPlayerStatus.ALIVE) return
-        val deathCard = deathCards.create(player.uuid, extraction, offline = true)
-        val dogTag = dogTags.createStack(deathCard)
+        val (deathCard, dogTagData) = deathCards.create(player.uuid, extraction, offline = true)
+        val dogTag = dogTags.createStack(dogTagData)
         deathCards.dropDogTagsFromInventory(player)
         updateExtractionState { state ->
             val cached = squads.cachePlayerTeam(player, state)
-            cached.copy(
-                playerStatuses = cached.playerStatuses + (key to ExtractionPlayerStatus.OFFLINE),
-                deathCards = cached.deathCards + (deathCard.deathId to deathCard),
-            )
+            cached.copy(deathCards = cached.deathCards + (deathCard.deathId to deathCard))
         }
         deathCards.dropDogTag(player.serverLevel(), player.x, player.y, player.z, dogTag)
         deathCard.ownerSquadId?.let { squadId ->
@@ -158,11 +132,11 @@ class SvoexPlayerLifecycleUseCase(
                 squadId,
                 extraction,
                 chat = "[SVOEX] Squadmate disconnected. Offline dog tag dropped and can be revived after reconnect.",
-                title = if (deathCard.kind == "squad_wipe") "Squad wiped" else "Squadmate offline",
-                subtitle = if (deathCard.reviveable) "Recover dog tag" else "Bounty tag dropped",
+                title = if (dogTagData.kind == "squad_wipe") "Squad wiped" else "Squadmate offline",
+                subtitle = if (dogTagData.reviveable) "Recover dog tag" else "Bounty tag dropped",
             )
         }
-        logger.info("[SVOEX] Offline death card dropped deathId=${deathCard.deathId} owner=$key squad=${deathCard.ownerSquadId ?: "-"}")
+        logger.info("[SVOEX] Offline death card dropped deathId=${deathCard.deathId} owner=${player.uuid} squad=${deathCard.ownerSquadId ?: "-"}")
     }
 
     private fun setManagedGameMode(player: ServerPlayer, gameType: GameType) {

@@ -15,38 +15,45 @@ import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionMatchState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionPlayerStatus
 import java.util.UUID
 
-/** Owns SVOEX death-card and dog-tag rules. */
+/** Owns SVOEX death-card index and dog-tag physical rules. */
 class SvoexDeathCardUseCase(
     private val server: MinecraftServer,
     private val logger: Logger,
     private val dogTags: SvoexDogTagItemUseCase,
     private val squads: SvoexSquads,
 ) {
-    fun create(playerUuid: UUID, extraction: ExtractionMatchState, offline: Boolean): ExtractionDeathCardState {
+    fun create(playerUuid: UUID, extraction: ExtractionMatchState, offline: Boolean): Pair<ExtractionDeathCardState, DogTagData> {
         val playerKey = playerUuid.toString()
         val squadId = squads.squadIdOf(playerUuid, extraction)
         val squadMemberUuids = squadId
             ?.let { squads.memberUuids(it, extraction).map(UUID::toString) }
             ?: emptyList()
         val livingSquadmates = squadMemberUuids.count { uuid ->
-            uuid != playerKey && (extraction.playerStatuses[uuid] ?: ExtractionPlayerStatus.ALIVE) == ExtractionPlayerStatus.ALIVE
+            uuid != playerKey && squads.isAlive(UUID.fromString(uuid), extraction)
         }
         val kind = when {
             livingSquadmates == 0 -> "squad_wipe"
             offline -> "offline"
             else -> "player"
         }
-        return ExtractionDeathCardState(
-            deathId = UUID.randomUUID().toString(),
+        val deathId = UUID.randomUUID().toString()
+        val card = ExtractionDeathCardState(
+            deathId = deathId,
+            ownerPlayerUuid = playerKey,
+            ownerSquadId = squadId,
+        )
+        val data = DogTagData(
+            deathId = deathId,
             ownerPlayerUuid = playerKey,
             ownerSquadId = squadId,
             kind = kind,
             scoreValue = if (kind == "squad_wipe") 3 else 1,
             reviveable = kind == "player" || kind == "offline",
         )
+        return card to data
     }
 
-    fun createDogTag(card: ExtractionDeathCardState): ItemStack = dogTags.createStack(card)
+    fun createDogTag(data: DogTagData): ItemStack = dogTags.createStack(data)
 
     fun dropDogTag(level: ServerLevel, x: Double, y: Double, z: Double, stack: ItemStack) {
         val entity = ItemEntity(level, x, y + 0.35, z, stack)
@@ -91,6 +98,25 @@ class SvoexDeathCardUseCase(
         return removed
     }
 
+    fun discardUntouchedDogTag(deathId: String): Boolean {
+        var removed = false
+        val worldBounds = AABB.ofSize(Vec3(0.0, 128.0, 0.0), 60_000_000.0, 1024.0, 60_000_000.0)
+        server.allLevels.forEach { level ->
+            level.getEntitiesOfClass(ItemEntity::class.java, worldBounds) { entity ->
+                dogTags.isDogTag(entity.item) && dogTags.deathId(entity.item) == deathId
+            }.forEach { entity ->
+                if (dogTags.isUntouched(entity.item)) {
+                    entity.discard()
+                    removed = true
+                }
+            }
+        }
+        if (removed) {
+            logger.info("[SVOEX] Untouched dog tag discarded on reconnect deathId=$deathId")
+        }
+        return removed
+    }
+
     fun handlePickup(player: ServerPlayer, stack: ItemStack, extraction: ExtractionMatchState): Boolean {
         if (!dogTags.isDogTag(stack)) return true
         if (dogTags.isFromAnotherMatch(stack)) {
@@ -100,10 +126,9 @@ class SvoexDeathCardUseCase(
             logger.info("[SVOEX] Dog tag pickup rejected reason=another_match player=${player.uuid}")
             return false
         }
-        val playerStatus = extraction.playerStatuses[player.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
-        if (playerStatus != ExtractionPlayerStatus.ALIVE) {
+        if (!squads.isAlive(player, extraction)) {
             player.sendSystemMessage(Component.literal("[SVOEX] Eliminated players cannot pick up dog tags."))
-            logger.info("[SVOEX] Dog tag pickup rejected reason=player_not_alive player=${player.uuid} status=$playerStatus")
+            logger.info("[SVOEX] Dog tag pickup rejected reason=player_not_alive player=${player.uuid}")
             return false
         }
         val deathId = dogTags.deathId(stack)
@@ -127,6 +152,7 @@ class SvoexDeathCardUseCase(
             return false
         }
         logger.info("[SVOEX] Dog tag picked up deathId=$deathId player=${player.uuid}")
+        dogTags.markTouched(stack)
         return true
     }
 

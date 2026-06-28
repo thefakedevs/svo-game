@@ -18,6 +18,7 @@ import net.minecraftforge.registries.RegistryObject
 import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
+import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionDeathCardStatus
 import ru.lavafrai.svogame.gameMod.indexed.IndexedBlockPreviewRuntime
 import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinitionService
@@ -157,7 +158,15 @@ class ExtractionCommand(
 
                 val definition = extraction.mapDefinition
                 val poiCounts = definition?.pois?.groupingBy { it.type }?.eachCount() ?: emptyMap()
-                val statusCounts = extraction.playerStatuses.values.groupingBy { it }.eachCount()
+                val statusCounts = state.game.players.groupingBy { player ->
+                    val card = extraction.deathCards.values.firstOrNull { it.ownerPlayerUuid == player.uuid.toString() }
+                    when {
+                        card == null || card.status == ExtractionDeathCardStatus.REVIVED -> "ALIVE"
+                        card.status == ExtractionDeathCardStatus.CONFIRMED -> "CONFIRMED"
+                        source.server.playerList.getPlayer(player.uuid) != null -> "DOWN"
+                        else -> "OFFLINE"
+                    }
+                }.eachCount()
                 val cardCounts = extraction.deathCards.values.groupingBy { it.status }.eachCount()
                 val onlinePlayers = state.game.players.count { playerId -> source.server.playerList.getPlayer(playerId.uuid) != null }
                 val phaseRemaining = extraction.phaseEndsAtEpochMillis - nowMillis()
