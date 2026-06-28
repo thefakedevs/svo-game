@@ -60,14 +60,11 @@ class SvoexPlayerLifecycleUseCase(
     fun handleJoin(player: ServerPlayer) {
         val extractionState = (stateProvider() as? GameServerState.InGame)?.extractionState ?: return
         val key = player.uuid.toString()
-        val status = squads.playerStatusOf(player, extractionState)
-        if (status != ExtractionPlayerStatus.OFFLINE) return
 
         val activeCard = extractionState.deathCards.values.firstOrNull { card ->
             card.ownerPlayerUuid == key &&
                 card.status == ExtractionDeathCardStatus.UNRESOLVED
-        }
-        if (activeCard == null) return
+        } ?: return
 
         if (!activeCard.touched) {
             deathCards.discardDogTags(activeCard.deathId)
