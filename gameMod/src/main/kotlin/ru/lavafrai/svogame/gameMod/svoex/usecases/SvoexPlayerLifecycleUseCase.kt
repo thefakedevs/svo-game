@@ -95,7 +95,7 @@ class SvoexPlayerLifecycleUseCase(
         deathCards.dropDogTagsFromInventory(player)
 
         updateExtractionState { state ->
-            state.copy(deathCards = state.deathCards + (deathCard.deathId to deathCard))
+            state.copy(deathCards = state.deathCards + (deathCard.deathId to deathCard.copy(touched = true)))
         }
         deathCards.dropDogTag(player.serverLevel(), player.x, player.y, player.z, dogTag)
         deathCard.ownerSquadId?.let { squadId ->
