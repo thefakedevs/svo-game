@@ -2,13 +2,22 @@ package ru.lavafrai.svogame.gameMod.svoex.indexed
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import net.minecraft.core.BlockPos
 import net.minecraft.server.MinecraftServer
 import ru.lavafrai.svogame.gameMod.indexed.IndexedBlocks
-import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionPoiSnapshot
 import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlockEntity
 
+/** Snapshot view of SVOEX indexed blocks, independent from Extraction map/runtime models. */
 object SvoexIndexedBlockDefinitions {
-    fun snapshots(server: MinecraftServer): List<ExtractionPoiSnapshot> =
+    data class Snapshot(
+        val id: String,
+        val type: String,
+        val settings: JsonObject,
+        val dimension: String,
+        val pos: BlockPos,
+    )
+
+    fun snapshots(server: MinecraftServer): List<Snapshot> =
         IndexedBlocks.entries(server)
             .map { entry ->
                 val lootTableId = if (entry.type == SvoexIndexedBlockType.LOOT_CONTAINER.id) {
@@ -21,17 +30,13 @@ object SvoexIndexedBlockDefinitions {
                 } else {
                     null
                 }
-                ExtractionPoiSnapshot(
+                Snapshot(
                     id = IndexedBlocks.indexedId(entry.type, entry.dimension, entry.pos),
                     type = entry.type,
-                    preset = null,
                     settings = lootTableId?.let { JsonObject(mapOf("lootTableId" to JsonPrimitive(it))) } ?: JsonObject(emptyMap()),
                     dimension = entry.dimension,
-                    x = entry.pos.x.toLong(),
-                    y = entry.pos.y.toLong(),
-                    z = entry.pos.z.toLong(),
-                    facing = "north",
+                    pos = entry.pos.immutable(),
                 )
             }
-            .sortedWith(compareBy<ExtractionPoiSnapshot> { it.type }.thenBy { it.id })
+            .sortedWith(compareBy<Snapshot> { it.type }.thenBy { it.id })
 }

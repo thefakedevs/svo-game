@@ -49,10 +49,11 @@ class TeamManager(val server: MinecraftServer) {
     fun prepareExtractionSquads(roster: MatchRoster) {
         val scoreboard = server.overworld().scoreboard
         ensureExtractionObserverTeam()
+        val colors = visuallyDistantColors(roster.sides.size)
         roster.sides.forEachIndexed { index, side ->
             val teamName = extractionTeamName(side.id)
             val team = scoreboard.getPlayerTeam(teamName) ?: scoreboard.addPlayerTeam(teamName)
-            team.color = EXTRACTION_COLORS[index % EXTRACTION_COLORS.size]
+            team.color = colors[index]
             team.displayName = Component.literal(side.displayName)
             team.nameTagVisibility = Team.Visibility.HIDE_FOR_OTHER_TEAMS
             side.players.forEach { playerId ->
@@ -64,6 +65,15 @@ class TeamManager(val server: MinecraftServer) {
             val player = server.playerList.getPlayer(playerId.uuid) ?: return@forEach
             addPlayerToExtractionObservers(player)
         }
+    }
+
+    fun prepareExtractionPlayer(player: Player, roster: MatchRoster): String? {
+        val squadId = addPlayerToExtractionSquad(player, roster)
+        if (squadId != null) return squadId
+        if (roster.spectators.any { it.uuid == player.uuid }) {
+            addPlayerToExtractionObservers(player)
+        }
+        return null
     }
 
     fun addPlayerToExtractionSquad(player: Player, roster: MatchRoster): String? {
@@ -160,14 +170,53 @@ class TeamManager(val server: MinecraftServer) {
         const val EXTRACTION_TEAM_PREFIX = "svoex_"
         const val EXTRACTION_OBSERVERS_TEAM_ID = "observers"
         const val EXTRACTION_OBSERVERS_TEAM_NAME = "svoex_observers"
-        private val EXTRACTION_COLORS = listOf(
-            ChatFormatting.GREEN,
-            ChatFormatting.AQUA,
-            ChatFormatting.YELLOW,
-            ChatFormatting.LIGHT_PURPLE,
-            ChatFormatting.GOLD,
-            ChatFormatting.WHITE,
+        private val EXTRACTION_COLOR_CANDIDATES = listOf(
+            ColorCandidate(ChatFormatting.RED, 0xFF5555),
+            ColorCandidate(ChatFormatting.AQUA, 0x55FFFF),
+            ColorCandidate(ChatFormatting.YELLOW, 0xFFFF55),
+            ColorCandidate(ChatFormatting.LIGHT_PURPLE, 0xFF55FF),
+            ColorCandidate(ChatFormatting.GREEN, 0x55FF55),
+            ColorCandidate(ChatFormatting.BLUE, 0x5555FF),
+            ColorCandidate(ChatFormatting.GOLD, 0xFFAA00),
+            ColorCandidate(ChatFormatting.DARK_AQUA, 0x00AAAA),
+            ColorCandidate(ChatFormatting.DARK_PURPLE, 0xAA00AA),
+            ColorCandidate(ChatFormatting.DARK_GREEN, 0x00AA00),
+            ColorCandidate(ChatFormatting.DARK_RED, 0xAA0000),
+            ColorCandidate(ChatFormatting.DARK_BLUE, 0x0000AA),
+            ColorCandidate(ChatFormatting.WHITE, 0xFFFFFF),
         )
+
+        private data class ColorCandidate(
+            val formatting: ChatFormatting,
+            val rgb: Int,
+        )
+
+        private fun visuallyDistantColors(count: Int): List<ChatFormatting> {
+            if (count <= 0) return emptyList()
+
+            val selected = mutableListOf(EXTRACTION_COLOR_CANDIDATES.first())
+            while (selected.size < count && selected.size < EXTRACTION_COLOR_CANDIDATES.size) {
+                val next = EXTRACTION_COLOR_CANDIDATES
+                    .filterNot(selected::contains)
+                    .maxWith(
+                        compareBy<ColorCandidate> { candidate ->
+                            selected.minOf { existing -> colorDistanceSquared(candidate.rgb, existing.rgb) }
+                        }.thenBy { it.formatting.name }
+                    )
+                selected += next
+            }
+
+            return List(count) { index ->
+                selected[index % selected.size].formatting
+            }
+        }
+
+        private fun colorDistanceSquared(left: Int, right: Int): Int {
+            val dr = ((left shr 16) and 0xFF) - ((right shr 16) and 0xFF)
+            val dg = ((left shr 8) and 0xFF) - ((right shr 8) and 0xFF)
+            val db = (left and 0xFF) - (right and 0xFF)
+            return dr * dr + dg * dg + db * db
+        }
 
         fun extractionTeamName(sideId: String): String {
             val normalized = sideId.lowercase().replace(Regex("[^a-z0-9_]"), "_")

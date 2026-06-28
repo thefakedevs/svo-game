@@ -5,7 +5,13 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "mixins.svocraft.refmap.json",
   "mixins": [
-    "MixinServerGamePacketListenerImpl"
+    "MixinSvoexDogTagItemEntity",
+    "MixinSvoexSpectatorServerActions"
+  ],
+  "client": [
+    "MixinSvoexSpectatorGui",
+    "MixinSvoexSpectatorMouse",
+    "MixinSvoexSpectatorKeyboard"
   ],
   "injectors": {
     "defaultRequire": 1

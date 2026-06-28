@@ -1,67 +1,44 @@
 package ru.lavafrai.svogame.gameMod.svoex.model
 
+import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
-import ru.lavafrai.svogame.gameMod.svoex.definition.ExtractionMapDefinition
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.data.MatchState
-import ru.lavafrai.svogame.shared.models.match.MatchRoster
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import ru.lavafrai.svogame.shared.serializers.InstantSerializer
+import ru.lavafrai.svogame.shared.serializers.UuidSerializer
+import java.util.UUID
 
-@Serializable
 enum class ExtractionPhase {
-    WARMUP,
     ACTIVE,
     ESCALATION,
     EVACUATION,
-    FINISHED,
 }
 
 @Serializable
-enum class ExtractionPlayerStatus {
-    ALIVE,
-    DOWN,
-    OFFLINE,
-    CONFIRMED,
+data class ExtractionZoneRef(
+    val dimension: String,
+    val x: Int,
+    val y: Int,
+    val z: Int,
+) {
+    val key: String get() = "$dimension:$x:$y:$z"
 }
-
-@Serializable
-enum class ExtractionDeathCardStatus {
-    UNRESOLVED,
-    REVIVED,
-    CONFIRMED,
-}
-
-@Serializable
-data class ExtractionDeathCardState(
-    val deathId: String,
-    val ownerPlayerUuid: String? = null,
-    val ownerSquadId: String? = null,
-    val status: ExtractionDeathCardStatus = ExtractionDeathCardStatus.UNRESOLVED,
-    val touched: Boolean = false,
-)
 
 @Serializable
 data class ExtractionMatchState(
-    val phase: ExtractionPhase = ExtractionPhase.WARMUP,
-    val phaseEndsAtEpochMillis: Long = 0L,
-    val roster: MatchRoster = MatchRoster(),
-    val playerTeamCache: Map<String, String> = emptyMap(),
-    val mapDefinition: ExtractionMapDefinition? = null,
-    val matchSeed: Long = 0L,
-    val issuedStartKits: Set<String> = emptySet(),
-    val score: Map<String, Int> = emptyMap(),
-    val squadKnowledge: Map<String, Set<String>> = emptyMap(),
-    val deathCards: Map<String, ExtractionDeathCardState> = emptyMap(),
-    val expectedExtractionZones: List<String> = emptyList(),
-    val activeExtractionZones: List<String> = emptyList(),
-    val evacuatedPlayers: Set<String> = emptySet(),
+    val schemaVersion: Int = 3,
+    val phase: ExtractionPhase = ExtractionPhase.ACTIVE,
+    @Serializable(InstantSerializer::class) val phaseStartedAt: Instant? = null,
+    @Serializable(InstantSerializer::class) val phaseEndsAt: Instant? = null,
+    val selectedEvacuationZones: List<ExtractionZoneRef> = emptyList(),
+    val evacuatedPlayers: List<@Serializable(UuidSerializer::class) UUID> = emptyList(),
 )
 
-/** Serializes SVOEX state without making shared lifecycle code depend on it. */
 object ExtractionMatchStateCodec {
     private val json = Json { ignoreUnknownKeys = true }
 

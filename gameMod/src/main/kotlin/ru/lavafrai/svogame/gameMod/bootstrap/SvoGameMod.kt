@@ -27,6 +27,7 @@ import ru.lavafrai.svogame.gameMod.shared.modes.ActiveModeGuard
 import ru.lavafrai.svogame.gameMod.shared.modes.GameModeRegistry
 import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import ru.lavafrai.svogame.gameMod.svoex.mode.ExtractionMode
+import ru.lavafrai.svogame.gameMod.svoex.network.SvoexSpectatorNetwork
 import thedarkcolour.kotlinforforge.forge.MOD_CONTEXT
 
 /** Forge composition root: it wires mode-owned content and runtime adapters, but owns no mode rules. */
@@ -44,6 +45,7 @@ class SvoGameMod {
         SvoexContent.register(modBus)
         SvoGameNetwork.register()
         CtfBoundaryNetwork.register()
+        SvoexSpectatorNetwork.register()
         GameModeRegistry.register(CtfMode)
         logger.info("${ExtractionMode.LOG_PREFIX} Registering extraction mode")
         GameModeRegistry.register(ExtractionMode)

@@ -1,22 +1,27 @@
 package ru.lavafrai.svogame.gameMod.bootstrap
 
-import ru.lavafrai.svogame.gameMod.ctf.network.CtfBoundaryNetwork
-import ru.lavafrai.svogame.gameMod.common.SvoGameIds
-import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
-import ru.lavafrai.svogame.gameMod.ctf.content.CtfContent
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.item.ItemProperties
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.client.renderer.entity.EntityRenderers
-import net.minecraft.world.item.ItemStack
 import net.minecraftforge.api.distmarker.Dist
-import net.minecraftforge.client.event.RegisterColorHandlersEvent
 import net.minecraftforge.client.event.EntityRenderersEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.fml.common.Mod
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent
 import org.slf4j.LoggerFactory
+import ru.lavafrai.svogame.gameMod.common.SvoGameIds
 import ru.lavafrai.svogame.gameMod.ctf.client.CtfBoundaryHud
+import ru.lavafrai.svogame.gameMod.ctf.content.CtfContent
 import ru.lavafrai.svogame.gameMod.ctf.entity.model.FlagEntityModel
 import ru.lavafrai.svogame.gameMod.ctf.entity.renderer.FlagEntityRenderer
+import ru.lavafrai.svogame.gameMod.ctf.network.CtfBoundaryNetwork
+import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
+import ru.lavafrai.svogame.gameMod.svoex.client.SvoexGeoBlockRenderer
+import ru.lavafrai.svogame.gameMod.svoex.client.SvoexSpectatorHud
+import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
+import ru.lavafrai.svogame.gameMod.svoex.item.DogTagData
+import ru.lavafrai.svogame.gameMod.svoex.network.SvoexSpectatorNetwork
 
 @Mod.EventBusSubscriber(modid = SvoGameIds.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = [Dist.CLIENT])
 object ClientSetup {
@@ -30,6 +35,10 @@ object ClientSetup {
             CtfContent.FLAG.get(),
             ::FlagEntityRenderer
         )
+        event.registerBlockEntityRenderer(
+            SvoexContent.GEO_INDEXED_BLOCK_ENTITY.get(),
+            ::SvoexGeoBlockRenderer,
+        )
     }
 
     @SubscribeEvent
@@ -38,17 +47,11 @@ object ClientSetup {
     }
 
     @SubscribeEvent
-    fun registerItemColors(event: RegisterColorHandlersEvent.Item) {
-        event.register(
-            { stack, tintIndex -> dogTagTint(stack, tintIndex) },
-            SvoexContent.DOG_TAG.get(),
-        )
-    }
-
-    @SubscribeEvent
     fun onClientSetup(event: FMLClientSetupEvent) {
         event.enqueueWork {
             CtfBoundaryNetwork.registerClientHandler(CtfBoundaryHud::update)
+            SvoexSpectatorNetwork.registerClientHandler(SvoexSpectatorHud::update)
+            registerDogTagProperties()
             LOGGER.info("Fallback register FlagEntity renderer (client setup)")
             EntityRenderers.register(CtfContent.FLAG.get(), ::FlagEntityRenderer)
             val has = Minecraft.getInstance().entityRenderDispatcher.renderers.containsKey(CtfContent.FLAG.get())
@@ -56,32 +59,41 @@ object ClientSetup {
         }
     }
 
-    private fun dogTagTint(stack: ItemStack, tintIndex: Int): Int {
-        if (tintIndex != DOG_TAG_TINT_LAYER_INDEX) return 0xFFFFFF
-        val tag = stack.tag ?: return DOG_TAG_DEFAULT_TINT
-        if (tag.getString("svoexKind") == "unknown") return DOG_TAG_DEFAULT_TINT
-
-        val ownerSquadId = tag.getString("svoexOwnerSquadId").ifBlank { null } ?: return DOG_TAG_DEFAULT_TINT
-        val localSquadId = currentClientSquadId() ?: return DOG_TAG_DEFAULT_TINT
-        return if (ownerSquadId == localSquadId) DOG_TAG_TEAMMATE_TINT else DOG_TAG_DEFAULT_TINT
-    }
-
-    private fun currentClientSquadId(): String? {
-        val player = Minecraft.getInstance().player ?: return null
-        val inventory = player.inventory
-        for (slot in 0 until inventory.containerSize) {
-            operationMapSquadId(inventory.getItem(slot))?.let { return it }
+    private fun registerDogTagProperties() {
+        ItemProperties.register(SvoexContent.DOG_TAG.get(), ResourceLocation.fromNamespaceAndPath(SvoGameIds.SVOEX_ID, "dog_tag_state")) { stack, _, _, _ ->
+            when (dogTagRenderState(stack)) {
+                DogTagRenderState.NORMAL -> 0.0f
+                DogTagRenderState.TEAMMATE -> 0.1f
+                DogTagRenderState.OFFLINE -> 0.2f
+                DogTagRenderState.UNKNOWN -> 0.3f
+                DogTagRenderState.SQUAD_WIPE -> 0.4f
+            }
         }
-        return null
     }
 
-    private fun operationMapSquadId(stack: ItemStack): String? {
-        val tag = stack.tag ?: return null
-        if (tag.getString("svoexItem") != "operation_map") return null
-        return tag.getString("squadId").ifBlank { null }
+    private fun dogTagRenderState(stack: net.minecraft.world.item.ItemStack): DogTagRenderState {
+        val data = DogTagData.from(stack)
+        return when {
+            data.allowsRevive -> DogTagRenderState.OFFLINE
+            data.ownerUuid == null -> DogTagRenderState.UNKNOWN
+            data.isSquadWipe -> DogTagRenderState.SQUAD_WIPE
+            isLocalSquadDogTag(stack) -> DogTagRenderState.TEAMMATE
+            else -> DogTagRenderState.NORMAL
+        }
     }
 
-    private const val DOG_TAG_TINT_LAYER_INDEX = 1
-    private const val DOG_TAG_TEAMMATE_TINT = 0x35D06F
-    private const val DOG_TAG_DEFAULT_TINT = 0x9A9A9A
+    private fun isLocalSquadDogTag(stack: net.minecraft.world.item.ItemStack): Boolean {
+        val tagTeamId = DogTagData.from(stack).teamId ?: return false
+        val player = Minecraft.getInstance().player ?: return false
+        val teamName = player.scoreboard.getPlayersTeam(player.scoreboardName)?.name ?: return false
+        return TeamManager.extractionSquadIdFromTeamName(teamName) == tagTeamId
+    }
+
+    private enum class DogTagRenderState {
+        NORMAL,
+        TEAMMATE,
+        OFFLINE,
+        UNKNOWN,
+        SQUAD_WIPE,
+    }
 }

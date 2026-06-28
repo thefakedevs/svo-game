@@ -47,7 +47,33 @@ object SvoGameNetwork {
             .add()
     }
 
+    @Synchronized
+    fun <T : Any> registerServerbound(
+        type: Class<T>,
+        encode: (T, FriendlyByteBuf) -> Unit,
+        decode: (FriendlyByteBuf) -> T,
+        handleServer: (T, ServerPlayer) -> Unit,
+    ) {
+        check(initialized) { "Register the shared packet channel before mode packets" }
+        channel.messageBuilder(type, nextPacketId++, NetworkDirection.PLAY_TO_SERVER)
+            .encoder(encode)
+            .decoder(decode)
+            .consumerMainThread { message, contextSupplier ->
+                val context = contextSupplier.get()
+                val sender = context.sender
+                context.enqueueWork {
+                    if (sender != null) handleServer(message, sender)
+                }
+                context.setPacketHandled(true)
+            }
+            .add()
+    }
+
     fun sendToPlayer(player: ServerPlayer, packet: Any) {
         channel.send(PacketDistributor.PLAYER.with(Supplier { player }), packet)
+    }
+
+    fun sendToServer(packet: Any) {
+        channel.sendToServer(packet)
     }
 }

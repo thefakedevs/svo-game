@@ -15,14 +15,15 @@ import net.minecraftforge.registries.ForgeRegistries
 import net.minecraftforge.registries.RegistryObject
 import ru.lavafrai.svogame.gameMod.common.SvoGameIds
 import ru.lavafrai.svogame.gameMod.svoex.authoring.ReinforcedBlock
+import ru.lavafrai.svogame.gameMod.svoex.geo.SvoexGeoBlockEntity
+import ru.lavafrai.svogame.gameMod.svoex.geo.SvoexGeoIndexedBlock
 import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlock
 import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
-import ru.lavafrai.svogame.gameMod.svoex.item.IntelMapFragmentItem
-import ru.lavafrai.svogame.gameMod.svoex.item.OperationMapItem
+import ru.lavafrai.svogame.gameMod.svoex.item.DogTagItem
 import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlock
 import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlockEntity
 
-/** Forge registrations owned exclusively by SVOEX content. */
+/** Forge registrations for SVOEX block infrastructure only. */
 object SvoexContent {
     val BLOCKS: DeferredRegister<Block> = DeferredRegister.create(ForgeRegistries.BLOCKS, SvoGameIds.SVOEX_ID)
     val ITEMS: DeferredRegister<Item> = DeferredRegister.create(ForgeRegistries.ITEMS, SvoGameIds.SVOEX_ID)
@@ -35,10 +36,10 @@ object SvoexContent {
         LootContainerBlock()
     }
     val REVIVE_BEACON: RegistryObject<Block> = BLOCKS.register(BlockIds.REVIVE_BEACON) {
-        SvoexIndexedBlock(SvoexIndexedBlockType.REVIVE_BEACON)
+        SvoexGeoIndexedBlock(SvoexIndexedBlockType.REVIVE_BEACON)
     }
     val BOUNTY_TERMINAL: RegistryObject<Block> = BLOCKS.register(BlockIds.BOUNTY_TERMINAL) {
-        SvoexIndexedBlock(SvoexIndexedBlockType.BOUNTY_TERMINAL)
+        SvoexGeoIndexedBlock(SvoexIndexedBlockType.BOUNTY_TERMINAL)
     }
     val SQUAD_SPAWN_MARKER: RegistryObject<Block> = BLOCKS.register(BlockIds.SQUAD_SPAWN_MARKER) {
         SvoexIndexedBlock(SvoexIndexedBlockType.SQUAD_SPAWN_MARKER)
@@ -64,9 +65,7 @@ object SvoexContent {
     val REINFORCED_CONCRETE_ITEM: RegistryObject<Item> = ITEMS.register(BlockIds.REINFORCED_CONCRETE) { BlockItem(REINFORCED_CONCRETE.get(), Item.Properties()) }
     val REINFORCED_METAL_ITEM: RegistryObject<Item> = ITEMS.register(BlockIds.REINFORCED_METAL) { BlockItem(REINFORCED_METAL.get(), Item.Properties()) }
     val REINFORCED_GLASS_ITEM: RegistryObject<Item> = ITEMS.register(BlockIds.REINFORCED_GLASS) { BlockItem(REINFORCED_GLASS.get(), Item.Properties()) }
-    val OPERATION_MAP = ITEMS.register(ItemIds.OPERATION_MAP) { OperationMapItem(Item.Properties().stacksTo(1)) }
-    val INTEL_MAP_FRAGMENT = ITEMS.register(ItemIds.INTEL_MAP_FRAGMENT) { IntelMapFragmentItem(Item.Properties().stacksTo(16)) }
-    val DOG_TAG = ITEMS.register(ItemIds.DOG_TAG) { Item(Item.Properties().stacksTo(1)) }
+    val DOG_TAG: RegistryObject<Item> = ITEMS.register(ItemIds.DOG_TAG) { DogTagItem(Item.Properties().stacksTo(1)) }
 
     val LOOT_CONTAINER_BLOCK_ENTITY: RegistryObject<BlockEntityType<LootContainerBlockEntity>> =
         BLOCK_ENTITIES.register("loot_container") {
@@ -74,6 +73,16 @@ object SvoexContent {
             BlockEntityType.Builder.of(
                 ::LootContainerBlockEntity,
                 LOOT_CONTAINER.get(),
+            ).build(null)
+        }
+
+    val GEO_INDEXED_BLOCK_ENTITY: RegistryObject<BlockEntityType<SvoexGeoBlockEntity>> =
+        BLOCK_ENTITIES.register("geo_indexed_block") {
+            @Suppress("NULLABILITY_MISMATCH_BASED_ON_JAVA_ANNOTATIONS")
+            BlockEntityType.Builder.of(
+                ::SvoexGeoBlockEntity,
+                REVIVE_BEACON.get(),
+                BOUNTY_TERMINAL.get(),
             ).build(null)
         }
 
@@ -90,6 +99,7 @@ object SvoexContent {
                 output.accept(REINFORCED_CONCRETE_ITEM.get())
                 output.accept(REINFORCED_METAL_ITEM.get())
                 output.accept(REINFORCED_GLASS_ITEM.get())
+                output.accept(DOG_TAG.get())
             }
             .build()
     }
@@ -113,8 +123,6 @@ object SvoexContent {
     }
 
     object ItemIds {
-        const val OPERATION_MAP = "operation_map"
-        const val INTEL_MAP_FRAGMENT = "intel_map_fragment"
         const val DOG_TAG = "dog_tag"
     }
 }

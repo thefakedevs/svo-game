@@ -2,126 +2,147 @@ package ru.lavafrai.svogame.gameMod.ctf.listeners
 
 import com.mojang.logging.LogUtils
 import io.netty.buffer.Unpooled
+import net.minecraft.ChatFormatting
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.scores.Scoreboard
 import net.minecraft.world.scores.Team
 import net.minecraftforge.event.TickEvent
 import net.minecraftforge.event.entity.player.PlayerEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import ru.lavafrai.svogame.gameMod.ctf.api.CtfGameAccess
-import java.util.*
+import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
+import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
+import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import java.util.UUID
 
-
-class TeamListener(val controller: CtfGameAccess) {
+class TeamListener(private val controller: CtfGameAccess) {
     private val logger = LogUtils.getLogger()
-
-    val LAST_TEAM: MutableMap<UUID?, String?> = HashMap<UUID?, String?>()
-    val PENDING_LOGIN_PACKETS: MutableMap<UUID, Int> = HashMap() // UUID -> тики до отправки
-    val check_time = 40 // every 2 seconds
-    var tick_count = 0
-    val LOGIN_PACKET_DELAY = 60 // отправляем пакет через 20 тиков (1 секунда)
+    private val lastTeam: MutableMap<UUID, String?> = HashMap()
+    private val pendingLoginPackets: MutableMap<UUID, Int> = HashMap()
+    private var tickCount = 0
 
     @SubscribeEvent
     fun onPlayerLogin(event: PlayerEvent.PlayerLoggedInEvent) {
-        if (!controller.isCtfActive()) return
+        if (!isSupportedModeActive()) return
         val player = event.entity as? ServerPlayer ?: return
 
         logger.info("Player {} logged in", player.name.string)
-
-        // Добавляем игрока в очередь на отправку пакета с задержкой
-        PENDING_LOGIN_PACKETS[player.getUUID()] = LOGIN_PACKET_DELAY
-
-        // Инициализируем в LAST_TEAM с текущей командой
-        val sb: Scoreboard = player.getScoreboard()
-        val team: Team? = sb.getPlayersTeam(player.getScoreboardName())
-        LAST_TEAM[player.getUUID()] = team?.name
+        pendingLoginPackets[player.uuid] = LOGIN_PACKET_DELAY_TICKS
+        lastTeam[player.uuid] = currentTeam(player)?.name
     }
 
     @SubscribeEvent
-    fun tickServer(server: TickEvent.ServerTickEvent) {
-        if (!controller.isCtfActive()) {
-            PENDING_LOGIN_PACKETS.clear()
-            LAST_TEAM.clear()
+    fun tickServer(event: TickEvent.ServerTickEvent) {
+        if (event.phase != TickEvent.Phase.END) return
+        if (!isSupportedModeActive()) {
+            pendingLoginPackets.clear()
+            lastTeam.clear()
             return
         }
-        // Обрабатываем отложенные пакеты при входе
-        val loginIterator = PENDING_LOGIN_PACKETS.iterator()
+
+        val loginIterator = pendingLoginPackets.iterator()
         while (loginIterator.hasNext()) {
             val (uuid, delayRemaining) = loginIterator.next()
-            val player = server.server.playerList.getPlayer(uuid)
-
+            val player = event.server.playerList.getPlayer(uuid)
             if (player == null) {
                 loginIterator.remove()
                 continue
             }
 
             if (delayRemaining <= 0) {
-                // Время отправить пакет
-                val sb: Scoreboard = player.getScoreboard()
-                val team: Team? = sb.getPlayersTeam(player.getScoreboardName())
-                val teamName = team?.name ?: "none"
-
-                val colorCode = when (team?.name) {
-                    "svo_attack" -> "<red>"
-                    "svo_defence" -> "<blue>"
-                    "svo_spectators" -> "<gray>"
-                    else -> "<white>"
-                }
-
-                try {
-                    val packet = ClientboundCustomPayloadPacket(
-                        ResourceLocation.fromNamespaceAndPath("velocitab", "update_custom_name"),
-                        FriendlyByteBuf(Unpooled.wrappedBuffer("${colorCode}${player.name.string}".toByteArray()))
-                    )
-
-                    player.connection.send(packet)
-                    logger.info("Player {} logged in with team {}, sent custom name update packet with color code: {}", player.name.string, teamName, colorCode)
-                } catch (e: Exception) {
-                    logger.error("Failed to send packet to player {} on login", player.name.string, e)
-                }
-
+                sendTabColorPacket(player, currentTeam(player), "login")
                 loginIterator.remove()
             } else {
-                // Уменьшаем счетчик задержки
-                PENDING_LOGIN_PACKETS[uuid] = delayRemaining - 1
+                pendingLoginPackets[uuid] = delayRemaining - 1
             }
         }
 
-        // Обрабатываем смену команд каждые 2 секунды
-        if (tick_count < check_time) {
-            tick_count++
+        if (tickCount < TEAM_CHECK_INTERVAL_TICKS) {
+            tickCount++
             return
         }
-        for (player in server.server.getPlayerList().getPlayers()) {
-            val sb: Scoreboard = player.getScoreboard()
-            val team: Team? = sb.getPlayersTeam(player.getScoreboardName())
-            val current = if (team == null) null else team.getName()
-            val prev = LAST_TEAM.get(player.getUUID())
 
-            // Отправляем пакет если: 1) игрок впервые присоединился (prev == null && current != null)
-            // или 2) команда игрока изменилась на другую (prev != current && current != null).
-            // Не отправляем при выходе из всех команд (current == null) — иначе пакет с неверным цветом.
-            if (current != null && (prev == null || prev != current)) {
-                val colorCode = when (team?.name) {
-                    "svo_attack" -> "<red>"
-                    "svo_defence" -> "<blue>"
-                    "svo_spectators" -> "<gray>"
-                    else -> {"<white>"}
-                }
-
-                val packet = ClientboundCustomPayloadPacket(
-                    ResourceLocation.fromNamespaceAndPath("velocitab", "update_custom_name"),
-                    FriendlyByteBuf(Unpooled.wrappedBuffer("${colorCode}${player.name.string}".toByteArray()))
-                )
-
-                player.connection.send(packet)
-                logger.info("Player {} changed/joined team {}, sent custom name update packet", player.name.string, team?.name)
+        for (player in event.server.playerList.players) {
+            val team = currentTeam(player)
+            val current = team?.name
+            val previous = lastTeam[player.uuid]
+            if (current != null && (previous == null || previous != current)) {
+                sendTabColorPacket(player, team, "team_changed")
             }
-            LAST_TEAM[player.getUUID()] = current
+            lastTeam[player.uuid] = current
         }
-        tick_count = 0
+        tickCount = 0
+    }
+
+    private fun isSupportedModeActive(): Boolean {
+        val state = controller.state as? GameServerState.InGame ?: return false
+        return state.game.modeId == GameModeIds.CTF || state.game.modeId == GameModeIds.EXTRACTION
+    }
+
+    private fun currentTeam(player: ServerPlayer): Team? =
+        player.scoreboard.getPlayersTeam(player.scoreboardName)
+
+    private fun sendTabColorPacket(player: ServerPlayer, team: Team?, reason: String) {
+        val colorCode = velocitabColorTag(team)
+        try {
+            val packet = ClientboundCustomPayloadPacket(
+                ResourceLocation.fromNamespaceAndPath("velocitab", "update_custom_name"),
+                FriendlyByteBuf(Unpooled.wrappedBuffer("${colorCode}${player.name.string}".toByteArray()))
+            )
+            player.connection.send(packet)
+            logger.info(
+                "Player {} tab color updated reason={} team={} color={}",
+                player.name.string,
+                reason,
+                team?.name ?: "none",
+                colorCode,
+            )
+        } catch (error: Exception) {
+            logger.error("Failed to send VelocityTab color packet to player {}", player.name.string, error)
+        }
+    }
+
+    private fun velocitabColorTag(team: Team?): String {
+        val teamName = team?.name ?: return "<white>"
+        return when (teamName) {
+            TeamManager.ATTACK_TEAM_NAME -> "<red>"
+            TeamManager.DEFENCE_TEAM_NAME -> "<blue>"
+            TeamManager.SPECTATOR_TEAM_NAME -> "<gray>"
+            TeamManager.EXTRACTION_OBSERVERS_TEAM_NAME -> "<gray>"
+            else -> {
+                if (teamName.startsWith(TeamManager.EXTRACTION_TEAM_PREFIX)) {
+                    team.color.toVelocityTabTag()
+                } else {
+                    "<white>"
+                }
+            }
+        }
+    }
+
+    private fun ChatFormatting.toVelocityTabTag(): String = when (this) {
+        ChatFormatting.BLACK -> "<black>"
+        ChatFormatting.DARK_BLUE -> "<dark_blue>"
+        ChatFormatting.DARK_GREEN -> "<dark_green>"
+        ChatFormatting.DARK_AQUA -> "<dark_aqua>"
+        ChatFormatting.DARK_RED -> "<dark_red>"
+        ChatFormatting.DARK_PURPLE -> "<dark_purple>"
+        ChatFormatting.GOLD -> "<gold>"
+        ChatFormatting.GRAY -> "<gray>"
+        ChatFormatting.DARK_GRAY -> "<dark_gray>"
+        ChatFormatting.BLUE -> "<blue>"
+        ChatFormatting.GREEN -> "<green>"
+        ChatFormatting.AQUA -> "<aqua>"
+        ChatFormatting.RED -> "<red>"
+        ChatFormatting.LIGHT_PURPLE -> "<light_purple>"
+        ChatFormatting.YELLOW -> "<yellow>"
+        ChatFormatting.WHITE -> "<white>"
+        else -> "<white>"
+    }
+
+    companion object {
+        private const val TEAM_CHECK_INTERVAL_TICKS = 40
+        private const val LOGIN_PACKET_DELAY_TICKS = 60
     }
 }

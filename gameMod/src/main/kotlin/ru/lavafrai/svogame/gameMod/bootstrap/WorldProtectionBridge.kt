@@ -8,40 +8,28 @@ import ru.lavafrai.svogame.gameMod.ctf.CtfWorldProtection
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.modes.ActiveModeGuard
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
-import ru.lavafrai.svogame.gameMod.svoex.SvoexWorldProtection
 
-/**
- * Platform entry point called by bytecode mixins.
- * It only finds the active mode policy; each mode owns its own protection rules.
- */
+/** Platform entry point called by bytecode mixins. */
 object WorldProtectionBridge {
     var LOGGER: Logger = LogUtils.getLogger()
 
     fun getLogger(): Logger = LOGGER
 
     fun shouldCancelExplosion(level: Level, x: Double, y: Double, z: Double): Boolean {
-        val inGame = activeMatch() ?: return false
-        return when {
-            ActiveModeGuard.isCtfActive() -> CtfWorldProtection.shouldCancelExplosion(level, inGame, x, y, z)
-            ActiveModeGuard.isExtractionActive() -> SvoexWorldProtection.shouldCancelExplosion(level, inGame, x, y, z)
-            else -> false
-        }
+        val inGame = activeCtfMatch() ?: return false
+        return CtfWorldProtection.shouldCancelExplosion(level, inGame, x, y, z)
     }
 
     fun shouldCancelBlockChange(level: Level, x: Double, y: Double, z: Double): Boolean =
         shouldCancelBlockChange(level, x, y, z, null)
 
     fun shouldCancelBlockChange(level: Level, x: Double, y: Double, z: Double, entity: Entity?): Boolean {
-        val inGame = activeMatch() ?: return false
-        return when {
-            ActiveModeGuard.isCtfActive() -> CtfWorldProtection.shouldCancelBlockChange(level, inGame, x, y, z)
-            ActiveModeGuard.isExtractionActive() -> SvoexWorldProtection.shouldCancelBlockChange(level, x, y, z, entity)
-            else -> false
-        }
+        val inGame = activeCtfMatch() ?: return false
+        return CtfWorldProtection.shouldCancelBlockChange(level, inGame, x, y, z)
     }
 
-    private fun activeMatch(): GameServerState.InGame? {
-        if (!ActiveModeGuard.isCtfActive() && !ActiveModeGuard.isExtractionActive()) return null
+    private fun activeCtfMatch(): GameServerState.InGame? {
+        if (!ActiveModeGuard.isCtfActive()) return null
         val runtime = MatchRuntimeAccess.currentOrNull() ?: return null
         if (!runtime.isStateInitialized()) return null
         return runtime.state as? GameServerState.InGame

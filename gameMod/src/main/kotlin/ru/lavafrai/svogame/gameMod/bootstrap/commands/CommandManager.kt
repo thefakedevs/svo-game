@@ -2,16 +2,13 @@ package ru.lavafrai.svogame.gameMod.bootstrap.commands
 
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.item.ItemStack
 import net.minecraftforge.event.RegisterCommandsEvent
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import org.koin.core.context.GlobalContext
 import ru.lavafrai.svogame.gameMod.bootstrap.SvoGameMod
 import ru.lavafrai.svogame.gameMod.bootstrap.controllers.MatchController
 import ru.lavafrai.svogame.gameMod.common.commands.ModerateCommand
-import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.common.config.loadConfig
 import ru.lavafrai.svogame.gameMod.common.network.NetworkConnector
 import ru.lavafrai.svogame.gameMod.common.startup.StartupConnector
@@ -23,9 +20,7 @@ import ru.lavafrai.svogame.gameMod.ctf.commands.WinCommand
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
-import ru.lavafrai.svogame.gameMod.svoex.api.SvoexGameAccess
-import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockRef
-import ru.lavafrai.svogame.gameMod.svoex.commands.ExtractionCommand
+import ru.lavafrai.svogame.gameMod.svoex.commands.SvoexCommand
 import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
@@ -42,7 +37,7 @@ class CommandManager {
         StateCommand.register(event.dispatcher, ctfAccess)
         CtfTestCommands(config, ::networkOrNull, ::startupOrNull).register(event.dispatcher)
         ModerateCommand { SvoGameMod.isRuntimeEnabled() }.register(event.dispatcher)
-        ExtractionCommand(svoexAccess, config).register(event.dispatcher)
+        SvoexCommand().register(event.dispatcher)
     }
 
     private val ctfAccess = object : CtfGameAccess {
@@ -66,50 +61,6 @@ class CommandManager {
         override fun finishGame(wonTeam: SvoTeam?) = currentController().finishGame(wonTeam)
     }
 
-    private val svoexAccess = object : SvoexGameAccess {
-        override val server: MinecraftServer
-            get() = currentController().server
-        override val state: GameServerState
-            get() = currentControllerOrNull()?.state ?: GameServerState.Idle
-
-        override fun isStateInitialized(): Boolean = currentControllerOrNull()?.isStateInitialized() == true
-        override fun isExtractionActive(): Boolean = currentControllerOrNull()?.isExtractionActive() == true
-        override fun isSingleplayerDevelopment(): Boolean = currentControllerOrNull()?.isSingleplayerDevelopment() == true
-        override fun startLocalExtractionEdit(player: ServerPlayer, mapId: String): Result<Unit> =
-            currentControllerOrNull()?.startLocalExtractionEdit(player, mapId) ?: missingRuntime()
-        override fun startLocalExtractionMatch(player: ServerPlayer, mapId: String): Result<Unit> =
-            currentControllerOrNull()?.startLocalExtractionMatch(player, mapId) ?: missingRuntime()
-        override fun stopLocalExtractionSession(): Result<Unit> =
-            currentControllerOrNull()?.stopLocalExtractionSession() ?: missingRuntime()
-        override fun giveLocalOperationMap(player: ServerPlayer): Result<Int> =
-            currentControllerOrNull()?.giveLocalOperationMap(player) ?: Result.failure(runtimeUnavailable())
-        override fun repairExtractionIndexedBlocksFromDefinition(mapId: String): Boolean =
-            currentControllerOrNull()?.repairExtractionIndexedBlocksFromDefinition(mapId) == true
-        override fun preparePlayer(player: ServerPlayer) = currentController().preparePlayer(player)
-        override fun handleExtractionPlayerJoin(player: ServerPlayer) = currentController().handleExtractionPlayerJoin(player)
-        override fun handleExtractionPlayerDeath(player: ServerPlayer) = currentController().handleExtractionPlayerDeath(player)
-        override fun handleExtractionPlayerLogout(player: ServerPlayer) = currentController().handleExtractionPlayerLogout(player)
-        override fun handleExtractionDogTagPickup(player: ServerPlayer, stack: ItemStack): Boolean =
-            currentControllerOrNull()?.handleExtractionDogTagPickup(player, stack) == true
-        override fun useExtractionIntel(player: ServerPlayer, stack: ItemStack): Boolean =
-            currentControllerOrNull()?.useExtractionIntel(player, stack) == true
-        override fun handleExtractionIndexedBlockUse(
-            player: ServerPlayer,
-            blockRef: SvoexIndexedBlockRef,
-            hand: InteractionHand,
-        ): Boolean = currentControllerOrNull()?.handleExtractionIndexedBlockUse(player, blockRef, hand) == true
-        override fun teleportPlayerToSpawn(player: ServerPlayer) = currentController().teleportPlayerToSpawn(player)
-        override fun shouldTeleportPlayerToSpawn(player: ServerPlayer): Boolean =
-            currentControllerOrNull()?.shouldTeleportPlayerToSpawn(player) == true
-        override fun shouldCancelExtractionSpectatorInteraction(player: ServerPlayer): Boolean =
-            currentControllerOrNull()?.shouldCancelExtractionSpectatorInteraction(player) == true
-        override fun shouldCancelExtractionSpectatorTeleport(player: ServerPlayer): Boolean =
-            currentControllerOrNull()?.shouldCancelExtractionSpectatorTeleport(player) == true
-        override fun switchExtractionSpectatorTarget(player: ServerPlayer, direction: Int): Boolean =
-            currentControllerOrNull()?.switchExtractionSpectatorTarget(player, direction) == true
-        override fun finishGame(wonTeam: SvoTeam?) = currentController().finishGame(wonTeam)
-    }
-
     private fun currentController(): MatchController =
         currentControllerOrNull() ?: throw IllegalStateException("SVO game runtime is not initialized")
 
@@ -121,10 +72,4 @@ class CommandManager {
 
     private fun startupOrNull(): StartupConnector? =
         GlobalContext.getOrNull()?.get()
-
-    private fun runtimeUnavailable() = IllegalStateException("SVO game runtime is not initialized")
-
-    private fun missingRuntime(): Result<Unit> {
-        return Result.failure(runtimeUnavailable())
-    }
 }

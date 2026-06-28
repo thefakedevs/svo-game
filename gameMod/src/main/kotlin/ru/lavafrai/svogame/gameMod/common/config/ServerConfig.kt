@@ -39,6 +39,8 @@ data class ExtractionSettings(
     val reviveChannelSeconds: Long = 8,
     val bountyChannelSeconds: Long = 5,
     val channelRadius: Double = 5.0,
+    val evacuationRadius: Double = 7.0,
+    val evacuationActiveZones: Int = 3,
     val evacuationBossbarUpdateTicks: Int = 10,
 )
 

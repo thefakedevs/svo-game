@@ -11,7 +11,6 @@ interface MatchRuntimeView {
 
     fun isStateInitialized(): Boolean
     fun isCtfActive(): Boolean
-    fun isExtractionActive(): Boolean
     fun getOngoingGameOrNull(): OngoingGame?
 }
 
