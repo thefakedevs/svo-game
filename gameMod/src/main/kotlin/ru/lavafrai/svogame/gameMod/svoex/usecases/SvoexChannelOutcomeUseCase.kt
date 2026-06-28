@@ -19,6 +19,7 @@ internal class SvoexChannelOutcomeUseCase(
     private val logger: Logger,
     private val squadNotifier: SvoexSquadNotifierUseCase,
     private val participants: SvoexChannelParticipants,
+    private val deathCards: SvoexDeathCardUseCase,
     private val stateProvider: () -> GameServerState,
     private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
     private val prepareRevivedPlayer: (ServerPlayer, ExtractionMatchState) -> Unit,
@@ -37,25 +38,30 @@ internal class SvoexChannelOutcomeUseCase(
 
         val card = extraction.deathCards[channel.deathId]
             ?: return SvoexChannelCompletion.Cancel("revive_target_unavailable")
-        val owner = channel.ownerUuid?.let(server.playerList::getPlayer)
+        val ownerUuid = channel.ownerUuid
+            ?: card.ownerPlayerUuid?.let { runCatching { UUID.fromString(it) }.getOrNull() }
             ?: return SvoexChannelCompletion.Cancel("revive_target_unavailable")
-        val ownerStatus = extraction.playerStatuses[owner.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
-        if (!card.reviveable || ownerStatus == ExtractionPlayerStatus.ALIVE || ownerStatus == ExtractionPlayerStatus.CONFIRMED) {
+        val ownerStatus = extraction.playerStatuses[ownerUuid.toString()] ?: ExtractionPlayerStatus.ALIVE
+        if (card.status != ExtractionDeathCardStatus.UNRESOLVED || !card.reviveable || ownerStatus == ExtractionPlayerStatus.ALIVE || ownerStatus == ExtractionPlayerStatus.CONFIRMED) {
             return SvoexChannelCompletion.Cancel("revive_target_unavailable")
         }
 
         updateExtractionState { current ->
             current.copy(
-                playerStatuses = current.playerStatuses + (owner.uuid.toString() to ExtractionPlayerStatus.ALIVE),
+                playerStatuses = current.playerStatuses + (ownerUuid.toString() to ExtractionPlayerStatus.ALIVE),
                 deathCards = current.deathCards + (card.deathId to card.copy(
                     status = ExtractionDeathCardStatus.REVIVED,
-                    carrierUuid = null,
                 )),
             )
         }
-        prepareRevivedPlayer(owner, extraction)
-        participants.teleportRevivedPlayer(owner, channel)
-        owner.heal(8.0f)
+        val discardedTags = deathCards.discardDogTags(card.deathId)
+        val owner = server.playerList.getPlayer(ownerUuid)
+        if (owner != null) {
+            prepareRevivedPlayer(owner, extraction)
+            participants.teleportRevivedPlayer(owner, channel)
+            owner.heal(8.0f)
+            owner.sendSystemMessage(Component.literal("[SVOEX] You were revived by your squad."))
+        }
         server.getLevel(channel.levelKey)?.playSound(null, channel.x, channel.y, channel.z, SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8f, 1.0f)
         squadNotifier.notify(
             channel.actorSquadId, extraction,
@@ -63,8 +69,7 @@ internal class SvoexChannelOutcomeUseCase(
             title = "Revive complete",
             subtitle = "Squadmate returned at ${channel.indexedBlockId}",
         )
-        owner.sendSystemMessage(Component.literal("[SVOEX] You were revived by your squad."))
-        logger.info("[SVOEX] Revive completed deathId=${card.deathId} owner=${owner.uuid} actor=${channel.actorUuid} indexedBlockId=${channel.indexedBlockId}")
+        logger.info("[SVOEX] Revive completed deathId=${card.deathId} owner=$ownerUuid actor=${channel.actorUuid} indexedBlockId=${channel.indexedBlockId} ownerOnline=${owner != null} discardedTags=$discardedTags")
         return SvoexChannelCompletion.Completed
     }
 
@@ -73,6 +78,7 @@ internal class SvoexChannelOutcomeUseCase(
             ?: return SvoexChannelCompletion.Cancel("bounty_state_missing")
         val card = extraction.deathCards[channel.deathId]
             ?: return SvoexChannelCompletion.Cancel("bounty_card_missing")
+        if (card.status != ExtractionDeathCardStatus.UNRESOLVED) return SvoexChannelCompletion.Cancel("bounty_card_resolved")
 
         updateExtractionState { current ->
             val ownerStatus = card.ownerPlayerUuid?.let { ownerUuid ->
@@ -83,10 +89,10 @@ internal class SvoexChannelOutcomeUseCase(
                 score = current.score + (channel.actorSquadId to ((current.score[channel.actorSquadId] ?: 0) + card.scoreValue)),
                 deathCards = current.deathCards + (card.deathId to card.copy(
                     status = ExtractionDeathCardStatus.CONFIRMED,
-                    carrierUuid = null,
                 )),
             )
         }
+        val discardedTags = deathCards.discardDogTags(card.deathId)
         card.ownerPlayerUuid
             ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
             ?.let(server.playerList::getPlayer)
@@ -112,7 +118,7 @@ internal class SvoexChannelOutcomeUseCase(
                     subtitle = "Revive unavailable",
                 )
             }
-        logger.info("[SVOEX] Bounty completed deathId=${card.deathId} squad=${channel.actorSquadId} actor=${channel.actorUuid} scoreAdded=${card.scoreValue} indexedBlockId=${channel.indexedBlockId}")
+        logger.info("[SVOEX] Bounty completed deathId=${card.deathId} squad=${channel.actorSquadId} actor=${channel.actorUuid} scoreAdded=${card.scoreValue} indexedBlockId=${channel.indexedBlockId} discardedTags=$discardedTags")
         return SvoexChannelCompletion.Completed
     }
 }

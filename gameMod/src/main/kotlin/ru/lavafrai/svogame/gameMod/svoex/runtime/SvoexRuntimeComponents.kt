@@ -120,7 +120,7 @@ class SvoexRuntimeComponents(
     }
 
     private val deathCards: SvoexDeathCardUseCase by lazy {
-        SvoexDeathCardUseCase(server, logger, dogTags, squads, { channels.activeDeathIds() }, ::updateExtraction)
+        SvoexDeathCardUseCase(server, logger, dogTags, squads)
     }
 
     private val channels: SvoexChannelUseCase by lazy {
@@ -128,7 +128,8 @@ class SvoexRuntimeComponents(
             server, config, logger, channelPresentation, deathCards, squadNotifier, squads, state, ::updateExtraction,
             prepareRevivedPlayer = { player, extraction ->
                 playerRuntime.prepare(player)
-                kits.giveReviveKit(player, extraction)
+                val currentExtraction = (state() as? GameServerState.InGame)?.extractionState ?: extraction
+                kits.giveReviveKit(player, currentExtraction)
             },
             prepareConfirmedOwner = { player, extraction, tick ->
                 playerRuntime.prepare(player)
@@ -153,7 +154,7 @@ class SvoexRuntimeComponents(
     }
 
     private val poi: SvoexPoiUseCase by lazy {
-        SvoexPoiUseCase(server, logger, deathCards, dogTags, channels, squads, state)
+        SvoexPoiUseCase(logger, deathCards, dogTags, channels, squads, state)
     }
 
     val playerRuntime: SvoexPlayerRuntimeUseCase by lazy {

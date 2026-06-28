@@ -188,7 +188,7 @@ class ExtractionCommand(
                 )
                 sendStateLine(
                     source,
-                    "cards total=${extraction.deathCards.size} byStatus=$cardCounts activeCarriers=${extraction.deathCards.values.count { it.carrierUuid != null }}",
+                    "cards total=${extraction.deathCards.size} byStatus=$cardCounts",
                 )
                 sendStateLine(
                     source,

@@ -4,7 +4,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionDeathCardState
-import java.util.UUID
 
 /** Owns the SVOEX dog-tag ItemStack/NBT contract. */
 class SvoexDogTagItemUseCase(
@@ -39,15 +38,6 @@ class SvoexDogTagItemUseCase(
     }
 
     fun deathId(stack: ItemStack): String? = stack.tag?.getString("svoexDeathId")?.ifBlank { null }
-
-    fun fallbackCard(stack: ItemStack): ExtractionDeathCardState = ExtractionDeathCardState(
-        deathId = deathId(stack) ?: UUID.randomUUID().toString(),
-        ownerPlayerUuid = stack.tag?.getString("svoexOwnerPlayerUuid")?.ifBlank { null },
-        ownerSquadId = stack.tag?.getString("svoexOwnerSquadId")?.ifBlank { null },
-        kind = stack.tag?.getString("svoexKind")?.ifBlank { null } ?: "unknown",
-        scoreValue = stack.tag?.getInt("svoexScoreValue")?.takeIf { it > 0 } ?: 1,
-        reviveable = false,
-    )
 
     private fun customModelData(kind: String): Int? = when (kind) {
         "offline" -> DOG_TAG_OFFLINE_CUSTOM_MODEL_DATA

@@ -30,8 +30,7 @@ enum class ExtractionPlayerStatus {
 
 @Serializable
 enum class ExtractionDeathCardStatus {
-    DROPPED,
-    CARRIED,
+    UNRESOLVED,
     REVIVED,
     CONFIRMED,
 }
@@ -44,8 +43,7 @@ data class ExtractionDeathCardState(
     val kind: String = "player",
     val scoreValue: Int = 1,
     val reviveable: Boolean = true,
-    val status: ExtractionDeathCardStatus = ExtractionDeathCardStatus.DROPPED,
-    val carrierUuid: String? = null,
+    val status: ExtractionDeathCardStatus = ExtractionDeathCardStatus.UNRESOLVED,
 )
 
 @Serializable

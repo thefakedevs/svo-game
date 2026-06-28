@@ -60,6 +60,9 @@ class SvoexServerGameListener(
         if (controller.state !is GameServerState.InGame) return
         if (!controller.handleExtractionDogTagPickup(player, event.item.item)) {
             event.isCanceled = true
+            if (event.item.item.isEmpty) {
+                event.item.discard()
+            }
         }
     }
 }

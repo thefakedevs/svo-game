@@ -98,13 +98,12 @@ class SvoexPlayerLifecycleUseCase(
         if (oldStatus != ExtractionPlayerStatus.ALIVE) return
         val deathCard = deathCards.create(player.uuid, extraction, offline = false)
         val dogTag = dogTags.createStack(deathCard)
-        val cardsDroppedByCarrier = deathCards.markCarrierCardsDropped(extraction, key)
-        deathCards.dropCarriedDogTagsFromInventory(player)
+        deathCards.dropDogTagsFromInventory(player)
 
         updateExtractionState { state ->
             state.copy(
                 playerStatuses = state.playerStatuses + (key to ExtractionPlayerStatus.DOWN),
-                deathCards = state.deathCards + cardsDroppedByCarrier + (deathCard.deathId to deathCard),
+                deathCards = state.deathCards + (deathCard.deathId to deathCard),
             )
         }
         deathCards.dropDogTag(player.serverLevel(), player.x, player.y, player.z, dogTag)
@@ -145,13 +144,12 @@ class SvoexPlayerLifecycleUseCase(
         if (oldStatus != ExtractionPlayerStatus.ALIVE) return
         val deathCard = deathCards.create(player.uuid, extraction, offline = true)
         val dogTag = dogTags.createStack(deathCard)
-        val cardsDroppedByCarrier = deathCards.markCarrierCardsDropped(extraction, key)
-        deathCards.dropCarriedDogTagsFromInventory(player)
+        deathCards.dropDogTagsFromInventory(player)
         updateExtractionState { state ->
             val cached = squads.cachePlayerTeam(player, state)
             cached.copy(
                 playerStatuses = cached.playerStatuses + (key to ExtractionPlayerStatus.OFFLINE),
-                deathCards = cached.deathCards + cardsDroppedByCarrier + (deathCard.deathId to deathCard),
+                deathCards = cached.deathCards + (deathCard.deathId to deathCard),
             )
         }
         deathCards.dropDogTag(player.serverLevel(), player.x, player.y, player.z, dogTag)
@@ -168,9 +166,7 @@ class SvoexPlayerLifecycleUseCase(
     }
 
     private fun setManagedGameMode(player: ServerPlayer, gameType: GameType) {
-        if (!player.server.playerList.isOp(player.gameProfile) && !player.hasPermissions(2)) {
-            player.setGameMode(gameType)
-        }
+        player.setGameMode(gameType)
     }
 
 }

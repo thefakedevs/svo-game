@@ -1,7 +1,6 @@
 package ru.lavafrai.svogame.gameMod.svoex.usecases
 
 import net.minecraft.resources.ResourceKey
-import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
 import java.util.UUID
 
@@ -20,7 +19,6 @@ internal data class SvoexChannel(
     val x: Double,
     val y: Double,
     val z: Double,
-    val insertedTag: ItemStack,
 )
 
 internal sealed interface SvoexChannelCompletion {

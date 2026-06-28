@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionDeathCardState
 import ru.lavafrai.svogame.gameMod.svoex.model.ExtractionDeathCardStatus
@@ -19,8 +21,6 @@ class SvoexDeathCardUseCase(
     private val logger: Logger,
     private val dogTags: SvoexDogTagItemUseCase,
     private val squads: SvoexSquads,
-    private val activeChannelDeathIds: () -> Set<String>,
-    private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
 ) {
     fun create(playerUuid: UUID, extraction: ExtractionMatchState, offline: Boolean): ExtractionDeathCardState {
         val playerKey = playerUuid.toString()
@@ -46,25 +46,16 @@ class SvoexDeathCardUseCase(
         )
     }
 
+    fun createDogTag(card: ExtractionDeathCardState): ItemStack = dogTags.createStack(card)
+
     fun dropDogTag(level: ServerLevel, x: Double, y: Double, z: Double, stack: ItemStack) {
         val entity = ItemEntity(level, x, y + 0.35, z, stack)
         entity.setDefaultPickUpDelay()
+        entity.setUnlimitedLifetime()
         level.addFreshEntity(entity)
     }
 
-    fun markCarrierCardsDropped(
-        extraction: ExtractionMatchState,
-        carrierUuid: String,
-    ): Map<String, ExtractionDeathCardState> {
-        return extraction.deathCards
-            .filterValues { it.status == ExtractionDeathCardStatus.CARRIED && it.carrierUuid == carrierUuid }
-            .mapValues { (deathId, card) ->
-                logger.info("[SVOEX] Death card dropped by carrier deathId=$deathId carrier=$carrierUuid")
-                card.copy(status = ExtractionDeathCardStatus.DROPPED, carrierUuid = null)
-            }
-    }
-
-    fun dropCarriedDogTagsFromInventory(player: ServerPlayer) {
+    fun dropDogTagsFromInventory(player: ServerPlayer) {
         for (slot in 0 until player.inventory.containerSize) {
             val stack = player.inventory.getItem(slot)
             if (!dogTags.isDogTag(stack)) continue
@@ -74,10 +65,38 @@ class SvoexDeathCardUseCase(
         }
     }
 
+    fun discardDogTags(deathId: String): Int {
+        var removed = 0
+        server.playerList.players.forEach { player ->
+            for (slot in 0 until player.inventory.containerSize) {
+                val stack = player.inventory.getItem(slot)
+                if (!isDogTagForDeath(stack, deathId)) continue
+                removed += stack.count
+                player.inventory.setItem(slot, ItemStack.EMPTY)
+            }
+        }
+
+        val worldBounds = AABB.ofSize(Vec3(0.0, 128.0, 0.0), 60_000_000.0, 1024.0, 60_000_000.0)
+        server.allLevels.forEach { level ->
+            level.getEntitiesOfClass(ItemEntity::class.java, worldBounds) { entity ->
+                isDogTagForDeath(entity.item, deathId)
+            }.forEach { entity ->
+                removed += entity.item.count
+                entity.discard()
+            }
+        }
+        if (removed > 0) {
+            logger.info("[SVOEX] Dog tag copies discarded deathId=$deathId count=$removed")
+        }
+        return removed
+    }
+
     fun handlePickup(player: ServerPlayer, stack: ItemStack, extraction: ExtractionMatchState): Boolean {
         if (!dogTags.isDogTag(stack)) return true
         if (dogTags.isFromAnotherMatch(stack)) {
+            val deathId = dogTags.deathId(stack)
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag belongs to another operation."))
+            discardStack(stack, "another_match", deathId)
             logger.info("[SVOEX] Dog tag pickup rejected reason=another_match player=${player.uuid}")
             return false
         }
@@ -87,73 +106,36 @@ class SvoexDeathCardUseCase(
             logger.info("[SVOEX] Dog tag pickup rejected reason=player_not_alive player=${player.uuid} status=$playerStatus")
             return false
         }
-        val deathId = dogTags.deathId(stack) ?: return true
-        val card = effectiveCard(extraction, deathId)
+        val deathId = dogTags.deathId(stack)
+        if (deathId == null) {
+            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is missing death data."))
+            discardStack(stack, "malformed", null)
+            logger.info("[SVOEX] Dog tag pickup rejected reason=malformed player=${player.uuid}")
+            return false
+        }
+        val card = extraction.deathCards[deathId]
+        if (card == null) {
+            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is not registered in the current operation."))
+            discardStack(stack, "unknown_death_card", deathId)
+            logger.info("[SVOEX] Dog tag pickup rejected reason=unknown_death_card deathId=$deathId player=${player.uuid}")
+            return false
+        }
         if (card.status == ExtractionDeathCardStatus.CONFIRMED || card.status == ExtractionDeathCardStatus.REVIVED) {
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already resolved."))
+            discardStack(stack, "resolved", deathId)
             logger.info("[SVOEX] Dog tag pickup rejected reason=resolved deathId=$deathId player=${player.uuid}")
             return false
         }
-        if (card.status == ExtractionDeathCardStatus.CARRIED && card.carrierUuid != null && card.carrierUuid != player.uuid.toString()) {
-            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already carried by another player."))
-            logger.info("[SVOEX] Dog tag pickup rejected reason=carried_by_other deathId=$deathId player=${player.uuid} carrier=${card.carrierUuid}")
-            return false
-        }
-        updateExtractionState { current ->
-            current.copy(
-                deathCards = current.deathCards + (deathId to card.copy(
-                    status = ExtractionDeathCardStatus.CARRIED,
-                    carrierUuid = player.uuid.toString(),
-                ))
-            )
-        }
-        logger.info("[SVOEX] Death card picked up deathId=$deathId carrier=${player.uuid}")
+        logger.info("[SVOEX] Dog tag picked up deathId=$deathId player=${player.uuid}")
         return true
     }
 
-    fun effectiveCard(extraction: ExtractionMatchState, deathId: String): ExtractionDeathCardState {
-        val card = extraction.deathCards[deathId] ?: return ExtractionDeathCardState(
-            deathId = deathId,
-            kind = "unknown",
-            reviveable = false,
-        )
-        if (card.status != ExtractionDeathCardStatus.CARRIED || card.carrierUuid == null) return card
-        if (deathId in activeChannelDeathIds()) return card
-        if (isPresentInCarrierInventory(card)) return card
-
-        val dropped = card.copy(status = ExtractionDeathCardStatus.DROPPED, carrierUuid = null)
-        updateExtractionState { current ->
-            current.copy(deathCards = current.deathCards + (deathId to dropped))
-        }
-        logger.info("[SVOEX] Death card stale carrier cleared deathId=$deathId previousCarrier=${card.carrierUuid}")
-        return dropped
+    private fun discardStack(stack: ItemStack, reason: String, deathId: String?) {
+        val count = stack.count
+        stack.count = 0
+        logger.info("[SVOEX] Dog tag stack discarded reason=$reason deathId=${deathId ?: "-"} count=$count")
     }
 
-    private fun isPresentInCarrierInventory(card: ExtractionDeathCardState): Boolean {
-        val carrierUuid = card.carrierUuid
-            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-            ?: return false
-        val carrier = server.playerList.getPlayer(carrierUuid) ?: return false
-        for (slot in 0 until carrier.inventory.containerSize) {
-            val stack = carrier.inventory.getItem(slot)
-            if (!dogTags.isDogTag(stack)) continue
-            if (dogTags.deathId(stack) == card.deathId) return true
-        }
-        return false
-    }
-
-    private fun customModelData(kind: String): Int? {
-        return when (kind) {
-            "offline" -> DOG_TAG_OFFLINE_CUSTOM_MODEL_DATA
-            "squad_wipe" -> DOG_TAG_SQUAD_WIPE_CUSTOM_MODEL_DATA
-            "unknown" -> DOG_TAG_UNKNOWN_CUSTOM_MODEL_DATA
-            else -> null
-        }
-    }
-
-    companion object {
-        private const val DOG_TAG_OFFLINE_CUSTOM_MODEL_DATA = 1100
-        private const val DOG_TAG_SQUAD_WIPE_CUSTOM_MODEL_DATA = 1200
-        private const val DOG_TAG_UNKNOWN_CUSTOM_MODEL_DATA = 1300
-    }
+    private fun isDogTagForDeath(stack: ItemStack, deathId: String): Boolean =
+        dogTags.isDogTag(stack) && dogTags.deathId(stack) == deathId
 }

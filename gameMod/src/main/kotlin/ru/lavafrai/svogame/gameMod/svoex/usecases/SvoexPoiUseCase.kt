@@ -1,7 +1,6 @@
 package ru.lavafrai.svogame.gameMod.svoex.usecases
 
 import net.minecraft.network.chat.Component
-import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.ItemStack
@@ -17,7 +16,6 @@ import java.util.UUID
 
 /** Owns SVOEX dog-tag indexed-block interaction rules and channel start validation. */
 class SvoexPoiUseCase(
-    private val server: MinecraftServer,
     private val logger: Logger,
     private val deathCards: SvoexDeathCardUseCase,
     private val dogTags: SvoexDogTagItemUseCase,
@@ -54,6 +52,7 @@ class SvoexPoiUseCase(
             return true
         }
         if (dogTags.isFromAnotherMatch(stack)) {
+            stack.shrink(1)
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag belongs to another operation."))
             logger.info("[SVOEX] Invalid death card rejected reason=another_match player=${player.uuid}")
             return true
@@ -80,15 +79,22 @@ class SvoexPoiUseCase(
     ): Boolean {
         val deathId = dogTags.deathId(stack)
         logger.info("[SVOEX] Revive requested blockId=${blockRef.id} player=${player.uuid} deathId=${deathId ?: "-"}")
+        if (deathId == null) {
+            stack.shrink(1)
+            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is missing death data."))
+            logger.info("[SVOEX] Revive rejected reason=malformed blockId=${blockRef.id} player=${player.uuid}")
+            return true
+        }
         if (!channels.isReviveAllowedInPhase(extraction.phase)) {
             player.sendSystemMessage(Component.literal("[SVOEX] Revive is unavailable during ${extraction.phase}."))
             logger.info("[SVOEX] Revive rejected reason=phase_closed phase=${extraction.phase} blockId=${blockRef.id} player=${player.uuid}")
             return true
         }
-        val card = deathId?.let { extraction.deathCards[it] }
-        if (card == null || !card.reviveable || card.status != ExtractionDeathCardStatus.DROPPED && card.status != ExtractionDeathCardStatus.CARRIED) {
+        val card = extraction.deathCards[deathId]
+        if (card == null || !card.reviveable || card.status != ExtractionDeathCardStatus.UNRESOLVED) {
+            stack.shrink(1)
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag cannot revive a player."))
-            logger.info("[SVOEX] Revive rejected reason=confirmed deathId=${deathId ?: "-"}")
+            logger.info("[SVOEX] Revive rejected reason=confirmed deathId=$deathId")
             return true
         }
         val actorSquad = squads.squadIdOf(player, extraction)
@@ -98,16 +104,15 @@ class SvoexPoiUseCase(
             return true
         }
         val ownerUuid = card.ownerPlayerUuid?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-        val owner = ownerUuid?.let { server.playerList.getPlayer(it) }
-        if (owner == null) {
-            player.sendSystemMessage(Component.literal("[SVOEX] Revived player must be online."))
-            logger.info("[SVOEX] Revive rejected reason=offline deathId=${card.deathId}")
+        if (ownerUuid == null) {
+            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag has no valid owner."))
+            logger.info("[SVOEX] Revive rejected reason=invalid_owner deathId=${card.deathId}")
             return true
         }
-        val ownerStatus = extraction.playerStatuses[owner.uuid.toString()] ?: ExtractionPlayerStatus.ALIVE
+        val ownerStatus = extraction.playerStatuses[ownerUuid.toString()] ?: ExtractionPlayerStatus.ALIVE
         if (ownerStatus != ExtractionPlayerStatus.DOWN && ownerStatus != ExtractionPlayerStatus.OFFLINE) {
             player.sendSystemMessage(Component.literal("[SVOEX] This player cannot be revived from state $ownerStatus."))
-            logger.info("[SVOEX] Revive rejected reason=invalid_owner_state deathId=${card.deathId} owner=${owner.uuid} status=$ownerStatus")
+            logger.info("[SVOEX] Revive rejected reason=invalid_owner_state deathId=${card.deathId} owner=$ownerUuid status=$ownerStatus")
             return true
         }
 
@@ -117,7 +122,7 @@ class SvoexPoiUseCase(
             stack = stack,
             card = card,
             actorSquad = actorSquad,
-            ownerUuid = owner.uuid,
+            ownerUuid = ownerUuid,
             blockRef = blockRef,
         )
     }
@@ -131,8 +136,14 @@ class SvoexPoiUseCase(
         val deathId = dogTags.deathId(stack)
         logger.info("[SVOEX] Bounty requested blockId=${blockRef.id} player=${player.uuid} deathId=${deathId ?: "-"}")
         val card = deathId?.let { extraction.deathCards[it] }
-            ?: dogTags.fallbackCard(stack)
+        if (card == null) {
+            stack.shrink(1)
+            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is not registered in the current operation."))
+            logger.info("[SVOEX] Bounty rejected reason=unknown_death_card deathId=${deathId ?: "-"} actor=${player.uuid}")
+            return true
+        }
         if (card.status == ExtractionDeathCardStatus.CONFIRMED || card.status == ExtractionDeathCardStatus.REVIVED) {
+            stack.shrink(1)
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already resolved."))
             logger.info("[SVOEX] Invalid death card rejected reason=resolved deathId=${card.deathId}")
             return true

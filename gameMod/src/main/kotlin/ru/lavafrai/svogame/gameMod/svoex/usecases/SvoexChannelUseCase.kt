@@ -46,6 +46,7 @@ class SvoexChannelUseCase(
         logger = logger,
         squadNotifier = squadNotifier,
         participants = participants,
+        deathCards = deathCards,
         stateProvider = stateProvider,
         updateExtractionState = updateExtractionState,
         prepareRevivedPlayer = prepareRevivedPlayer,
@@ -62,10 +63,6 @@ class SvoexChannelUseCase(
             val actor = server.playerList.getPlayer(channel.actorUuid)
             if (channel.action == SvoexChannelAction.REVIVE && extraction != null && !isReviveAllowedInPhase(extraction.phase)) {
                 cancel(channel, "revive_phase_closed")
-                return@forEach
-            }
-            if (channel.action == SvoexChannelAction.REVIVE && channel.ownerUuid?.let { server.playerList.getPlayer(it) } == null) {
-                cancel(channel, "revive_target_offline")
                 return@forEach
             }
             if (actor?.isShiftKeyDown == true) {
@@ -108,16 +105,10 @@ class SvoexChannelUseCase(
         blockRef: SvoexIndexedBlockRef,
     ): Boolean {
         val extraction = (stateProvider() as? GameServerState.InGame)?.extractionState
-        val activeCard = extraction?.let { deathCards.effectiveCard(it, card.deathId) } ?: card
 
-        if (activeCard.status == ExtractionDeathCardStatus.CONFIRMED || activeCard.status == ExtractionDeathCardStatus.REVIVED) {
+        if (card.status == ExtractionDeathCardStatus.CONFIRMED || card.status == ExtractionDeathCardStatus.REVIVED) {
             player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already resolved."))
             logger.info("[SVOEX] Channel rejected reason=card_resolved action=$action deathId=${card.deathId} actor=${player.uuid}")
-            return true
-        }
-        if (activeCard.status == ExtractionDeathCardStatus.CARRIED && activeCard.carrierUuid != null && activeCard.carrierUuid != player.uuid.toString()) {
-            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is carried by another player."))
-            logger.info("[SVOEX] Channel rejected reason=card_carried_by_other action=$action deathId=${card.deathId} actor=${player.uuid} carrier=${activeCard.carrierUuid}")
             return true
         }
         if (action == SvoexChannelAction.REVIVE && extraction != null && !isReviveAllowedInPhase(extraction.phase)) {
@@ -127,21 +118,12 @@ class SvoexChannelUseCase(
         }
 
         val level = player.serverLevel()
-        val channelId = "${action.name.lowercase()}:${card.deathId}"
-        if (channels.containsKey(channelId)) {
-            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already being processed."))
-            logger.info("[SVOEX] Channel rejected reason=already_active action=$action deathId=${card.deathId} actor=${player.uuid}")
-            return true
-        }
-
+        val channelId = card.deathId
         val durationSeconds = when (action) {
             SvoexChannelAction.REVIVE -> config.extraction.reviveChannelSeconds
             SvoexChannelAction.BOUNTY -> config.extraction.bountyChannelSeconds
         }.coerceAtLeast(1L)
         val now = Clock.System.now().toEpochMilliseconds()
-        val insertedTag = stack.copy()
-        insertedTag.count = 1
-        stack.shrink(1)
 
         val pos = blockRef.pos
         val channel = SvoexChannel(
@@ -159,18 +141,14 @@ class SvoexChannelUseCase(
             x = pos.x.toDouble() + 0.5,
             y = pos.y.toDouble() + 0.5,
             z = pos.z.toDouble() + 0.5,
-            insertedTag = insertedTag,
         )
 
-        updateExtractionState { current ->
-            current.copy(
-                deathCards = current.deathCards + (activeCard.deathId to activeCard.copy(
-                    status = ExtractionDeathCardStatus.CARRIED,
-                    carrierUuid = player.uuid.toString(),
-                ))
-            )
+        if (channels.putIfAbsent(channelId, channel) != null) {
+            player.sendSystemMessage(Component.literal("[SVOEX] This dog tag is already being processed."))
+            logger.info("[SVOEX] Channel rejected reason=already_active action=$action deathId=${card.deathId} actor=${player.uuid}")
+            return true
         }
-        channels[channelId] = channel
+        stack.shrink(1)
 
         level.playSound(null, channel.x, channel.y, channel.z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8f, 1.0f)
         player.sendSystemMessage(Component.literal(startMessage(action)))
@@ -199,8 +177,6 @@ class SvoexChannelUseCase(
         }
     }
 
-    fun activeDeathIds(): Set<String> = channels.values.map { it.deathId }.toSet()
-
     fun isReviveAllowedInPhase(phase: ExtractionPhase): Boolean {
         return phase == ExtractionPhase.ACTIVE || phase == ExtractionPhase.ESCALATION
     }
@@ -209,26 +185,15 @@ class SvoexChannelUseCase(
         if (channels.remove(channel.id) == null) return
         presentation.clear(channel.id)
         val level = server.getLevel(channel.levelKey)
-        if (dropTag && level != null) {
-            deathCards.dropDogTag(level, channel.x, channel.y, channel.z, channel.insertedTag.copy())
-        }
-        updateExtractionState { current ->
-            val card = current.deathCards[channel.deathId]
-            if (card == null || card.status == ExtractionDeathCardStatus.CONFIRMED || card.status == ExtractionDeathCardStatus.REVIVED) {
-                current
-            } else {
-                current.copy(
-                    deathCards = current.deathCards + (channel.deathId to card.copy(
-                        status = ExtractionDeathCardStatus.DROPPED,
-                        carrierUuid = null,
-                    ))
-                )
-            }
+        val currentExtraction = (stateProvider() as? GameServerState.InGame)?.extractionState
+        val card = currentExtraction?.deathCards?.get(channel.deathId)
+        if (dropTag && level != null && card?.status == ExtractionDeathCardStatus.UNRESOLVED) {
+            deathCards.dropDogTag(level, channel.x, channel.y, channel.z, deathCards.createDogTag(card))
         }
         server.playerList.getPlayer(channel.actorUuid)?.sendSystemMessage(
             Component.literal("[SVOEX] ${channel.action.name.lowercase()} channel cancelled: $reason.")
         )
-        (stateProvider() as? GameServerState.InGame)?.extractionState?.let { extraction ->
+        currentExtraction?.let { extraction ->
             squadNotifier.notify(
                 channel.actorSquadId,
                 extraction,
