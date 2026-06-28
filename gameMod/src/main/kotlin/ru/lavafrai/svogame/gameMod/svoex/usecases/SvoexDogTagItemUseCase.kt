@@ -32,7 +32,6 @@ class SvoexDogTagItemUseCase(
         tag.putString("svoexKind", data.kind)
         tag.putInt("svoexScoreValue", data.scoreValue)
         tag.putBoolean("svoexReviveable", data.reviveable)
-        tag.putBoolean("svoexUntouched", true)
         return stack
     }
 
@@ -48,14 +47,6 @@ class SvoexDogTagItemUseCase(
             reviveable = tag.getBoolean("svoexReviveable"),
         )
     }
-
-    fun markTouched(stack: ItemStack) {
-        if (!isDogTag(stack)) return
-        stack.getOrCreateTag().putBoolean("svoexUntouched", false)
-    }
-
-    fun isUntouched(stack: ItemStack): Boolean =
-        isDogTag(stack) && stack.tag?.getBoolean("svoexUntouched") != false
 
     fun selectInteractionStack(selected: ItemStack, other: ItemStack): ItemStack =
         if (isDogTag(selected)) selected else if (isDogTag(other)) other else selected

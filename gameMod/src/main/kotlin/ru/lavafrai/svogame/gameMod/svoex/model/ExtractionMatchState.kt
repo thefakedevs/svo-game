@@ -41,6 +41,7 @@ data class ExtractionDeathCardState(
     val ownerPlayerUuid: String? = null,
     val ownerSquadId: String? = null,
     val status: ExtractionDeathCardStatus = ExtractionDeathCardStatus.UNRESOLVED,
+    val touched: Boolean = false,
 )
 
 @Serializable

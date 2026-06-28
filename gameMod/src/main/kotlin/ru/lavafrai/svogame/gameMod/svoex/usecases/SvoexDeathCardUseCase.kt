@@ -98,25 +98,6 @@ class SvoexDeathCardUseCase(
         return removed
     }
 
-    fun discardUntouchedDogTag(deathId: String): Boolean {
-        var removed = false
-        val worldBounds = AABB.ofSize(Vec3(0.0, 128.0, 0.0), 60_000_000.0, 1024.0, 60_000_000.0)
-        server.allLevels.forEach { level ->
-            level.getEntitiesOfClass(ItemEntity::class.java, worldBounds) { entity ->
-                dogTags.isDogTag(entity.item) && dogTags.deathId(entity.item) == deathId
-            }.forEach { entity ->
-                if (dogTags.isUntouched(entity.item)) {
-                    entity.discard()
-                    removed = true
-                }
-            }
-        }
-        if (removed) {
-            logger.info("[SVOEX] Untouched dog tag discarded on reconnect deathId=$deathId")
-        }
-        return removed
-    }
-
     fun handlePickup(player: ServerPlayer, stack: ItemStack, extraction: ExtractionMatchState): Boolean {
         if (!dogTags.isDogTag(stack)) return true
         if (dogTags.isFromAnotherMatch(stack)) {
@@ -152,7 +133,6 @@ class SvoexDeathCardUseCase(
             return false
         }
         logger.info("[SVOEX] Dog tag picked up deathId=$deathId player=${player.uuid}")
-        dogTags.markTouched(stack)
         return true
     }
 

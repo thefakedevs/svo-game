@@ -22,10 +22,20 @@ class SvoexPoiUseCase(
     private val channels: SvoexChannelUseCase,
     private val squads: SvoexSquads,
     private val stateProvider: () -> GameServerState,
+    private val updateExtractionState: ((ExtractionMatchState) -> ExtractionMatchState) -> Unit,
 ) {
     fun handleDogTagPickup(player: ServerPlayer, stack: ItemStack): Boolean {
         val extraction = (stateProvider() as? GameServerState.InGame)?.extractionState ?: return true
-        return deathCards.handlePickup(player, stack, extraction)
+        val result = deathCards.handlePickup(player, stack, extraction)
+        if (result) {
+            dogTags.deathId(stack)?.let { deathId ->
+                updateExtractionState { current ->
+                    val card = current.deathCards[deathId] ?: return@updateExtractionState current
+                    current.copy(deathCards = current.deathCards + (deathId to card.copy(touched = true)))
+                }
+            }
+        }
+        return result
     }
 
     fun handleIndexedBlockUse(

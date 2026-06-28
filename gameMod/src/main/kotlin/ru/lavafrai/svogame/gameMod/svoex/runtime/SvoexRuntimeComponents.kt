@@ -154,7 +154,7 @@ class SvoexRuntimeComponents(
     }
 
     private val poi: SvoexPoiUseCase by lazy {
-        SvoexPoiUseCase(logger, deathCards, dogTags, channels, squads, state)
+        SvoexPoiUseCase(logger, deathCards, dogTags, channels, squads, state, ::updateExtraction)
     }
 
     val playerRuntime: SvoexPlayerRuntimeUseCase by lazy {

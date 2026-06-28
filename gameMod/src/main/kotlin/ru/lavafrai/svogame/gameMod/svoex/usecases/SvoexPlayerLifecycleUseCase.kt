@@ -69,7 +69,8 @@ class SvoexPlayerLifecycleUseCase(
         }
         if (activeCard == null) return
 
-        if (deathCards.discardUntouchedDogTag(activeCard.deathId)) {
+        if (!activeCard.touched) {
+            deathCards.discardDogTags(activeCard.deathId)
             updateExtractionState { current ->
                 current.copy(deathCards = current.deathCards - activeCard.deathId)
             }
