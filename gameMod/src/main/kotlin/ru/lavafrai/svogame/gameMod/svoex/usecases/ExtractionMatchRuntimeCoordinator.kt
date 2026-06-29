@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.BossEvent
+import net.minecraft.world.level.GameRules
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.common.config.ExtractionSettings
 import ru.lavafrai.svogame.gameMod.indexed.IndexedBlocks
@@ -55,6 +56,7 @@ class ExtractionMatchRuntimeCoordinator(
             logger.info("[SVOEX][PHASE] Empty Extraction world preparation skipped: roster is missing gameId=${current.game.gameId}")
             return
         }
+        teams.server.overworld().gameRules.getRule(GameRules.RULE_DO_IMMEDIATE_RESPAWN).set(true, teams.server)
         SvoexPlayerStateStorage.data(teams.server).clearAll()
         teams.prepareExtractionSquads(roster)
         logger.info("[SVOEX][PHASE] Prepared Extraction scoreboard teams sides=${roster.sides.size} spectators=${roster.spectators.size} gameId=${current.game.gameId}")
