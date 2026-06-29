@@ -361,7 +361,6 @@ class SvoVelocityPlugin @Inject constructor(
                             id = squadId,
                             displayName = if (chunkIndex == 0) response.squad.name else "${response.squad.name} ${chunkIndex + 1}",
                             players = chunk,
-                            squadId = squadId,
                         )
                         assigned += chunk.map { it.uuid }
                     }
@@ -381,7 +380,6 @@ class SvoVelocityPlugin @Inject constructor(
                     id = squadId,
                     displayName = "Solo ${player.uuid.toString().take(8)}",
                     players = listOf(player),
-                    squadId = squadId,
                 )
             }
 
@@ -397,7 +395,7 @@ class SvoVelocityPlugin @Inject constructor(
     }
 
     private fun uniqueExtractionSquadId(base: String, existing: List<MatchSide>): String {
-        val used = existing.map { it.squadId ?: it.id }.toSet()
+        val used = existing.map { it.id }.toSet()
         if (base !in used) return base
         var index = 2
         while ("${base}_$index" in used) {

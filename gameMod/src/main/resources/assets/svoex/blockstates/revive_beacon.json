@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "svoex:block/revive_beacon"
+    },
+    "facing=east": {
+      "model": "svoex:block/revive_beacon",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "svoex:block/revive_beacon",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "svoex:block/revive_beacon",
+      "y": 270
     }
   }
 }

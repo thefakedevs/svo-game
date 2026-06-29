@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.lavafrai.svogame.gameMod.bootstrap.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "mixins.svocraft.refmap.json",
+  "mixins": [
+    "MixinCustomExplosion",
+    "MixinCustomExplosionBuilder",
+    "MixinExplosion",
+    "MixinWorldProtectionDestroyBlock",
+    "ExplosionAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

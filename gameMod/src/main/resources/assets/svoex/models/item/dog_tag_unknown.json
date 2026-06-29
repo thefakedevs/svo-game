@@ -1,7 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "svoex:item/dog_tag_unknown_base",
-    "layer1": "svoex:item/dog_tag_unknown_tint"
+    "layer0": "svoex:item/dog_tag_unknown"
   }
 }

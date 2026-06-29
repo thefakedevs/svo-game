@@ -117,7 +117,9 @@ minecraft {
             property("forge.logging.console.level", "debug")
             property("mixin.env.remapRefMap", "true")
             property("mixin.env.refMapRemappingFile", "${projectDir}/build/createSrgToMcp/output.srg")
-            args("-mixin.config=mixins.svocraft.json")
+            args("-mixin.config=mixins.svocraft.bootstrap.json")
+            args("-mixin.config=mixins.svocraft.ctf.json")
+            args("-mixin.config=mixins.svocraft.svoex.json")
 
             mods {
                 register(mod_id) {
@@ -148,7 +150,9 @@ minecraft {
 
 mixin {
     add(sourceSets.main.get(), "mixins.svocraft.refmap.json")
-    config("mixins.svocraft.json")
+    config("mixins.svocraft.bootstrap.json")
+    config("mixins.svocraft.ctf.json")
+    config("mixins.svocraft.svoex.json")
     dumpTargetOnFailure = true
 }
 
@@ -206,7 +210,7 @@ tasks.named<Jar>("jar") {
             "Implementation-Version" to project.version,
             "Implementation-Vendor" to mod_authors,
             "Implementation-Timestamp" to ZonedDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ")),
-            "MixinConfigs" to "mixins.svocraft.json"
+            "MixinConfigs" to "mixins.svocraft.bootstrap.json,mixins.svocraft.ctf.json,mixins.svocraft.svoex.json"
         )
     }
     isPreserveFileTimestamps = false
@@ -279,7 +283,7 @@ afterEvaluate {
         repositories {
             maven {
                 name = "reposilite"
-                url = uri("https://reposilite.artembay.ru/releases")
+                url = uri("https://repo.svocraft.xyz/releases")
 
                 credentials {
                     username = gradle.extra["reposilite.user"]?.toString() ?: error("reposilite.user is not defined")

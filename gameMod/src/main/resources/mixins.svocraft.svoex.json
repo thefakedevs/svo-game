@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.lavafrai.svogame.gameMod.svoex.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "mixins.svocraft.refmap.json",
+  "mixins": [
+    "MixinSvoexDogTagItemEntity",
+    "MixinSvoexSpectatorServerActions"
+  ],
+  "client": [
+    "MixinSvoexSpectatorGui",
+    "MixinSvoexSpectatorMouse",
+    "MixinSvoexSpectatorKeyboard"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

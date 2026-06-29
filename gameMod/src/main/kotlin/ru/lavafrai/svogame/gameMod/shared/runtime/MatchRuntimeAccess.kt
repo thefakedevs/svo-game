@@ -1,0 +1,36 @@
+package ru.lavafrai.svogame.gameMod.shared.runtime
+
+import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
+import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
+import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+
+/** Narrow runtime view exposed to static Minecraft bridge entry points. */
+interface MatchRuntimeView {
+    val state: GameServerState
+    val teams: TeamManager
+
+    fun isStateInitialized(): Boolean
+    fun isCtfActive(): Boolean
+    fun getOngoingGameOrNull(): OngoingGame?
+}
+
+/**
+ * Bootstrap installs this once when Forge creates the match runtime.
+ * It keeps mixins and public static APIs away from MatchController singletons or DI lookups.
+ */
+object MatchRuntimeAccess {
+    @Volatile
+    private var current: MatchRuntimeView? = null
+
+    fun install(runtime: MatchRuntimeView) {
+        current = runtime
+    }
+
+    fun clear(runtime: MatchRuntimeView) {
+        if (current === runtime) {
+            current = null
+        }
+    }
+
+    fun currentOrNull(): MatchRuntimeView? = current
+}
