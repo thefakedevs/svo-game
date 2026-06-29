@@ -276,7 +276,7 @@ class SvoexChannelListener(
         owner.teleportTo(
             level,
             channel.pos.x.toDouble() + 0.5,
-            channel.pos.y.toDouble() + 1.0,
+            channel.pos.y.toDouble() + 2.0,
             channel.pos.z.toDouble() + 0.5,
             owner.yRot,
             owner.xRot,
