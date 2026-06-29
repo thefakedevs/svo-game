@@ -42,11 +42,12 @@ class SvoexDogTagListener(
         val player = event.entity as? ServerPlayer ?: return
         val teamId = controller.teams.getExtractionSquadId(player)
         logger.info("[SVOEX][DOGTAG][DEATH] player=${playerSummary(player)} team=$teamId source=${event.source.msgId}")
+        val droppedInventory = dropInventoryDogTags(player)
         SvoexDogTagReviveRegistry.data(player.server).remove(player.uuid)
         SvoexSpectatorBridge.markDown(player, teamId)
         val teamWiped = SvoexSpectatorBridge.isSquadWiped(player, teamId)
         val entity = dropDogTag(
-            player = player,
+            dropOrigin = player,
             owner = player,
             teamId = teamId,
             allowsRevive = false,
@@ -54,7 +55,7 @@ class SvoexDogTagListener(
             registerRevive = false,
         )
         SvoexSpectatorBridge.eliminateSquadIfWiped(player, teamId)
-        logger.info("[SVOEX][DOGTAG][DEATH_DONE] player=${playerSummary(player)} teamWiped=$teamWiped entity=${entitySummary(entity)} state=${SvoexPlayerStateStorage.data(player.server).lifeState(player.uuid)}")
+        logger.info("[SVOEX][DOGTAG][DEATH_DONE] player=${playerSummary(player)} droppedInventoryDogTags=$droppedInventory teamWiped=$teamWiped entity=${entitySummary(entity)} state=${SvoexPlayerStateStorage.data(player.server).lifeState(player.uuid)}")
     }
 
     @SubscribeEvent
@@ -70,7 +71,7 @@ class SvoexDogTagListener(
             return
         }
         val entity = dropDogTag(
-            player = player,
+            dropOrigin = player,
             owner = player,
             teamId = teamId,
             allowsRevive = true,
@@ -172,7 +173,7 @@ class SvoexDogTagListener(
             logger.info("[SVOEX][DOGTAG][DROP_INVENTORY] player=${playerSummary(player)} slot=$slot tag=${dogTagSummary(stack)}")
             normalizeInventoryDogTag(player, stack)
             inventory.setItem(slot, ItemStack.EMPTY)
-            dropStack(player, stack)
+            dropStackAt(player, stack)
             dropped += 1
         }
         return dropped
@@ -191,7 +192,7 @@ class SvoexDogTagListener(
     }
 
     private fun dropDogTag(
-        player: ServerPlayer,
+        dropOrigin: ServerPlayer,
         owner: ServerPlayer,
         teamId: String?,
         allowsRevive: Boolean,
@@ -204,29 +205,29 @@ class SvoexDogTagListener(
         stack.orCreateTag.putBoolean(DogTagData.ALLOWS_REVIVE, allowsRevive)
         teamId?.let { stack.orCreateTag.putString(DogTagData.TEAM_ID, it) }
         stack.orCreateTag.putBoolean(DogTagData.IS_SQUAD_WIPE, isSquadWipe)
-        logger.info("[SVOEX][DOGTAG][DROP_CREATE] dropper=${playerSummary(player)} owner=${owner.uuid} team=$teamId allowsRevive=$allowsRevive squadWipe=$isSquadWipe registerRevive=$registerRevive tag=${dogTagSummary(stack)}")
-        val entity = dropStack(player, stack)
+        logger.info("[SVOEX][DOGTAG][DROP_CREATE] dropOrigin=${playerSummary(dropOrigin)} owner=${owner.uuid} team=$teamId allowsRevive=$allowsRevive squadWipe=$isSquadWipe registerRevive=$registerRevive tag=${dogTagSummary(stack)}")
+        val entity = dropStackAt(dropOrigin, stack)
         if (registerRevive) {
             val entry = RevivableDogTagEntry(
                 ownerUuid = owner.uuid,
                 teamId = teamId,
-                dimension = dimensionId(player.serverLevel()),
+                dimension = dimensionId(dropOrigin.serverLevel()),
                 pos = entity.blockPosition(),
                 entityUuid = entity.uuid,
             )
-            SvoexDogTagReviveRegistry.data(player.server).upsert(entry)
+            SvoexDogTagReviveRegistry.data(dropOrigin.server).upsert(entry)
             logger.info("[SVOEX][DOGTAG][REVIVE_REGISTRY_UPSERT] entry=${entrySummary(entry)}")
         }
         return entity
     }
 
-    private fun dropStack(player: ServerPlayer, stack: ItemStack): ItemEntity {
-        val entity = ItemEntity(player.level(), player.x, player.y, player.z, stack.copy())
+    private fun dropStackAt(dropOrigin: ServerPlayer, stack: ItemStack): ItemEntity {
+        val entity = ItemEntity(dropOrigin.level(), dropOrigin.x, dropOrigin.y, dropOrigin.z, stack.copy())
         SvoexDogTagEntityRules.normalize(entity)
         entity.setPickUpDelay(DOG_TAG_PICKUP_DELAY_TICKS)
-        player.level().addFreshEntity(entity)
-        playDogTagDropEffect(player, entity)
-        logger.info("[SVOEX][DOGTAG][DROP_ENTITY] player=${playerSummary(player)} entity=${entitySummary(entity)} tag=${dogTagSummary(entity.item)}")
+        dropOrigin.level().addFreshEntity(entity)
+        playDogTagDropEffect(dropOrigin, entity)
+        logger.info("[SVOEX][DOGTAG][DROP_ENTITY] dropOrigin=${playerSummary(dropOrigin)} entity=${entitySummary(entity)} tag=${dogTagSummary(entity.item)}")
         return entity
     }
 
