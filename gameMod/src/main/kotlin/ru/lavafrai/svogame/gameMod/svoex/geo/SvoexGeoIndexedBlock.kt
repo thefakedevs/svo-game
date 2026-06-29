@@ -1,6 +1,8 @@
 package ru.lavafrai.svogame.gameMod.svoex.geo
 
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.BaseEntityBlock
@@ -10,9 +12,11 @@ import net.minecraft.world.level.block.RenderShape
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockBehaviour
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.phys.shapes.CollisionContext
 import net.minecraft.world.phys.shapes.VoxelShape
 import ru.lavafrai.svogame.gameMod.indexed.IndexedBlockProvider
+import ru.lavafrai.svogame.gameMod.svoex.block.SvoexHorizontalBlockSupport
 import ru.lavafrai.svogame.gameMod.indexed.IndexedBlocks
 import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 
@@ -20,10 +24,26 @@ class SvoexGeoIndexedBlock(
     val indexedType: SvoexIndexedBlockType,
 ) : BaseEntityBlock(PROPERTIES), IndexedBlockProvider {
     override val indexedBlockType: String = indexedType.id
+    private val northShape: VoxelShape = when (indexedType) {
+        SvoexIndexedBlockType.REVIVE_BEACON -> REVIVE_BEACON_SHAPE
+        SvoexIndexedBlockType.BOUNTY_TERMINAL -> BOUNTY_TERMINAL_SHAPE
+        else -> FULL_BLOCK_SHAPE
+    }
+
+    init {
+        registerDefaultState(stateDefinition.any().setValue(SvoexHorizontalBlockSupport.FACING, Direction.NORTH))
+    }
 
     override fun newBlockEntity(pos: BlockPos, state: BlockState): BlockEntity = SvoexGeoBlockEntity(pos, state)
 
     override fun getRenderShape(state: BlockState): RenderShape = RenderShape.ENTITYBLOCK_ANIMATED
+
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
+        builder.add(SvoexHorizontalBlockSupport.FACING)
+    }
+
+    override fun getStateForPlacement(context: BlockPlaceContext): BlockState =
+        SvoexHorizontalBlockSupport.placementState(defaultBlockState(), context)
 
     override fun onPlace(state: BlockState, level: Level, pos: BlockPos, oldState: BlockState, isMoving: Boolean) {
         super.onPlace(state, level, pos, oldState, isMoving)
@@ -37,14 +57,18 @@ class SvoexGeoIndexedBlock(
         super.onRemove(state, level, pos, newState, isMoving)
     }
 
-    override fun getShape(state: BlockState, level: BlockGetter, pos: BlockPos, context: CollisionContext): VoxelShape = SHAPE
+    override fun getShape(state: BlockState, level: BlockGetter, pos: BlockPos, context: CollisionContext): VoxelShape =
+        SvoexHorizontalBlockSupport.rotatedShape(northShape, state)
 
-    override fun getCollisionShape(state: BlockState, level: BlockGetter, pos: BlockPos, context: CollisionContext): VoxelShape = SHAPE
+    override fun getCollisionShape(state: BlockState, level: BlockGetter, pos: BlockPos, context: CollisionContext): VoxelShape =
+        SvoexHorizontalBlockSupport.rotatedShape(northShape, state)
 
     companion object {
         val PROPERTIES: BlockBehaviour.Properties = BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
             .strength(3.0f, 9.0f)
             .noOcclusion()
-        private val SHAPE: VoxelShape = Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 15.0)
+        private val FULL_BLOCK_SHAPE: VoxelShape = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0)
+        private val REVIVE_BEACON_SHAPE: VoxelShape = Block.box(0.0, 0.0, 0.0, 16.0, 17.5, 16.0)
+        private val BOUNTY_TERMINAL_SHAPE: VoxelShape = Block.box(0.0, 0.0, 0.0, 16.0, 25.0, 16.0)
     }
 }
