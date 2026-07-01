@@ -11,6 +11,9 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.level.Level
 import ru.lavafrai.svogame.gameMod.shared.modes.ActiveModeGuard
+import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
+import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeView
+import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapServerState
 import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionMapNetwork
 import ru.lavafrai.svogame.gameMod.svoex.state.SvoexPlayerStateStorage
 
@@ -31,6 +34,8 @@ class ExtractionMapItem(properties: Properties) : Item(properties) {
             return InteractionResultHolder.fail(stack)
         }
 
+        val runtimeState = (MatchRuntimeAccess.currentOrNull() as? MatchRuntimeView)?.state
+        ExtractionMapServerState.sendSnapshotToPlayer(serverPlayer, runtimeState)
         ExtractionMapNetwork.sendOpenToPlayer(serverPlayer)
         return InteractionResultHolder.consume(stack)
     }

@@ -45,6 +45,7 @@ import ru.lavafrai.svogame.gameMod.svoex.channel.SvoexChannelListener
 import ru.lavafrai.svogame.gameMod.svoex.listeners.SvoexDogTagListener
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
 import ru.lavafrai.svogame.gameMod.svoex.listeners.SvoexSpectatorListener
+import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapServerState
 import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionMatchRuntimeCoordinator
 import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionPhaseSkipResult
 import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionPhaseSnapshot
@@ -291,6 +292,7 @@ class EventServerRuntime(
     }
 
     private fun turnState(nextState: GameServerState) {
+        val previousState = if (stateStore.isInitialized()) state else null
         val state = lifecycle.transition(nextState) { it }
 
         if (state is GameServerState.Idle) {
@@ -305,6 +307,12 @@ class EventServerRuntime(
 
         if (state is GameServerState.InGame && state.game.modeId == GameModeIds.CTF && state.ctfState?.phase == GamePhase.Game) {
             ctfRuntime.spawnFlagWhenGamePhase()
+        }
+
+        val previousWasExtraction = previousState is GameServerState.InGame && previousState.game.modeId == GameModeIds.EXTRACTION
+        val currentIsExtraction = state is GameServerState.InGame && state.game.modeId == GameModeIds.EXTRACTION
+        if (previousWasExtraction || currentIsExtraction) {
+            ExtractionMapServerState.broadcastMarkers(server, state)
         }
     }
 

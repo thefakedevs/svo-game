@@ -20,6 +20,8 @@ import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.svoex.client.SvoexGeoBlockRenderer
 import ru.lavafrai.svogame.gameMod.svoex.client.SvoexSpectatorHud
 import ru.lavafrai.svogame.gameMod.svoex.client.map.ExtractionMapClient
+import ru.lavafrai.svogame.gameMod.svoex.client.map.ExtractionMapClientState
+import ru.lavafrai.svogame.gameMod.svoex.client.map.ExtractionMapImageClient
 import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import ru.lavafrai.svogame.gameMod.svoex.item.DogTagData
 import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionMapNetwork
@@ -53,7 +55,14 @@ object ClientSetup {
         event.enqueueWork {
             CtfBoundaryNetwork.registerClientHandler(CtfBoundaryHud::update)
             SvoexSpectatorNetwork.registerClientHandler(SvoexSpectatorHud::update)
-            ExtractionMapNetwork.registerClientHandler(ExtractionMapClient::open)
+            ExtractionMapNetwork.registerClientHandlers(
+                open = ExtractionMapClient::open,
+                definition = ExtractionMapClientState::applyDefinition,
+                markers = ExtractionMapClientState::applyMarkers,
+                imageBegin = ExtractionMapImageClient::begin,
+                imageChunk = ExtractionMapImageClient::chunk,
+                imageEnd = ExtractionMapImageClient::end,
+            )
             registerDogTagProperties()
             LOGGER.info("Fallback register FlagEntity renderer (client setup)")
             EntityRenderers.register(CtfContent.FLAG.get(), ::FlagEntityRenderer)

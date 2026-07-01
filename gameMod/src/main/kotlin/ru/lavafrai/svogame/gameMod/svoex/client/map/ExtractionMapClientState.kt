@@ -1,36 +1,51 @@
 package ru.lavafrai.svogame.gameMod.svoex.client.map
 
+import net.minecraft.resources.ResourceLocation
 import ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds
 import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapMarker
 import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMarkerType
+import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionMarkersS2CPacket
+import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionPointDto
+import ru.lavafrai.svogame.gameMod.svoex.network.MapDefinitionS2CPacket
 import java.util.UUID
 
 object ExtractionMapClientState {
-    var bounds: EventMapBounds = EventMapBounds(
-        minX = -1000,
-        minZ = -1000,
-        maxX = 1000,
-        maxZ = 1000,
-        imageWidth = 2048,
-        imageHeight = 2048,
-    )
+    var bounds: EventMapBounds = EventMapBounds.fallback()
+    var mapId: String = "extraction"
+    var mapImageHash: String? = null
+    var mapTexture: ResourceLocation? = null
+    var mapLoadStatus: String = "Map not generated"
 
     val markers: MutableMap<UUID, ExtractionMapMarker> = linkedMapOf()
     val visibleTypes: MutableSet<ExtractionMarkerType> = ExtractionMarkerType.values().toMutableSet()
 
     private val playerMarkerId: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
 
-    init {
-        resetMockMarkers()
+    fun applyDefinition(packet: MapDefinitionS2CPacket) {
+        mapId = packet.mapId
+        bounds = packet.bounds
+        if (packet.imageHash.isBlank()) {
+            mapImageHash = null
+            mapTexture = null
+            mapLoadStatus = "Server map is not generated"
+            return
+        }
+        if (mapImageHash == packet.imageHash && mapTexture != null) return
+        mapImageHash = packet.imageHash
+        mapTexture = null
+        mapLoadStatus = if (ExtractionMapImageClient.loadCached(packet.imageHash)) {
+            "Map loaded from cache"
+        } else {
+            "Waiting for map image"
+        }
     }
 
-    fun resetMockMarkers() {
-        markers.clear()
-        addMockMarker(ExtractionMarkerType.EVACUATION, 0.0, -900.0, "Evacuation North")
-        addMockMarker(ExtractionMarkerType.CONTAINER, 200.0, -100.0, "Container")
-        addMockMarker(ExtractionMarkerType.POINT_OF_INTEREST, -400.0, 200.0, "Point of interest")
-        addMockMarker(ExtractionMarkerType.SQUAD, 350.0, 150.0, "Squad")
-        addMockMarker(ExtractionMarkerType.ENEMY_ACTIVITY, 650.0, -500.0, "Enemy activity")
+    fun applyMarkers(packet: ExtractionMarkersS2CPacket) {
+        markers.entries.removeIf { it.key != playerMarkerId }
+        if (!packet.finalPhase) return
+        packet.points.forEach { point ->
+            markers[point.id] = point.toMarker()
+        }
     }
 
     fun toggleType(type: ExtractionMarkerType) {
@@ -46,12 +61,17 @@ object ExtractionMapClientState {
             x = x,
             z = z,
             label = "My marker",
+            active = true,
         )
         visibleTypes.add(ExtractionMarkerType.PLAYER_MARKER)
     }
 
-    private fun addMockMarker(type: ExtractionMarkerType, x: Double, z: Double, label: String) {
-        val id = UUID.nameUUIDFromBytes("svoex-map-$type-$x-$z-$label".toByteArray(Charsets.UTF_8))
-        markers[id] = ExtractionMapMarker(id, type, x, z, label)
-    }
+    private fun ExtractionPointDto.toMarker(): ExtractionMapMarker = ExtractionMapMarker(
+        id = id,
+        type = type,
+        x = x,
+        z = z,
+        label = name,
+        active = active,
+    )
 }

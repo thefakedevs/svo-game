@@ -9,7 +9,18 @@ data class EventMapBounds(
     val maxZ: Int,
     val imageWidth: Int,
     val imageHeight: Int,
-)
+) {
+    companion object {
+        fun fallback(): EventMapBounds = EventMapBounds(
+            minX = -1000,
+            minZ = -1000,
+            maxX = 1000,
+            maxZ = 1000,
+            imageWidth = 2048,
+            imageHeight = 2048,
+        )
+    }
+}
 
 enum class ExtractionMarkerType(
     val displayName: String,
@@ -28,4 +39,14 @@ data class ExtractionMapMarker(
     val x: Double,
     val z: Double,
     val label: String,
+    val active: Boolean = true,
+)
+
+data class ExtractionPoint(
+    val id: UUID,
+    val name: String,
+    val x: Double,
+    val y: Double,
+    val z: Double,
+    val active: Boolean,
 )

@@ -2,6 +2,7 @@ package ru.lavafrai.svogame.gameMod.svoex.commands
 
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.BoolArgumentType
+import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
@@ -12,11 +13,13 @@ import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.GameType
+import net.minecraft.server.level.ServerLevel
 import ru.lavafrai.svogame.gameMod.bootstrap.controllers.MatchController
 import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
 import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import ru.lavafrai.svogame.gameMod.svoex.item.DogTagData
+import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapRenderer
 import ru.lavafrai.svogame.gameMod.svoex.spectator.SvoexSpectatorBridge
 import ru.lavafrai.svogame.gameMod.svoex.state.SvoexPlayerLifeState
 import ru.lavafrai.svogame.gameMod.svoex.state.SvoexPlayerStateStorage
@@ -50,6 +53,30 @@ class SvoexCommand {
                     Commands.literal("phase")
                         .then(Commands.literal("get").executes { context -> showPhase(context.source) })
                         .then(Commands.literal("skip").executes { context -> skipPhase(context.source) })
+                )
+                .then(
+                    Commands.literal("map")
+                        .then(
+                            Commands.literal("render")
+                                .executes { context -> renderMap(context.source, null) }
+                                .then(
+                                    Commands.argument("minX", IntegerArgumentType.integer())
+                                        .then(
+                                            Commands.argument("minZ", IntegerArgumentType.integer())
+                                                .then(
+                                                    Commands.argument("maxX", IntegerArgumentType.integer())
+                                                        .then(
+                                                            Commands.argument("maxZ", IntegerArgumentType.integer())
+                                                                .executes { context -> renderMap(context.source, boundsFromArgs(context, 1)) }
+                                                                .then(
+                                                                    Commands.argument("scaleFactor", IntegerArgumentType.integer(1, 8))
+                                                                        .executes { context -> renderMap(context.source, boundsFromArgs(context, IntegerArgumentType.getInteger(context, "scaleFactor"))) }
+                                                                )
+                                                        )
+                                                )
+                                        )
+                                )
+                        )
                 )
                 .then(
                     Commands.literal("dogtag")
@@ -167,6 +194,35 @@ class SvoexCommand {
         )
     }
 
+
+    private fun boundsFromArgs(context: com.mojang.brigadier.context.CommandContext<CommandSourceStack>, scaleFactor: Int): ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds =
+        ExtractionMapRenderer.boundsFor(
+            minX = IntegerArgumentType.getInteger(context, "minX"),
+            minZ = IntegerArgumentType.getInteger(context, "minZ"),
+            maxX = IntegerArgumentType.getInteger(context, "maxX"),
+            maxZ = IntegerArgumentType.getInteger(context, "maxZ"),
+            scaleFactor = scaleFactor,
+        )
+
+    private fun renderMap(source: CommandSourceStack, requestedBounds: ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds?): Int {
+        val level = source.level as? ServerLevel ?: run {
+            source.sendFailure(Component.literal("This command can only run on a server level"))
+            return 0
+        }
+        val bounds = requestedBounds ?: ExtractionMapRenderer.defaultRenderBounds()
+        return try {
+            val metadata = ExtractionMapRenderer.render(level, bounds) { message ->
+                source.sendSuccess({ Component.literal(message) }, false)
+            }
+            source.sendSuccess({
+                Component.literal("Extraction map rendered: ${metadata.imagePath}, hash=${metadata.imageHash}, bounds=${metadata.bounds}")
+            }, true)
+            1
+        } catch (error: Exception) {
+            source.sendFailure(Component.literal("Extraction map render failed: ${error.message}"))
+            0
+        }
+    }
 
     private fun showPhase(source: CommandSourceStack): Int {
         val controller = currentController(source) ?: return 0
