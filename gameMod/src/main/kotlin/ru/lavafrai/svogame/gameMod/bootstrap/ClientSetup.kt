@@ -19,8 +19,10 @@ import ru.lavafrai.svogame.gameMod.ctf.network.CtfBoundaryNetwork
 import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.svoex.client.SvoexGeoBlockRenderer
 import ru.lavafrai.svogame.gameMod.svoex.client.SvoexSpectatorHud
+import ru.lavafrai.svogame.gameMod.svoex.client.map.ExtractionMapClient
 import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import ru.lavafrai.svogame.gameMod.svoex.item.DogTagData
+import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionMapNetwork
 import ru.lavafrai.svogame.gameMod.svoex.network.SvoexSpectatorNetwork
 
 @Mod.EventBusSubscriber(modid = SvoGameIds.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = [Dist.CLIENT])
@@ -51,6 +53,7 @@ object ClientSetup {
         event.enqueueWork {
             CtfBoundaryNetwork.registerClientHandler(CtfBoundaryHud::update)
             SvoexSpectatorNetwork.registerClientHandler(SvoexSpectatorHud::update)
+            ExtractionMapNetwork.registerClientHandler(ExtractionMapClient::open)
             registerDogTagProperties()
             LOGGER.info("Fallback register FlagEntity renderer (client setup)")
             EntityRenderers.register(CtfContent.FLAG.get(), ::FlagEntityRenderer)

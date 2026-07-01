@@ -20,6 +20,7 @@ import ru.lavafrai.svogame.gameMod.svoex.geo.SvoexGeoIndexedBlock
 import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlock
 import ru.lavafrai.svogame.gameMod.svoex.indexed.SvoexIndexedBlockType
 import ru.lavafrai.svogame.gameMod.svoex.item.DogTagItem
+import ru.lavafrai.svogame.gameMod.svoex.item.ExtractionMapItem
 import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlock
 import ru.lavafrai.svogame.gameMod.svoex.loot.LootContainerBlockEntity
 
@@ -66,6 +67,7 @@ object SvoexContent {
     val REINFORCED_METAL_ITEM: RegistryObject<Item> = ITEMS.register(BlockIds.REINFORCED_METAL) { BlockItem(REINFORCED_METAL.get(), Item.Properties()) }
     val REINFORCED_GLASS_ITEM: RegistryObject<Item> = ITEMS.register(BlockIds.REINFORCED_GLASS) { BlockItem(REINFORCED_GLASS.get(), Item.Properties()) }
     val DOG_TAG: RegistryObject<Item> = ITEMS.register(ItemIds.DOG_TAG) { DogTagItem(Item.Properties().stacksTo(1)) }
+    val EXTRACTION_MAP: RegistryObject<Item> = ITEMS.register(ItemIds.EXTRACTION_MAP) { ExtractionMapItem(Item.Properties().stacksTo(1)) }
 
     val LOOT_CONTAINER_BLOCK_ENTITY: RegistryObject<BlockEntityType<LootContainerBlockEntity>> =
         BLOCK_ENTITIES.register("loot_container") {
@@ -100,6 +102,7 @@ object SvoexContent {
                 output.accept(REINFORCED_METAL_ITEM.get())
                 output.accept(REINFORCED_GLASS_ITEM.get())
                 output.accept(DOG_TAG.get())
+                output.accept(EXTRACTION_MAP.get())
             }
             .build()
     }
@@ -124,5 +127,6 @@ object SvoexContent {
 
     object ItemIds {
         const val DOG_TAG = "dog_tag"
+        const val EXTRACTION_MAP = "extraction_map"
     }
 }
