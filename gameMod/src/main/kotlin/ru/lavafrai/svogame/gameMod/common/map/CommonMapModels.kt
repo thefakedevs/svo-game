@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.svoex.map
+package ru.lavafrai.svogame.gameMod.common.map
 
 import java.util.UUID
 
@@ -22,7 +22,7 @@ data class EventMapBounds(
     }
 }
 
-enum class ExtractionMarkerType(
+enum class CommonMapMarkerType(
     val displayName: String,
 ) {
     EVACUATION("Evacuation"),
@@ -33,16 +33,16 @@ enum class ExtractionMarkerType(
     PLAYER_MARKER("My marker"),
 }
 
-data class ExtractionMapMarker(
+data class CommonMapMarker(
     val id: UUID,
-    val type: ExtractionMarkerType,
+    val type: CommonMapMarkerType,
     val x: Double,
     val z: Double,
     val label: String,
     val active: Boolean = true,
 )
 
-data class ExtractionPoint(
+data class CommonMapPoint(
     val id: UUID,
     val name: String,
     val x: Double,

@@ -20,8 +20,8 @@ import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
 import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import ru.lavafrai.svogame.gameMod.svoex.item.DogTagData
-import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapRenderer
-import ru.lavafrai.svogame.gameMod.svoex.map.MapRenderMode
+import ru.lavafrai.svogame.gameMod.common.map.CommonMapRenderer
+import ru.lavafrai.svogame.gameMod.common.map.MapRenderMode
 import ru.lavafrai.svogame.gameMod.svoex.spectator.SvoexSpectatorBridge
 import ru.lavafrai.svogame.gameMod.svoex.state.SvoexPlayerLifeState
 import ru.lavafrai.svogame.gameMod.svoex.state.SvoexPlayerStateStorage
@@ -236,8 +236,8 @@ class SvoexCommand {
         return mode
     }
 
-    private fun boundsFromArgs(context: com.mojang.brigadier.context.CommandContext<CommandSourceStack>, scaleFactor: Int): ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds =
-        ExtractionMapRenderer.boundsFor(
+    private fun boundsFromArgs(context: com.mojang.brigadier.context.CommandContext<CommandSourceStack>, scaleFactor: Int): ru.lavafrai.svogame.gameMod.common.map.EventMapBounds =
+        CommonMapRenderer.boundsFor(
             minX = IntegerArgumentType.getInteger(context, "minX"),
             minZ = IntegerArgumentType.getInteger(context, "minZ"),
             maxX = IntegerArgumentType.getInteger(context, "maxX"),
@@ -245,22 +245,22 @@ class SvoexCommand {
             scaleFactor = scaleFactor,
         )
 
-    private fun renderMap(source: CommandSourceStack, mode: MapRenderMode, requestedBounds: ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds?): Int {
+    private fun renderMap(source: CommandSourceStack, mode: MapRenderMode, requestedBounds: ru.lavafrai.svogame.gameMod.common.map.EventMapBounds?): Int {
         val level = source.level as? ServerLevel ?: run {
             source.sendFailure(Component.literal("This command can only run on a server level"))
             return 0
         }
-        val bounds = requestedBounds ?: ExtractionMapRenderer.defaultRenderBounds()
+        val bounds = requestedBounds ?: CommonMapRenderer.defaultRenderBounds()
         return try {
-            val metadata = ExtractionMapRenderer.render(level, bounds, mode) { message ->
+            val metadata = CommonMapRenderer.render(level, bounds, mode) { message ->
                 source.sendSuccess({ Component.literal(message) }, false)
             }
             source.sendSuccess({
-                Component.literal("Extraction map rendered: mode=${metadata.mode.commandName}, file=${metadata.imagePath}, hash=${metadata.imageHash}, bounds=${metadata.bounds}")
+                Component.literal("Common map rendered: mode=${metadata.mode.commandName}, file=${metadata.imagePath}, hash=${metadata.imageHash}, bounds=${metadata.bounds}")
             }, true)
             1
         } catch (error: Exception) {
-            source.sendFailure(Component.literal("Extraction map render failed: ${error.message}"))
+            source.sendFailure(Component.literal("Common map render failed: ${error.message}"))
             0
         }
     }

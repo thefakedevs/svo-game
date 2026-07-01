@@ -45,7 +45,7 @@ import ru.lavafrai.svogame.gameMod.svoex.channel.SvoexChannelListener
 import ru.lavafrai.svogame.gameMod.svoex.listeners.SvoexDogTagListener
 import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
 import ru.lavafrai.svogame.gameMod.svoex.listeners.SvoexSpectatorListener
-import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapServerState
+import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapMarkerExporter
 import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionMatchRuntimeCoordinator
 import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionPhaseSkipResult
 import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionPhaseSnapshot
@@ -312,7 +312,7 @@ class EventServerRuntime(
         val previousWasExtraction = previousState is GameServerState.InGame && previousState.game.modeId == GameModeIds.EXTRACTION
         val currentIsExtraction = state is GameServerState.InGame && state.game.modeId == GameModeIds.EXTRACTION
         if (previousWasExtraction || currentIsExtraction) {
-            ExtractionMapServerState.broadcastMarkers(server, state)
+            ExtractionMapMarkerExporter.broadcastMarkers(server, state)
         }
     }
 

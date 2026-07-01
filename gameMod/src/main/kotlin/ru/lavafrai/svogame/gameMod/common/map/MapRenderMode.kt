@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.svoex.map
+package ru.lavafrai.svogame.gameMod.common.map
 
 enum class MapRenderMode(val commandName: String) {
     RAW("raw"),

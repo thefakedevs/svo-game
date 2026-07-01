@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.svoex.map
+package ru.lavafrai.svogame.gameMod.common.map
 
 import java.awt.Color
 import java.awt.image.BufferedImage

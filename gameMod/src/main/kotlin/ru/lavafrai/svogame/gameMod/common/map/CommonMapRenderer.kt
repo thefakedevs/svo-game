@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.svoex.map
+package ru.lavafrai.svogame.gameMod.common.map
 
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
@@ -14,13 +14,13 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
-object ExtractionMapRenderer {
+object CommonMapRenderer {
     fun render(
         level: ServerLevel,
         bounds: EventMapBounds,
         mode: MapRenderMode = MapRenderMode.TACTICAL,
         progress: (String) -> Unit,
-    ): ExtractionMapMetadata {
+    ): CommonMapMetadata {
         require(bounds.maxX > bounds.minX) { "maxX must be greater than minX" }
         require(bounds.maxZ > bounds.minZ) { "maxZ must be greater than minZ" }
         require(bounds.imageWidth in 1..4096) { "imageWidth must be 1..4096" }
@@ -28,7 +28,7 @@ object ExtractionMapRenderer {
 
         val server = level.server
         val context = MapRenderContext(mode, bounds)
-        progress("Rendering ${mode.commandName} extraction map ${bounds.imageWidth}x${bounds.imageHeight} for X ${bounds.minX}..${bounds.maxX}, Z ${bounds.minZ}..${bounds.maxZ}")
+        progress("Rendering ${mode.commandName} common map ${bounds.imageWidth}x${bounds.imageHeight} for X ${bounds.minX}..${bounds.maxX}, Z ${bounds.minZ}..${bounds.maxZ}")
         val data = scan(level, bounds, progress)
         RoofDetector.apply(data)
 
@@ -42,19 +42,19 @@ object ExtractionMapRenderer {
         }
         style.postProcess(image, data, context)
 
-        Files.createDirectories(ExtractionMapStorage.directory(server))
-        val png = ExtractionMapStorage.pngPath(server)
+        Files.createDirectories(CommonMapStorage.directory(server))
+        val png = CommonMapStorage.pngPath(server)
         ImageIO.write(image, "png", png.toFile())
         val bytes = Files.readAllBytes(png)
         val hash = sha256(bytes)
-        val metadata = ExtractionMapMetadata(
-            mapId = ru.lavafrai.svogame.gameMod.svoex.network.EXTRACTION_MAP_ID,
+        val metadata = CommonMapMetadata(
+            mapId = ru.lavafrai.svogame.gameMod.common.map.network.COMMON_MAP_ID,
             mode = mode,
             bounds = bounds,
             imageHash = hash,
             imagePath = png.fileName.toString(),
         )
-        ExtractionMapStorage.save(server, metadata)
+        CommonMapStorage.save(server, metadata)
         progress("Map render saved: $png (${bytes.size} bytes, sha256=$hash, mode=${mode.commandName})")
         return metadata
     }

@@ -1,24 +1,24 @@
-package ru.lavafrai.svogame.gameMod.svoex.client.map
+package ru.lavafrai.svogame.gameMod.common.client.map
 
 import net.minecraft.resources.ResourceLocation
-import ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds
-import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapMarker
-import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMarkerType
-import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionMarkersS2CPacket
-import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionPointDto
-import ru.lavafrai.svogame.gameMod.svoex.network.MapDefinitionS2CPacket
+import ru.lavafrai.svogame.gameMod.common.map.EventMapBounds
+import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarker
+import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarkerType
+import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkersS2CPacket
+import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkerDto
+import ru.lavafrai.svogame.gameMod.common.map.network.MapDefinitionS2CPacket
 import java.util.UUID
 
-object ExtractionMapClientState {
+object CommonMapClientState {
     var bounds: EventMapBounds = EventMapBounds.fallback()
-    var mapId: String = "extraction"
+    var mapId: String = "event"
     var mapMode: String = "tactical"
     var mapImageHash: String? = null
     var mapTexture: ResourceLocation? = null
     var mapLoadStatus: String = "Map not generated"
 
-    val markers: MutableMap<UUID, ExtractionMapMarker> = linkedMapOf()
-    val visibleTypes: MutableSet<ExtractionMarkerType> = ExtractionMarkerType.values().toMutableSet()
+    val markers: MutableMap<UUID, CommonMapMarker> = linkedMapOf()
+    val visibleTypes: MutableSet<CommonMapMarkerType> = CommonMapMarkerType.values().toMutableSet()
 
     private val playerMarkerId: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
 
@@ -35,40 +35,39 @@ object ExtractionMapClientState {
         if (mapImageHash == packet.imageHash && mapTexture != null) return
         mapImageHash = packet.imageHash
         mapTexture = null
-        mapLoadStatus = if (ExtractionMapImageClient.loadCached(packet.mapId, packet.mode, packet.imageHash)) {
+        mapLoadStatus = if (CommonMapImageClient.loadCached(packet.mapId, packet.mode, packet.imageHash)) {
             "Map loaded from cache"
         } else {
             "Waiting for map image"
         }
     }
 
-    fun applyMarkers(packet: ExtractionMarkersS2CPacket) {
+    fun applyMarkers(packet: MapMarkersS2CPacket) {
         markers.entries.removeIf { it.key != playerMarkerId }
-        if (!packet.finalPhase) return
-        packet.points.forEach { point ->
-            markers[point.id] = point.toMarker()
+        packet.markers.forEach { marker ->
+            markers[marker.id] = marker.toMarker()
         }
     }
 
-    fun toggleType(type: ExtractionMarkerType) {
+    fun toggleType(type: CommonMapMarkerType) {
         if (!visibleTypes.remove(type)) {
             visibleTypes.add(type)
         }
     }
 
     fun setPlayerMarker(x: Double, z: Double) {
-        markers[playerMarkerId] = ExtractionMapMarker(
+        markers[playerMarkerId] = CommonMapMarker(
             id = playerMarkerId,
-            type = ExtractionMarkerType.PLAYER_MARKER,
+            type = CommonMapMarkerType.PLAYER_MARKER,
             x = x,
             z = z,
             label = "My marker",
             active = true,
         )
-        visibleTypes.add(ExtractionMarkerType.PLAYER_MARKER)
+        visibleTypes.add(CommonMapMarkerType.PLAYER_MARKER)
     }
 
-    private fun ExtractionPointDto.toMarker(): ExtractionMapMarker = ExtractionMapMarker(
+    private fun MapMarkerDto.toMarker(): CommonMapMarker = CommonMapMarker(
         id = id,
         type = type,
         x = x,

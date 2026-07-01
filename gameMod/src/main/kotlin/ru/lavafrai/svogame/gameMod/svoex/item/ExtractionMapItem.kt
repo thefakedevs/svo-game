@@ -10,11 +10,10 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.TooltipFlag
 import net.minecraft.world.level.Level
-import ru.lavafrai.svogame.gameMod.shared.modes.ActiveModeGuard
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeView
-import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapServerState
-import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionMapNetwork
+import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapMarkerExporter
+import ru.lavafrai.svogame.gameMod.common.map.network.CommonMapNetwork
 import ru.lavafrai.svogame.gameMod.svoex.state.SvoexPlayerStateStorage
 
 class ExtractionMapItem(properties: Properties) : Item(properties) {
@@ -25,18 +24,14 @@ class ExtractionMapItem(properties: Properties) : Item(properties) {
         }
 
         val serverPlayer = player as? ServerPlayer ?: return InteractionResultHolder.pass(stack)
-        if (!ActiveModeGuard.isExtractionActive()) {
-            serverPlayer.displayClientMessage(Component.translatable("svoex.map.error.not_active"), true)
-            return InteractionResultHolder.fail(stack)
-        }
         if (!SvoexPlayerStateStorage.data(serverPlayer.server).isAlive(serverPlayer.uuid)) {
             serverPlayer.displayClientMessage(Component.translatable("svoex.map.error.not_alive"), true)
             return InteractionResultHolder.fail(stack)
         }
 
         val runtimeState = (MatchRuntimeAccess.currentOrNull() as? MatchRuntimeView)?.state
-        ExtractionMapServerState.sendSnapshotToPlayer(serverPlayer, runtimeState)
-        ExtractionMapNetwork.sendOpenToPlayer(serverPlayer)
+        ExtractionMapMarkerExporter.sendSnapshotToPlayer(serverPlayer, runtimeState)
+        CommonMapNetwork.sendOpenToPlayer(serverPlayer)
         return InteractionResultHolder.consume(stack)
     }
 

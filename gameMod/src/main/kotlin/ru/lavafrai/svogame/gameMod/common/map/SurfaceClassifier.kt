@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.svoex.map
+package ru.lavafrai.svogame.gameMod.common.map
 
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.FenceBlock

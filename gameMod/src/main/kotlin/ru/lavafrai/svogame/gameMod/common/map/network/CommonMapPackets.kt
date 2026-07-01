@@ -1,8 +1,8 @@
-package ru.lavafrai.svogame.gameMod.svoex.network
+package ru.lavafrai.svogame.gameMod.common.map.network
 
 import net.minecraft.network.FriendlyByteBuf
-import ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds
-import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMarkerType
+import ru.lavafrai.svogame.gameMod.common.map.EventMapBounds
+import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarkerType
 import java.util.UUID
 
 data class MapDefinitionS2CPacket(
@@ -45,8 +45,8 @@ data class MapDefinitionS2CPacket(
     }
 }
 
-data class ExtractionPointDto(
-    val type: ExtractionMarkerType,
+data class MapMarkerDto(
+    val type: CommonMapMarkerType,
     val id: UUID,
     val name: String,
     val x: Double,
@@ -65,8 +65,8 @@ data class ExtractionPointDto(
     }
 
     companion object {
-        fun decode(buffer: FriendlyByteBuf): ExtractionPointDto = ExtractionPointDto(
-            type = buffer.readEnum(ExtractionMarkerType::class.java),
+        fun decode(buffer: FriendlyByteBuf): MapMarkerDto = MapMarkerDto(
+            type = buffer.readEnum(CommonMapMarkerType::class.java),
             id = buffer.readUUID(),
             name = buffer.readUtf(),
             x = buffer.readDouble(),
@@ -77,22 +77,21 @@ data class ExtractionPointDto(
     }
 }
 
-data class ExtractionMarkersS2CPacket(
-    val finalPhase: Boolean,
-    val points: List<ExtractionPointDto>,
+data class MapMarkersS2CPacket(
+    val markers: List<MapMarkerDto>,
 ) {
     fun encode(buffer: FriendlyByteBuf) {
-        buffer.writeBoolean(finalPhase)
-        buffer.writeVarInt(points.size)
-        points.forEach { it.encode(buffer) }
+        buffer.writeVarInt(markers.size)
+        markers.forEach { it.encode(buffer) }
     }
 
     companion object {
-        fun decode(buffer: FriendlyByteBuf): ExtractionMarkersS2CPacket {
-            val finalPhase = buffer.readBoolean()
+        fun empty(): MapMarkersS2CPacket = MapMarkersS2CPacket(emptyList())
+
+        fun decode(buffer: FriendlyByteBuf): MapMarkersS2CPacket {
             val size = buffer.readVarInt()
-            val points = List(size) { ExtractionPointDto.decode(buffer) }
-            return ExtractionMarkersS2CPacket(finalPhase, points)
+            val markers = List(size) { MapMarkerDto.decode(buffer) }
+            return MapMarkersS2CPacket(markers)
         }
     }
 }
@@ -157,6 +156,6 @@ data class MapImageEndS2CPacket(
     }
 }
 
-const val EXTRACTION_MAP_ID: String = "extraction"
+const val COMMON_MAP_ID: String = "event"
 const val MAP_IMAGE_CHUNK_SIZE: Int = 24 * 1024
 private const val MAX_CHUNK_BYTES: Int = 32 * 1024

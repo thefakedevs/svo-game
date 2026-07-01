@@ -1,4 +1,4 @@
-package ru.lavafrai.svogame.gameMod.svoex.client.map
+package ru.lavafrai.svogame.gameMod.common.client.map
 
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.Minecraft
@@ -7,15 +7,15 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import ru.lavafrai.svogame.gameMod.common.SvoGameIds
-import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapMarker
-import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMarkerType
+import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarker
+import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarkerType
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
+class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
     private var panelLeft = 12
     private var panelTop = 32
     private var panelWidth = 210
@@ -29,7 +29,7 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
     private var panY = 540.0
     private var panelScroll = 0.0
     private var draggingMap = false
-    private var hoveredMarker: ExtractionMapMarker? = null
+    private var hoveredMarker: CommonMapMarker? = null
 
     override fun init() {
         super.init()
@@ -59,12 +59,12 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
         }
         if (button == 1 && isInsideMap(mouseX, mouseY)) {
             val world = screenToWorld(mouseX, mouseY)
-            ExtractionMapClientState.setPlayerMarker(world.first, world.second)
+            CommonMapClientState.setPlayerMarker(world.first, world.second)
             return true
         }
         if (button == 0 && isInsidePanel(mouseX, mouseY)) {
             legendTypeAt(mouseY)?.let {
-                ExtractionMapClientState.toggleType(it)
+                CommonMapClientState.toggleType(it)
                 return true
             }
         }
@@ -124,7 +124,7 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
         var y = (panelTop + 12 - panelScroll).roundToInt()
         guiGraphics.drawString(font, "LEGEND", contentX, y, 0xFFE0E0E0.toInt(), false)
         y += 16
-        for (type in ExtractionMarkerType.values()) {
+        for (type in CommonMapMarkerType.values()) {
             renderLegendRow(guiGraphics, type, contentX, y, mouseX, mouseY)
             y += LEGEND_ROW_HEIGHT
         }
@@ -138,15 +138,15 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
         y += 6
         guiGraphics.drawString(font, "MAP", contentX, y, 0xFFE0E0E0.toInt(), false)
         y += 14
-        wrapStatus(ExtractionMapClientState.mapLoadStatus).forEach { line ->
+        wrapStatus(CommonMapClientState.mapLoadStatus).forEach { line ->
             guiGraphics.drawString(font, line, contentX, y, 0xFF8FAF8F.toInt(), false)
             y += 10
         }
         guiGraphics.disableScissor()
     }
 
-    private fun renderLegendRow(guiGraphics: GuiGraphics, type: ExtractionMarkerType, x: Int, y: Int, mouseX: Int, mouseY: Int) {
-        val enabled = type in ExtractionMapClientState.visibleTypes
+    private fun renderLegendRow(guiGraphics: GuiGraphics, type: CommonMapMarkerType, x: Int, y: Int, mouseX: Int, mouseY: Int) {
+        val enabled = type in CommonMapClientState.visibleTypes
         val rowLeft = x - 4
         val rowRight = panelLeft + panelWidth - 10
         val hovered = mouseX in rowLeft..rowRight && mouseY in y..(y + LEGEND_ROW_HEIGHT - 2)
@@ -166,7 +166,7 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
         drawVanillaPanel(guiGraphics, mapLeft, mapTop, mapRight, mapBottom)
         guiGraphics.enableScissor(mapLeft + 2, mapTop + 2, mapRight - 2, mapBottom - 2)
         when {
-            ExtractionMapClientState.mapTexture != null -> renderMapTexture(guiGraphics, ExtractionMapClientState.mapTexture!!)
+            CommonMapClientState.mapTexture != null -> renderMapTexture(guiGraphics, CommonMapClientState.mapTexture!!)
             hasStaticMapTexture() -> renderMapTexture(guiGraphics, STATIC_MAP_TEXTURE)
             else -> renderPlaceholderBase(guiGraphics)
         }
@@ -176,7 +176,7 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
     }
 
     private fun renderMapTexture(guiGraphics: GuiGraphics, texture: ResourceLocation) {
-        val bounds = ExtractionMapClientState.bounds
+        val bounds = CommonMapClientState.bounds
         RenderSystem.setShaderTexture(0, texture)
         guiGraphics.pose().pushPose()
         guiGraphics.pose().translate(mapLeft - panX * zoom, mapTop - panY * zoom, 0.0)
@@ -186,7 +186,7 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
     }
 
     private fun renderPlaceholderBase(guiGraphics: GuiGraphics) {
-        val bounds = ExtractionMapClientState.bounds
+        val bounds = CommonMapClientState.bounds
         guiGraphics.fill(mapLeft + 2, mapTop + 2, mapRight - 2, mapBottom - 2, 0xFF050505.toInt())
         guiGraphics.fill(
             worldToScreenX(bounds.minX.toDouble()).roundToInt(),
@@ -198,7 +198,7 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
     }
 
     private fun renderCoordinateGrid(guiGraphics: GuiGraphics) {
-        val bounds = ExtractionMapClientState.bounds
+        val bounds = CommonMapClientState.bounds
         val step = gridStep()
         var x = (bounds.minX / step) * step
         while (x <= bounds.maxX) {
@@ -216,11 +216,11 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
         }
     }
 
-    private fun renderMarkers(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int): ExtractionMapMarker? {
-        var hovered: ExtractionMapMarker? = null
-        val bounds = ExtractionMapClientState.bounds
-        for (marker in ExtractionMapClientState.markers.values) {
-            if (marker.type !in ExtractionMapClientState.visibleTypes) continue
+    private fun renderMarkers(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int): CommonMapMarker? {
+        var hovered: CommonMapMarker? = null
+        val bounds = CommonMapClientState.bounds
+        for (marker in CommonMapClientState.markers.values) {
+            if (marker.type !in CommonMapClientState.visibleTypes) continue
             val worldX = marker.x.coerceIn(bounds.minX.toDouble(), bounds.maxX.toDouble())
             val worldZ = marker.z.coerceIn(bounds.minZ.toDouble(), bounds.maxZ.toDouble())
             val sx = worldToScreenX(worldX)
@@ -237,34 +237,34 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
         return hovered
     }
 
-    private fun drawMarkerIcon(guiGraphics: GuiGraphics, type: ExtractionMarkerType, cx: Int, cy: Int, color: Int) {
+    private fun drawMarkerIcon(guiGraphics: GuiGraphics, type: CommonMapMarkerType, cx: Int, cy: Int, color: Int) {
         when (type) {
-            ExtractionMarkerType.EVACUATION -> {
+            CommonMapMarkerType.EVACUATION -> {
                 guiGraphics.hLine(cx - 5, cx + 5, cy + 4, color)
                 guiGraphics.hLine(cx - 3, cx + 3, cy + 2, color)
                 guiGraphics.hLine(cx - 1, cx + 1, cy, color)
                 guiGraphics.fill(cx - 2, cy + 4, cx + 3, cy + 8, color)
             }
-            ExtractionMarkerType.POINT_OF_INTEREST -> {
+            CommonMapMarkerType.POINT_OF_INTEREST -> {
                 guiGraphics.hLine(cx - 1, cx + 1, cy - 5, color)
                 guiGraphics.hLine(cx - 3, cx + 3, cy - 3, color)
                 guiGraphics.hLine(cx - 5, cx + 5, cy, color)
                 guiGraphics.hLine(cx - 3, cx + 3, cy + 3, color)
                 guiGraphics.hLine(cx - 1, cx + 1, cy + 5, color)
             }
-            ExtractionMarkerType.CONTAINER -> guiGraphics.fill(cx - 5, cy - 5, cx + 6, cy + 6, color)
-            ExtractionMarkerType.SQUAD -> {
+            CommonMapMarkerType.CONTAINER -> guiGraphics.fill(cx - 5, cy - 5, cx + 6, cy + 6, color)
+            CommonMapMarkerType.SQUAD -> {
                 guiGraphics.fill(cx - 5, cy - 4, cx + 5, cy + 5, color)
                 guiGraphics.fill(cx - 2, cy - 7, cx + 3, cy - 3, color)
             }
-            ExtractionMarkerType.ENEMY_ACTIVITY -> {
+            CommonMapMarkerType.ENEMY_ACTIVITY -> {
                 guiGraphics.hLine(cx - 5, cx + 5, cy - 5, color)
                 guiGraphics.hLine(cx - 3, cx + 3, cy - 3, color)
                 guiGraphics.hLine(cx - 1, cx + 1, cy - 1, color)
                 guiGraphics.hLine(cx - 3, cx + 3, cy + 2, color)
                 guiGraphics.hLine(cx - 5, cx + 5, cy + 5, color)
             }
-            ExtractionMarkerType.PLAYER_MARKER -> {
+            CommonMapMarkerType.PLAYER_MARKER -> {
                 guiGraphics.vLine(cx, cy - 6, cy + 6, color)
                 guiGraphics.hLine(cx - 6, cx + 6, cy, color)
                 guiGraphics.fill(cx - 2, cy - 2, cx + 3, cy + 3, color)
@@ -282,13 +282,13 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
         guiGraphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xAA1B1B1B.toInt())
     }
 
-    private fun legendTypeAt(mouseY: Double): ExtractionMarkerType? {
+    private fun legendTypeAt(mouseY: Double): CommonMapMarkerType? {
         val contentY = mouseY + panelScroll - panelTop - 28
         if (contentY < 0) return null
-        return ExtractionMarkerType.values().getOrNull((contentY / LEGEND_ROW_HEIGHT).toInt())
+        return CommonMapMarkerType.values().getOrNull((contentY / LEGEND_ROW_HEIGHT).toInt())
     }
 
-    private fun markerTooltip(marker: ExtractionMapMarker): List<Component> {
+    private fun markerTooltip(marker: CommonMapMarker): List<Component> {
         val lines = mutableListOf<Component>()
         lines += Component.literal(marker.label)
         lines += Component.literal("Type: ${marker.type.displayName}")
@@ -303,19 +303,19 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
     }
 
     private fun worldToScreenX(worldX: Double): Double {
-        val bounds = ExtractionMapClientState.bounds
+        val bounds = CommonMapClientState.bounds
         val u = (worldX - bounds.minX).toDouble() / (bounds.maxX - bounds.minX).toDouble()
         return mapLeft + (u * bounds.imageWidth - panX) * zoom
     }
 
     private fun worldToScreenY(worldZ: Double): Double {
-        val bounds = ExtractionMapClientState.bounds
+        val bounds = CommonMapClientState.bounds
         val v = (worldZ - bounds.minZ).toDouble() / (bounds.maxZ - bounds.minZ).toDouble()
         return mapTop + (v * bounds.imageHeight - panY) * zoom
     }
 
     private fun screenToWorld(mouseX: Double, mouseY: Double): Pair<Double, Double> {
-        val bounds = ExtractionMapClientState.bounds
+        val bounds = CommonMapClientState.bounds
         val pixelX = panX + (mouseX - mapLeft) / zoom
         val pixelY = panY + (mouseY - mapTop) / zoom
         val worldX = bounds.minX + (pixelX / bounds.imageWidth) * (bounds.maxX - bounds.minX)
@@ -324,7 +324,7 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
     }
 
     private fun clampPan() {
-        val bounds = ExtractionMapClientState.bounds
+        val bounds = CommonMapClientState.bounds
         val visibleWidth = mapViewportWidth() / zoom
         val visibleHeight = mapViewportHeight() / zoom
         panX = panX.coerceIn(0.0, max(0.0, bounds.imageWidth - visibleWidth))
@@ -337,14 +337,14 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
     }
 
     private fun minZoom(): Double {
-        val bounds = ExtractionMapClientState.bounds
+        val bounds = CommonMapClientState.bounds
         val fitWidth = mapViewportWidth().toDouble() / bounds.imageWidth.toDouble()
         val fitHeight = mapViewportHeight().toDouble() / bounds.imageHeight.toDouble()
         return max(MIN_ZOOM, max(fitWidth, fitHeight))
     }
 
     private fun gridStep(): Int {
-        val span = max(ExtractionMapClientState.bounds.maxX - ExtractionMapClientState.bounds.minX, ExtractionMapClientState.bounds.maxZ - ExtractionMapClientState.bounds.minZ)
+        val span = max(CommonMapClientState.bounds.maxX - CommonMapClientState.bounds.minX, CommonMapClientState.bounds.maxZ - CommonMapClientState.bounds.minZ)
         return when {
             span <= 500 -> 50
             span <= 1500 -> 100
@@ -356,22 +356,22 @@ class ExtractionMapScreen : Screen(Component.translatable("svoex.map.title")) {
     private fun wrapStatus(status: String): List<String> = status.chunked(26).take(3)
     private fun mapViewportWidth(): Int = max(1, mapRight - mapLeft - 4)
     private fun mapViewportHeight(): Int = max(1, mapBottom - mapTop - 4)
-    private fun panelContentHeight(): Int = 12 + 16 + ExtractionMarkerType.values().size * LEGEND_ROW_HEIGHT + 10 + 16 + 82
+    private fun panelContentHeight(): Int = 12 + 16 + CommonMapMarkerType.values().size * LEGEND_ROW_HEIGHT + 10 + 16 + 82
     private fun isInsidePanel(mouseX: Double, mouseY: Double): Boolean = mouseX >= panelLeft && mouseX <= panelLeft + panelWidth && mouseY >= panelTop && mouseY <= panelBottom
     private fun isInsideMap(mouseX: Double, mouseY: Double): Boolean = mouseX >= mapLeft && mouseX <= mapRight && mouseY >= mapTop && mouseY <= mapBottom
     private fun hasStaticMapTexture(): Boolean = Minecraft.getInstance().resourceManager.getResource(STATIC_MAP_TEXTURE).isPresent
 
-    private fun markerColor(type: ExtractionMarkerType): Int = when (type) {
-        ExtractionMarkerType.EVACUATION -> 0xFF55DD55.toInt()
-        ExtractionMarkerType.POINT_OF_INTEREST -> 0xFFD070FF.toInt()
-        ExtractionMarkerType.CONTAINER -> 0xFF509BFF.toInt()
-        ExtractionMarkerType.SQUAD -> 0xFFFFFF66.toInt()
-        ExtractionMarkerType.ENEMY_ACTIVITY -> 0xFFFF6060.toInt()
-        ExtractionMarkerType.PLAYER_MARKER -> 0xFFFFFFFF.toInt()
+    private fun markerColor(type: CommonMapMarkerType): Int = when (type) {
+        CommonMapMarkerType.EVACUATION -> 0xFF55DD55.toInt()
+        CommonMapMarkerType.POINT_OF_INTEREST -> 0xFFD070FF.toInt()
+        CommonMapMarkerType.CONTAINER -> 0xFF509BFF.toInt()
+        CommonMapMarkerType.SQUAD -> 0xFFFFFF66.toInt()
+        CommonMapMarkerType.ENEMY_ACTIVITY -> 0xFFFF6060.toInt()
+        CommonMapMarkerType.PLAYER_MARKER -> 0xFFFFFFFF.toInt()
     }
 
     companion object {
-        private val STATIC_MAP_TEXTURE: ResourceLocation = ResourceLocation.fromNamespaceAndPath(SvoGameIds.SVOEX_ID, "textures/gui/event_map/map.png")
+        private val STATIC_MAP_TEXTURE: ResourceLocation = ResourceLocation.fromNamespaceAndPath(SvoGameIds.MOD_ID, "textures/gui/event_map/map.png")
         private const val LEGEND_ROW_HEIGHT = 18
         private const val MIN_ZOOM = 0.25
         private const val MAX_ZOOM = 3.0

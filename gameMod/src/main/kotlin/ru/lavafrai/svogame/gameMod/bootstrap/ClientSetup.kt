@@ -19,12 +19,12 @@ import ru.lavafrai.svogame.gameMod.ctf.network.CtfBoundaryNetwork
 import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.svoex.client.SvoexGeoBlockRenderer
 import ru.lavafrai.svogame.gameMod.svoex.client.SvoexSpectatorHud
-import ru.lavafrai.svogame.gameMod.svoex.client.map.ExtractionMapClient
-import ru.lavafrai.svogame.gameMod.svoex.client.map.ExtractionMapClientState
-import ru.lavafrai.svogame.gameMod.svoex.client.map.ExtractionMapImageClient
+import ru.lavafrai.svogame.gameMod.common.client.map.CommonMapClient
+import ru.lavafrai.svogame.gameMod.common.client.map.CommonMapClientState
+import ru.lavafrai.svogame.gameMod.common.client.map.CommonMapImageClient
 import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import ru.lavafrai.svogame.gameMod.svoex.item.DogTagData
-import ru.lavafrai.svogame.gameMod.svoex.network.ExtractionMapNetwork
+import ru.lavafrai.svogame.gameMod.common.map.network.CommonMapNetwork
 import ru.lavafrai.svogame.gameMod.svoex.network.SvoexSpectatorNetwork
 
 @Mod.EventBusSubscriber(modid = SvoGameIds.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = [Dist.CLIENT])
@@ -55,13 +55,13 @@ object ClientSetup {
         event.enqueueWork {
             CtfBoundaryNetwork.registerClientHandler(CtfBoundaryHud::update)
             SvoexSpectatorNetwork.registerClientHandler(SvoexSpectatorHud::update)
-            ExtractionMapNetwork.registerClientHandlers(
-                open = ExtractionMapClient::open,
-                definition = ExtractionMapClientState::applyDefinition,
-                markers = ExtractionMapClientState::applyMarkers,
-                imageBegin = ExtractionMapImageClient::begin,
-                imageChunk = ExtractionMapImageClient::chunk,
-                imageEnd = ExtractionMapImageClient::end,
+            CommonMapNetwork.registerClientHandlers(
+                open = CommonMapClient::open,
+                definition = CommonMapClientState::applyDefinition,
+                markers = CommonMapClientState::applyMarkers,
+                imageBegin = CommonMapImageClient::begin,
+                imageChunk = CommonMapImageClient::chunk,
+                imageEnd = CommonMapImageClient::end,
             )
             registerDogTagProperties()
             LOGGER.info("Fallback register FlagEntity renderer (client setup)")

@@ -1,13 +1,13 @@
-package ru.lavafrai.svogame.gameMod.svoex.network
+package ru.lavafrai.svogame.gameMod.common.map.network
 
 import net.minecraft.server.level.ServerPlayer
 import ru.lavafrai.svogame.gameMod.common.network.SvoGameNetwork
 
-object ExtractionMapNetwork {
+object CommonMapNetwork {
     private var registered = false
     private var openHandler: (() -> Unit)? = null
     private var definitionHandler: ((MapDefinitionS2CPacket) -> Unit)? = null
-    private var markersHandler: ((ExtractionMarkersS2CPacket) -> Unit)? = null
+    private var markersHandler: ((MapMarkersS2CPacket) -> Unit)? = null
     private var imageBeginHandler: ((MapImageBeginS2CPacket) -> Unit)? = null
     private var imageChunkHandler: ((MapImageChunkS2CPacket) -> Unit)? = null
     private var imageEndHandler: ((MapImageEndS2CPacket) -> Unit)? = null
@@ -23,9 +23,9 @@ object ExtractionMapNetwork {
             handleClient = { packet -> definitionHandler?.invoke(packet) },
         )
         SvoGameNetwork.registerClientbound(
-            type = ExtractionMarkersS2CPacket::class.java,
+            type = MapMarkersS2CPacket::class.java,
             encode = { message, buffer -> message.encode(buffer) },
-            decode = ExtractionMarkersS2CPacket::decode,
+            decode = MapMarkersS2CPacket::decode,
             handleClient = { packet -> markersHandler?.invoke(packet) },
         )
         SvoGameNetwork.registerClientbound(
@@ -47,9 +47,9 @@ object ExtractionMapNetwork {
             handleClient = { packet -> imageEndHandler?.invoke(packet) },
         )
         SvoGameNetwork.registerClientbound(
-            type = OpenExtractionMapPacket::class.java,
+            type = OpenCommonMapPacket::class.java,
             encode = { message, buffer -> message.encode(buffer) },
-            decode = OpenExtractionMapPacket::decode,
+            decode = OpenCommonMapPacket::decode,
             handleClient = {
                 val handler = openHandler
                 if (handler == null) {
@@ -65,7 +65,7 @@ object ExtractionMapNetwork {
     fun registerClientHandlers(
         open: () -> Unit,
         definition: (MapDefinitionS2CPacket) -> Unit,
-        markers: (ExtractionMarkersS2CPacket) -> Unit,
+        markers: (MapMarkersS2CPacket) -> Unit,
         imageBegin: (MapImageBeginS2CPacket) -> Unit,
         imageChunk: (MapImageChunkS2CPacket) -> Unit,
         imageEnd: (MapImageEndS2CPacket) -> Unit,
@@ -86,12 +86,12 @@ object ExtractionMapNetwork {
         SvoGameNetwork.sendToPlayer(player, packet)
     }
 
-    fun sendMarkers(player: ServerPlayer, packet: ExtractionMarkersS2CPacket) {
+    fun sendMarkers(player: ServerPlayer, packet: MapMarkersS2CPacket) {
         SvoGameNetwork.sendToPlayer(player, packet)
     }
 
     fun sendOpenToPlayer(player: ServerPlayer) {
-        SvoGameNetwork.sendToPlayer(player, OpenExtractionMapPacket())
+        SvoGameNetwork.sendToPlayer(player, OpenCommonMapPacket())
     }
 
     fun sendImage(player: ServerPlayer, mapId: String, imageHash: String, bytes: ByteArray) {

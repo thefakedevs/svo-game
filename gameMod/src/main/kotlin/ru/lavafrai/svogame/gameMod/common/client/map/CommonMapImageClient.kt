@@ -1,19 +1,19 @@
-package ru.lavafrai.svogame.gameMod.svoex.client.map
+package ru.lavafrai.svogame.gameMod.common.client.map
 
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.ResourceLocation
 import ru.lavafrai.svogame.gameMod.common.SvoGameIds
-import ru.lavafrai.svogame.gameMod.svoex.network.MapImageBeginS2CPacket
-import ru.lavafrai.svogame.gameMod.svoex.network.MapImageChunkS2CPacket
-import ru.lavafrai.svogame.gameMod.svoex.network.MapImageEndS2CPacket
+import ru.lavafrai.svogame.gameMod.common.map.network.MapImageBeginS2CPacket
+import ru.lavafrai.svogame.gameMod.common.map.network.MapImageChunkS2CPacket
+import ru.lavafrai.svogame.gameMod.common.map.network.MapImageEndS2CPacket
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 
-object ExtractionMapImageClient {
+object CommonMapImageClient {
     private data class Transfer(
         val mapId: String,
         val imageHash: String,
@@ -24,7 +24,7 @@ object ExtractionMapImageClient {
     private var transfer: Transfer? = null
 
     fun cachePath(mapId: String, mode: String, hash: String): Path = Minecraft.getInstance().gameDirectory.toPath()
-        .resolve("svoex")
+        .resolve("svocraft")
         .resolve("map_cache")
         .resolve("${mapId}_${mode}_$hash.png")
 
@@ -36,17 +36,17 @@ object ExtractionMapImageClient {
             val bytes = Files.readAllBytes(path)
             if (sha256(bytes) != hash) return false
             installTexture(hash, bytes)
-            ExtractionMapClientState.mapImageHash = hash
-            ExtractionMapClientState.mapLoadStatus = "Map loaded from cache"
+            CommonMapClientState.mapImageHash = hash
+            CommonMapClientState.mapLoadStatus = "Map loaded from cache"
             true
         }.getOrDefault(false)
     }
 
     fun begin(packet: MapImageBeginS2CPacket) {
         if (packet.imageHash.isBlank() || packet.totalSize <= 0) return
-        if (ExtractionMapClientState.mapImageHash == packet.imageHash && ExtractionMapClientState.mapTexture != null) return
+        if (CommonMapClientState.mapImageHash == packet.imageHash && CommonMapClientState.mapTexture != null) return
         transfer = Transfer(packet.mapId, packet.imageHash, packet.totalSize, ByteArray(packet.totalSize))
-        ExtractionMapClientState.mapLoadStatus = "Downloading map: 0/${packet.totalSize} bytes"
+        CommonMapClientState.mapLoadStatus = "Downloading map: 0/${packet.totalSize} bytes"
     }
 
     fun chunk(packet: MapImageChunkS2CPacket) {
@@ -54,7 +54,7 @@ object ExtractionMapImageClient {
         if (current.mapId != packet.mapId || current.imageHash != packet.imageHash) return
         if (packet.offset < 0 || packet.offset + packet.bytes.size > current.totalSize) return
         packet.bytes.copyInto(current.bytes, packet.offset)
-        ExtractionMapClientState.mapLoadStatus = "Downloading map: ${packet.offset + packet.bytes.size}/${current.totalSize} bytes"
+        CommonMapClientState.mapLoadStatus = "Downloading map: ${packet.offset + packet.bytes.size}/${current.totalSize} bytes"
     }
 
     fun end(packet: MapImageEndS2CPacket) {
@@ -63,23 +63,23 @@ object ExtractionMapImageClient {
         if (current.mapId != packet.mapId || current.imageHash != packet.imageHash) return
         val actualHash = sha256(current.bytes)
         if (actualHash != current.imageHash) {
-            ExtractionMapClientState.mapLoadStatus = "Map download failed: hash mismatch"
+            CommonMapClientState.mapLoadStatus = "Map download failed: hash mismatch"
             return
         }
-        val mode = ExtractionMapClientState.mapMode
+        val mode = CommonMapClientState.mapMode
         Files.createDirectories(cachePath(current.mapId, mode, current.imageHash).parent)
         Files.write(cachePath(current.mapId, mode, current.imageHash), current.bytes)
         installTexture(current.imageHash, current.bytes)
-        ExtractionMapClientState.mapImageHash = current.imageHash
-        ExtractionMapClientState.mapLoadStatus = "Map loaded"
+        CommonMapClientState.mapImageHash = current.imageHash
+        CommonMapClientState.mapLoadStatus = "Map loaded"
     }
 
     private fun installTexture(hash: String, bytes: ByteArray) {
         val image = NativeImage.read(ByteArrayInputStream(bytes))
         val texture = DynamicTexture(image)
-        val location = ResourceLocation.fromNamespaceAndPath(SvoGameIds.SVOEX_ID, "dynamic_map/${hash.take(24)}")
+        val location = ResourceLocation.fromNamespaceAndPath(SvoGameIds.MOD_ID, "dynamic_map/${hash.take(24)}")
         Minecraft.getInstance().textureManager.register(location, texture)
-        ExtractionMapClientState.mapTexture = location
+        CommonMapClientState.mapTexture = location
     }
 
     private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
