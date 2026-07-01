@@ -7,6 +7,7 @@ import java.util.UUID
 
 data class MapDefinitionS2CPacket(
     val mapId: String,
+    val mode: String,
     val minX: Int,
     val minZ: Int,
     val maxX: Int,
@@ -19,6 +20,7 @@ data class MapDefinitionS2CPacket(
 
     fun encode(buffer: FriendlyByteBuf) {
         buffer.writeUtf(mapId)
+        buffer.writeUtf(mode)
         buffer.writeInt(minX)
         buffer.writeInt(minZ)
         buffer.writeInt(maxX)
@@ -31,6 +33,7 @@ data class MapDefinitionS2CPacket(
     companion object {
         fun decode(buffer: FriendlyByteBuf): MapDefinitionS2CPacket = MapDefinitionS2CPacket(
             mapId = buffer.readUtf(),
+            mode = buffer.readUtf(),
             minX = buffer.readInt(),
             minZ = buffer.readInt(),
             maxX = buffer.readInt(),

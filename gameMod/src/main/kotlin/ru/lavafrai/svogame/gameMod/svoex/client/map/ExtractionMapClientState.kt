@@ -12,6 +12,7 @@ import java.util.UUID
 object ExtractionMapClientState {
     var bounds: EventMapBounds = EventMapBounds.fallback()
     var mapId: String = "extraction"
+    var mapMode: String = "tactical"
     var mapImageHash: String? = null
     var mapTexture: ResourceLocation? = null
     var mapLoadStatus: String = "Map not generated"
@@ -23,6 +24,7 @@ object ExtractionMapClientState {
 
     fun applyDefinition(packet: MapDefinitionS2CPacket) {
         mapId = packet.mapId
+        mapMode = packet.mode
         bounds = packet.bounds
         if (packet.imageHash.isBlank()) {
             mapImageHash = null
@@ -33,7 +35,7 @@ object ExtractionMapClientState {
         if (mapImageHash == packet.imageHash && mapTexture != null) return
         mapImageHash = packet.imageHash
         mapTexture = null
-        mapLoadStatus = if (ExtractionMapImageClient.loadCached(packet.imageHash)) {
+        mapLoadStatus = if (ExtractionMapImageClient.loadCached(packet.mapId, packet.mode, packet.imageHash)) {
             "Map loaded from cache"
         } else {
             "Waiting for map image"

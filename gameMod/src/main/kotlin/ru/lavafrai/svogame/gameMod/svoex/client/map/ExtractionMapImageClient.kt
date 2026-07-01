@@ -23,14 +23,14 @@ object ExtractionMapImageClient {
 
     private var transfer: Transfer? = null
 
-    fun cachePath(hash: String): Path = Minecraft.getInstance().gameDirectory.toPath()
+    fun cachePath(mapId: String, mode: String, hash: String): Path = Minecraft.getInstance().gameDirectory.toPath()
         .resolve("svoex")
         .resolve("map_cache")
-        .resolve("$hash.png")
+        .resolve("${mapId}_${mode}_$hash.png")
 
-    fun loadCached(hash: String): Boolean {
+    fun loadCached(mapId: String, mode: String, hash: String): Boolean {
         if (hash.isBlank()) return false
-        val path = cachePath(hash)
+        val path = cachePath(mapId, mode, hash)
         if (!Files.isRegularFile(path)) return false
         return runCatching {
             val bytes = Files.readAllBytes(path)
@@ -66,8 +66,9 @@ object ExtractionMapImageClient {
             ExtractionMapClientState.mapLoadStatus = "Map download failed: hash mismatch"
             return
         }
-        Files.createDirectories(cachePath(current.imageHash).parent)
-        Files.write(cachePath(current.imageHash), current.bytes)
+        val mode = ExtractionMapClientState.mapMode
+        Files.createDirectories(cachePath(current.mapId, mode, current.imageHash).parent)
+        Files.write(cachePath(current.mapId, mode, current.imageHash), current.bytes)
         installTexture(current.imageHash, current.bytes)
         ExtractionMapClientState.mapImageHash = current.imageHash
         ExtractionMapClientState.mapLoadStatus = "Map loaded"

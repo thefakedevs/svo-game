@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.BoolArgumentType
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
+import com.mojang.brigadier.suggestion.SuggestionProvider
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.EntityArgument
@@ -20,6 +21,7 @@ import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
 import ru.lavafrai.svogame.gameMod.svoex.content.SvoexContent
 import ru.lavafrai.svogame.gameMod.svoex.item.DogTagData
 import ru.lavafrai.svogame.gameMod.svoex.map.ExtractionMapRenderer
+import ru.lavafrai.svogame.gameMod.svoex.map.MapRenderMode
 import ru.lavafrai.svogame.gameMod.svoex.spectator.SvoexSpectatorBridge
 import ru.lavafrai.svogame.gameMod.svoex.state.SvoexPlayerLifeState
 import ru.lavafrai.svogame.gameMod.svoex.state.SvoexPlayerStateStorage
@@ -58,7 +60,7 @@ class SvoexCommand {
                     Commands.literal("map")
                         .then(
                             Commands.literal("render")
-                                .executes { context -> renderMap(context.source, null) }
+                                .executes { context -> renderMap(context.source, MapRenderMode.TACTICAL, null) }
                                 .then(
                                     Commands.argument("minX", IntegerArgumentType.integer())
                                         .then(
@@ -67,10 +69,32 @@ class SvoexCommand {
                                                     Commands.argument("maxX", IntegerArgumentType.integer())
                                                         .then(
                                                             Commands.argument("maxZ", IntegerArgumentType.integer())
-                                                                .executes { context -> renderMap(context.source, boundsFromArgs(context, 1)) }
+                                                                .executes { context -> renderMap(context.source, MapRenderMode.TACTICAL, boundsFromArgs(context, 1)) }
                                                                 .then(
                                                                     Commands.argument("scaleFactor", IntegerArgumentType.integer(1, 8))
-                                                                        .executes { context -> renderMap(context.source, boundsFromArgs(context, IntegerArgumentType.getInteger(context, "scaleFactor"))) }
+                                                                        .executes { context -> renderMap(context.source, MapRenderMode.TACTICAL, boundsFromArgs(context, IntegerArgumentType.getInteger(context, "scaleFactor"))) }
+                                                                )
+                                                        )
+                                                )
+                                        )
+                                )
+                                .then(
+                                    Commands.argument("mode", StringArgumentType.word())
+                                        .suggests(RENDER_MODE_SUGGESTIONS)
+                                        .executes { context -> renderMap(context.source, modeFromArgs(context) ?: return@executes 0, null) }
+                                        .then(
+                                            Commands.argument("minX", IntegerArgumentType.integer())
+                                                .then(
+                                                    Commands.argument("minZ", IntegerArgumentType.integer())
+                                                        .then(
+                                                            Commands.argument("maxX", IntegerArgumentType.integer())
+                                                                .then(
+                                                                    Commands.argument("maxZ", IntegerArgumentType.integer())
+                                                                        .executes { context -> renderMap(context.source, modeFromArgs(context) ?: return@executes 0, boundsFromArgs(context, 1)) }
+                                                                        .then(
+                                                                            Commands.argument("scaleFactor", IntegerArgumentType.integer(1, 8))
+                                                                                .executes { context -> renderMap(context.source, modeFromArgs(context) ?: return@executes 0, boundsFromArgs(context, IntegerArgumentType.getInteger(context, "scaleFactor"))) }
+                                                                        )
                                                                 )
                                                         )
                                                 )
@@ -195,6 +219,23 @@ class SvoexCommand {
     }
 
 
+    private val RENDER_MODE_SUGGESTIONS = SuggestionProvider<CommandSourceStack> { _, builder ->
+        val remaining = builder.remainingLowerCase
+        MapRenderMode.commandNames
+            .filter { it.startsWith(remaining) }
+            .forEach(builder::suggest)
+        builder.buildFuture()
+    }
+
+    private fun modeFromArgs(context: com.mojang.brigadier.context.CommandContext<CommandSourceStack>): MapRenderMode? {
+        val value = StringArgumentType.getString(context, "mode")
+        val mode = MapRenderMode.fromCommand(value)
+        if (mode == null) {
+            context.source.sendFailure(Component.literal("Unknown map render mode: $value. Available: ${MapRenderMode.availableList()}"))
+        }
+        return mode
+    }
+
     private fun boundsFromArgs(context: com.mojang.brigadier.context.CommandContext<CommandSourceStack>, scaleFactor: Int): ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds =
         ExtractionMapRenderer.boundsFor(
             minX = IntegerArgumentType.getInteger(context, "minX"),
@@ -204,18 +245,18 @@ class SvoexCommand {
             scaleFactor = scaleFactor,
         )
 
-    private fun renderMap(source: CommandSourceStack, requestedBounds: ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds?): Int {
+    private fun renderMap(source: CommandSourceStack, mode: MapRenderMode, requestedBounds: ru.lavafrai.svogame.gameMod.svoex.map.EventMapBounds?): Int {
         val level = source.level as? ServerLevel ?: run {
             source.sendFailure(Component.literal("This command can only run on a server level"))
             return 0
         }
         val bounds = requestedBounds ?: ExtractionMapRenderer.defaultRenderBounds()
         return try {
-            val metadata = ExtractionMapRenderer.render(level, bounds) { message ->
+            val metadata = ExtractionMapRenderer.render(level, bounds, mode) { message ->
                 source.sendSuccess({ Component.literal(message) }, false)
             }
             source.sendSuccess({
-                Component.literal("Extraction map rendered: ${metadata.imagePath}, hash=${metadata.imageHash}, bounds=${metadata.bounds}")
+                Component.literal("Extraction map rendered: mode=${metadata.mode.commandName}, file=${metadata.imagePath}, hash=${metadata.imageHash}, bounds=${metadata.bounds}")
             }, true)
             1
         } catch (error: Exception) {

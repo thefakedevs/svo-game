@@ -16,7 +16,7 @@ import java.nio.file.Path
 import java.util.UUID
 
 object ExtractionMapServerState {
-    fun metadata(server: MinecraftServer): ExtractionMapMetadata = ExtractionMapStorage.load(server) ?: ExtractionMapMetadata.fallback()
+    fun metadata(server: MinecraftServer): ExtractionMapMetadata = ExtractionMapStorage.loadForClient(server) ?: ExtractionMapMetadata.fallback()
 
     fun sendSnapshotToPlayer(player: ServerPlayer, state: GameServerState?) {
         val metadata = metadata(player.server)
@@ -24,22 +24,20 @@ object ExtractionMapServerState {
         ExtractionMapStorage.imageBytes(player.server, metadata)?.let { bytes ->
             ExtractionMapNetwork.sendImage(player, metadata.mapId, metadata.imageHash, bytes)
         }
-        ExtractionMapNetwork.sendMarkers(player, markersPacket(state, player))
+        ExtractionMapNetwork.sendMarkers(player, markersPacket(state))
     }
 
     fun broadcastMarkers(server: MinecraftServer, state: GameServerState?) {
-        server.playerList.players.forEach { player ->
-            ExtractionMapNetwork.sendMarkers(player, markersPacket(state, player))
-        }
+        server.playerList.players.forEach { player -> ExtractionMapNetwork.sendMarkers(player, markersPacket(state)) }
     }
 
-    private fun markersPacket(state: GameServerState?, player: ServerPlayer) =
+    private fun markersPacket(state: GameServerState?) =
         ru.lavafrai.svogame.gameMod.svoex.network.ExtractionMarkersS2CPacket(
             finalPhase = state is GameServerState.InGame && state.extractionState?.phase == ExtractionPhase.EVACUATION,
-            points = extractionPointsFor(state, player),
+            points = extractionPointsFor(state),
         )
 
-    private fun extractionPointsFor(state: GameServerState?, player: ServerPlayer): List<ExtractionPointDto> {
+    private fun extractionPointsFor(state: GameServerState?): List<ExtractionPointDto> {
         val inGame = state as? GameServerState.InGame ?: return emptyList()
         val extraction = inGame.extractionState ?: return emptyList()
         if (extraction.phase != ExtractionPhase.EVACUATION) return emptyList()
@@ -62,12 +60,14 @@ object ExtractionMapServerState {
 
 data class ExtractionMapMetadata(
     val mapId: String,
+    val mode: MapRenderMode,
     val bounds: EventMapBounds,
     val imageHash: String,
     val imagePath: String,
 ) {
     fun toPacket(): MapDefinitionS2CPacket = MapDefinitionS2CPacket(
         mapId = mapId,
+        mode = mode.commandName,
         minX = bounds.minX,
         minZ = bounds.minZ,
         maxX = bounds.maxX,
@@ -80,6 +80,7 @@ data class ExtractionMapMetadata(
     companion object {
         fun fallback(): ExtractionMapMetadata = ExtractionMapMetadata(
             mapId = EXTRACTION_MAP_ID,
+            mode = MapRenderMode.TACTICAL,
             bounds = EventMapBounds.fallback(),
             imageHash = "",
             imagePath = "",
@@ -89,18 +90,34 @@ data class ExtractionMapMetadata(
 
 object ExtractionMapStorage {
     private const val DIRECTORY = "svoex/maps"
-    private const val PNG_NAME = "map.png"
     private const val JSON_NAME = "map.json"
+    private const val PNG_NAME = "map.png"
 
     fun directory(server: MinecraftServer): Path = server.getWorldPath(LevelResource.ROOT).resolve(DIRECTORY)
     fun pngPath(server: MinecraftServer): Path = directory(server).resolve(PNG_NAME)
     fun jsonPath(server: MinecraftServer): Path = directory(server).resolve(JSON_NAME)
 
-    fun load(server: MinecraftServer): ExtractionMapMetadata? {
-        val json = jsonPath(server)
+    fun loadForClient(server: MinecraftServer): ExtractionMapMetadata? = load(server)
+
+    fun load(server: MinecraftServer): ExtractionMapMetadata? = loadFromPath(jsonPath(server))
+
+    fun save(server: MinecraftServer, metadata: ExtractionMapMetadata) {
+        Files.createDirectories(directory(server))
+        Files.writeString(jsonPath(server), metadata.toJson())
+    }
+
+    fun imageBytes(server: MinecraftServer, metadata: ExtractionMapMetadata): ByteArray? {
+        if (metadata.imageHash.isBlank()) return null
+        val path = directory(server).resolve(metadata.imagePath.ifBlank { PNG_NAME })
+        if (!Files.isRegularFile(path)) return null
+        return Files.readAllBytes(path)
+    }
+
+    private fun loadFromPath(json: Path): ExtractionMapMetadata? {
         if (!Files.isRegularFile(json)) return null
         val text = Files.readString(json)
         val mapId = stringValue(text, "mapId") ?: EXTRACTION_MAP_ID
+        val mode = stringValue(text, "mode")?.let(MapRenderMode::fromCommand) ?: MapRenderMode.TACTICAL
         val minX = intValue(text, "minX") ?: return null
         val minZ = intValue(text, "minZ") ?: return null
         val maxX = intValue(text, "maxX") ?: return null
@@ -111,36 +128,29 @@ object ExtractionMapStorage {
         val imagePath = stringValue(text, "imagePath") ?: PNG_NAME
         return ExtractionMapMetadata(
             mapId = mapId,
+            mode = mode,
             bounds = EventMapBounds(minX, minZ, maxX, maxZ, imageWidth, imageHeight),
             imageHash = imageHash,
             imagePath = imagePath,
         )
     }
 
-    fun save(server: MinecraftServer, metadata: ExtractionMapMetadata) {
-        Files.createDirectories(directory(server))
-        val b = metadata.bounds
-        val json = """
+    private fun ExtractionMapMetadata.toJson(): String {
+        val b = bounds
+        return """
             {
-              "mapId": "${metadata.mapId}",
+              "mapId": "$mapId",
+              "mode": "${mode.commandName}",
               "minX": ${b.minX},
               "minZ": ${b.minZ},
               "maxX": ${b.maxX},
               "maxZ": ${b.maxZ},
               "imageWidth": ${b.imageWidth},
               "imageHeight": ${b.imageHeight},
-              "imageHash": "${metadata.imageHash}",
-              "imagePath": "${metadata.imagePath}"
+              "imageHash": "$imageHash",
+              "imagePath": "$imagePath"
             }
         """.trimIndent()
-        Files.writeString(jsonPath(server), json)
-    }
-
-    fun imageBytes(server: MinecraftServer, metadata: ExtractionMapMetadata): ByteArray? {
-        if (metadata.imageHash.isBlank()) return null
-        val path = directory(server).resolve(metadata.imagePath.ifBlank { PNG_NAME })
-        if (!Files.isRegularFile(path)) return null
-        return Files.readAllBytes(path)
     }
 
     private fun intValue(text: String, key: String): Int? = Regex("\\\"$key\\\"\\s*:\\s*(-?\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()
