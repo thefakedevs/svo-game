@@ -4,6 +4,7 @@ import net.minecraft.resources.ResourceLocation
 import ru.lavafrai.svogame.gameMod.common.map.EventMapBounds
 import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarker
 import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarkerType
+import net.minecraft.client.Minecraft
 import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkersS2CPacket
 import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkerDto
 import ru.lavafrai.svogame.gameMod.common.map.network.MapDefinitionS2CPacket
@@ -19,8 +20,6 @@ object CommonMapClientState {
 
     val markers: MutableMap<UUID, CommonMapMarker> = linkedMapOf()
     val visibleTypes: MutableSet<CommonMapMarkerType> = CommonMapMarkerType.values().toMutableSet()
-
-    private val playerMarkerId: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
 
     fun applyDefinition(packet: MapDefinitionS2CPacket) {
         mapId = packet.mapId
@@ -43,7 +42,7 @@ object CommonMapClientState {
     }
 
     fun applyMarkers(packet: MapMarkersS2CPacket) {
-        markers.entries.removeIf { it.key != playerMarkerId }
+        markers.clear()
         packet.markers.forEach { marker ->
             markers[marker.id] = marker.toMarker()
         }
@@ -55,17 +54,8 @@ object CommonMapClientState {
         }
     }
 
-    fun setPlayerMarker(x: Double, z: Double) {
-        markers[playerMarkerId] = CommonMapMarker(
-            id = playerMarkerId,
-            type = CommonMapMarkerType.PLAYER_MARKER,
-            x = x,
-            z = z,
-            label = "My marker",
-            active = true,
-        )
-        visibleTypes.add(CommonMapMarkerType.PLAYER_MARKER)
-    }
+    fun isOwnMarker(marker: CommonMapMarker): Boolean =
+        marker.ownerUuid != null && marker.ownerUuid == Minecraft.getInstance().player?.uuid
 
     private fun MapMarkerDto.toMarker(): CommonMapMarker = CommonMapMarker(
         id = id,
@@ -74,5 +64,6 @@ object CommonMapClientState {
         z = z,
         label = name,
         active = active,
+        ownerUuid = ownerUuid,
     )
 }

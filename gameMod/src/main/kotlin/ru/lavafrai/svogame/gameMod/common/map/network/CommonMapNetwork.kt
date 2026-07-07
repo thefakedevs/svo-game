@@ -1,6 +1,7 @@
 package ru.lavafrai.svogame.gameMod.common.map.network
 
 import net.minecraft.server.level.ServerPlayer
+import ru.lavafrai.svogame.gameMod.common.map.PlayerMapMarkerRegistry
 import ru.lavafrai.svogame.gameMod.common.network.SvoGameNetwork
 
 object CommonMapNetwork {
@@ -59,6 +60,18 @@ object CommonMapNetwork {
                 }
             },
         )
+        SvoGameNetwork.registerServerbound(
+            type = SetPlayerMapMarkerC2SPacket::class.java,
+            encode = { message, buffer -> message.encode(buffer) },
+            decode = SetPlayerMapMarkerC2SPacket::decode,
+            handleServer = { packet, player -> PlayerMapMarkerRegistry.handleSet(player, packet) },
+        )
+        SvoGameNetwork.registerServerbound(
+            type = RemovePlayerMapMarkerC2SPacket::class.java,
+            encode = { message, buffer -> message.encode(buffer) },
+            decode = RemovePlayerMapMarkerC2SPacket::decode,
+            handleServer = { packet, player -> PlayerMapMarkerRegistry.handleRemove(player, packet) },
+        )
         registered = true
     }
 
@@ -104,5 +117,13 @@ object CommonMapNetwork {
             offset += length
         }
         SvoGameNetwork.sendToPlayer(player, MapImageEndS2CPacket(mapId, imageHash))
+    }
+
+    fun setPlayerMarker(mapId: String, x: Double, z: Double) {
+        SvoGameNetwork.sendToServer(SetPlayerMapMarkerC2SPacket(mapId, x, z))
+    }
+
+    fun removePlayerMarker(mapId: String) {
+        SvoGameNetwork.sendToServer(RemovePlayerMapMarkerC2SPacket(mapId))
     }
 }

@@ -9,7 +9,9 @@ import net.minecraft.resources.ResourceLocation
 import ru.lavafrai.svogame.gameMod.common.SvoGameIds
 import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarker
 import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarkerType
+import ru.lavafrai.svogame.gameMod.common.map.network.CommonMapNetwork
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -29,6 +31,10 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
     private var panY = 540.0
     private var panelScroll = 0.0
     private var draggingMap = false
+    private var pendingMapClick = false
+    private var mapClickX = 0.0
+    private var mapClickY = 0.0
+    private var mapClickMarker: CommonMapMarker? = null
     private var hoveredMarker: CommonMapMarker? = null
 
     override fun init() {
@@ -54,12 +60,11 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
 
     override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (button == 0 && isInsideMap(mouseX, mouseY)) {
-            draggingMap = true
-            return true
-        }
-        if (button == 1 && isInsideMap(mouseX, mouseY)) {
-            val world = screenToWorld(mouseX, mouseY)
-            CommonMapClientState.setPlayerMarker(world.first, world.second)
+            pendingMapClick = true
+            draggingMap = false
+            mapClickX = mouseX
+            mapClickY = mouseY
+            mapClickMarker = markerAt(mouseX, mouseY)
             return true
         }
         if (button == 0 && isInsidePanel(mouseX, mouseY)) {
@@ -72,15 +77,22 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
     }
 
     override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
-        if (button == 0 && draggingMap) {
+        if (button == 0 && pendingMapClick) {
+            if (!draggingMap) handleMapLeftClick(mapClickX, mapClickY, mapClickMarker)
+            pendingMapClick = false
             draggingMap = false
+            mapClickMarker = null
             return true
         }
         return super.mouseReleased(mouseX, mouseY, button)
     }
 
     override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, dragX: Double, dragY: Double): Boolean {
-        if (button == 0 && draggingMap) {
+        if (button == 0 && pendingMapClick) {
+            if (!draggingMap && (abs(mouseX - mapClickX) > DRAG_THRESHOLD || abs(mouseY - mapClickY) > DRAG_THRESHOLD)) {
+                draggingMap = true
+            }
+            if (!draggingMap) return true
             panX -= dragX / zoom
             panY -= dragY / zoom
             clampPan()
@@ -131,7 +143,7 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
         y += 10
         guiGraphics.drawString(font, "CONTROLS", contentX, y, 0xFFE0E0E0.toInt(), false)
         y += 16
-        listOf("LMB + drag - move", "Wheel - zoom", "RMB - set marker", "Esc - close").forEach { line ->
+        listOf("LMB - marker", "LMB + drag - move", "Wheel - zoom", "Esc - close").forEach { line ->
             guiGraphics.drawString(font, line, contentX, y, 0xFFB0B0B0.toInt(), false)
             y += 12
         }
@@ -228,9 +240,9 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
             if (sx !in mapLeft.toDouble()..mapRight.toDouble() || sy !in mapTop.toDouble()..mapBottom.toDouble()) continue
             val ix = sx.roundToInt()
             val iy = sy.roundToInt()
-            val color = if (marker.active) markerColor(marker.type) else 0xFF777777.toInt()
+            val color = if (marker.active) markerColor(marker) else 0xFF777777.toInt()
             drawMarkerIcon(guiGraphics, marker.type, ix, iy, color)
-            if (zoom >= 0.5) guiGraphics.drawString(font, marker.label, ix + 8, iy - 4, if (marker.active) 0xFFE8E8E8.toInt() else 0xFF999999.toInt(), true)
+            if (zoom >= 0.5) guiGraphics.drawString(font, markerLabel(marker), ix + 8, iy - 4, if (marker.active) 0xFFE8E8E8.toInt() else 0xFF999999.toInt(), true)
             val distance = sqrt((mouseX - sx) * (mouseX - sx) + (mouseY - sy) * (mouseY - sy))
             if (distance <= 8.0) hovered = marker
         }
@@ -290,8 +302,12 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
 
     private fun markerTooltip(marker: CommonMapMarker): List<Component> {
         val lines = mutableListOf<Component>()
-        lines += Component.literal(marker.label)
-        lines += Component.literal("Type: ${marker.type.displayName}")
+        if (marker.type == CommonMapMarkerType.PLAYER_MARKER) {
+            lines += Component.literal(if (CommonMapClientState.isOwnMarker(marker)) "Моя метка" else "Метка: ${marker.label}")
+        } else {
+            lines += Component.literal(marker.label)
+            lines += Component.literal("Type: ${marker.type.displayName}")
+        }
         lines += Component.literal("Coordinates: ${marker.x.roundToInt()}, ${marker.z.roundToInt()}")
         val player = Minecraft.getInstance().player
         if (player != null) {
@@ -301,6 +317,44 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
         }
         return lines
     }
+
+    private fun handleMapLeftClick(mouseX: Double, mouseY: Double, marker: CommonMapMarker?) {
+        if (marker != null) {
+            if (CommonMapClientState.isOwnMarker(marker)) {
+                CommonMapNetwork.removePlayerMarker(CommonMapClientState.mapId)
+            }
+            return
+        }
+        val world = screenToWorld(mouseX, mouseY)
+        CommonMapNetwork.setPlayerMarker(CommonMapClientState.mapId, world.first, world.second)
+    }
+
+    private fun markerAt(mouseX: Double, mouseY: Double): CommonMapMarker? {
+        val bounds = CommonMapClientState.bounds
+        var result: CommonMapMarker? = null
+        var bestDistance = Double.MAX_VALUE
+        for (marker in CommonMapClientState.markers.values) {
+            if (marker.type !in CommonMapClientState.visibleTypes) continue
+            val worldX = marker.x.coerceIn(bounds.minX.toDouble(), bounds.maxX.toDouble())
+            val worldZ = marker.z.coerceIn(bounds.minZ.toDouble(), bounds.maxZ.toDouble())
+            val sx = worldToScreenX(worldX)
+            val sy = worldToScreenY(worldZ)
+            if (sx !in mapLeft.toDouble()..mapRight.toDouble() || sy !in mapTop.toDouble()..mapBottom.toDouble()) continue
+            val distance = sqrt((mouseX - sx) * (mouseX - sx) + (mouseY - sy) * (mouseY - sy))
+            if (distance <= 8.0 && distance < bestDistance) {
+                result = marker
+                bestDistance = distance
+            }
+        }
+        return result
+    }
+
+    private fun markerLabel(marker: CommonMapMarker): String =
+        if (marker.type == CommonMapMarkerType.PLAYER_MARKER && CommonMapClientState.isOwnMarker(marker)) {
+            "Моя метка"
+        } else {
+            marker.label
+        }
 
     private fun worldToScreenX(worldX: Double): Double {
         val bounds = CommonMapClientState.bounds
@@ -361,6 +415,13 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
     private fun isInsideMap(mouseX: Double, mouseY: Double): Boolean = mouseX >= mapLeft && mouseX <= mapRight && mouseY >= mapTop && mouseY <= mapBottom
     private fun hasStaticMapTexture(): Boolean = Minecraft.getInstance().resourceManager.getResource(STATIC_MAP_TEXTURE).isPresent
 
+    private fun markerColor(marker: CommonMapMarker): Int =
+        if (marker.type == CommonMapMarkerType.PLAYER_MARKER && !CommonMapClientState.isOwnMarker(marker)) {
+            0xFF66CCFF.toInt()
+        } else {
+            markerColor(marker.type)
+        }
+
     private fun markerColor(type: CommonMapMarkerType): Int = when (type) {
         CommonMapMarkerType.EVACUATION -> 0xFF55DD55.toInt()
         CommonMapMarkerType.POINT_OF_INTEREST -> 0xFFD070FF.toInt()
@@ -375,5 +436,6 @@ class CommonMapScreen : Screen(Component.literal("Tactical Map")) {
         private const val LEGEND_ROW_HEIGHT = 18
         private const val MIN_ZOOM = 0.25
         private const val MAX_ZOOM = 3.0
+        private const val DRAG_THRESHOLD = 3.0
     }
 }

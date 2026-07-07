@@ -40,6 +40,7 @@ data class CommonMapMarker(
     val z: Double,
     val label: String,
     val active: Boolean = true,
+    val ownerUuid: UUID? = null,
 )
 
 data class CommonMapPoint(

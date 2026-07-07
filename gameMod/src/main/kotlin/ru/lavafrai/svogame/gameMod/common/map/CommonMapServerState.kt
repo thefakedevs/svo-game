@@ -11,19 +11,65 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 object CommonMapServerState {
+    private val markerProviders: MutableList<MapMarkerProvider> = mutableListOf(PlayerMapMarkerRegistry)
+    private val authorizedMapByPlayer: MutableMap<java.util.UUID, String> = hashMapOf()
+    private val lastBaseMarkers: MutableList<ru.lavafrai.svogame.gameMod.common.map.network.MapMarkerDto> = mutableListOf()
+    private val lastSentMarkersByPlayer: MutableMap<java.util.UUID, MapMarkersS2CPacket> = hashMapOf()
+
     fun metadata(server: MinecraftServer): CommonMapMetadata = CommonMapStorage.loadForClient(server) ?: CommonMapMetadata.fallback()
 
     fun sendSnapshotToPlayer(player: ServerPlayer, markers: MapMarkersS2CPacket = MapMarkersS2CPacket.empty()) {
         val metadata = metadata(player.server)
+        rememberBaseMarkers(markers)
+        authorizedMapByPlayer[player.uuid] = metadata.mapId
         CommonMapNetwork.sendDefinition(player, metadata.toPacket())
         CommonMapStorage.imageBytes(player.server, metadata)?.let { bytes ->
             CommonMapNetwork.sendImage(player, metadata.mapId, metadata.imageHash, bytes)
         }
-        CommonMapNetwork.sendMarkers(player, markers)
+        sendMarkers(player, markersFor(player), force = true)
     }
 
     fun broadcastMarkers(server: MinecraftServer, markers: MapMarkersS2CPacket) {
-        server.playerList.players.forEach { player -> CommonMapNetwork.sendMarkers(player, markers) }
+        rememberBaseMarkers(markers)
+        refreshMarkersForAll(server, force = true)
+    }
+
+    fun refreshMarkersForAll(server: MinecraftServer, force: Boolean = false) {
+        server.playerList.players.forEach { player -> refreshMarkersForPlayer(player, force) }
+    }
+
+    fun refreshMarkersForPlayer(player: ServerPlayer, force: Boolean = false) {
+        sendMarkers(player, markersFor(player), force)
+    }
+
+    fun canUseMap(player: ServerPlayer, mapId: String): Boolean =
+        authorizedMapByPlayer[player.uuid] == mapId && metadata(player.server).mapId == mapId
+
+    fun clearPlayer(player: ServerPlayer) {
+        authorizedMapByPlayer.remove(player.uuid)
+        lastSentMarkersByPlayer.remove(player.uuid)
+    }
+
+    fun clearAll() {
+        authorizedMapByPlayer.clear()
+        lastBaseMarkers.clear()
+        lastSentMarkersByPlayer.clear()
+    }
+
+    private fun rememberBaseMarkers(markers: MapMarkersS2CPacket) {
+        lastBaseMarkers.clear()
+        lastBaseMarkers += markers.markers
+    }
+
+    private fun markersFor(player: ServerPlayer): MapMarkersS2CPacket {
+        val providerMarkers = markerProviders.flatMap { provider -> provider.markersFor(player) }
+        return MapMarkersS2CPacket(lastBaseMarkers + providerMarkers)
+    }
+
+    private fun sendMarkers(player: ServerPlayer, packet: MapMarkersS2CPacket, force: Boolean) {
+        if (!force && lastSentMarkersByPlayer[player.uuid] == packet) return
+        lastSentMarkersByPlayer[player.uuid] = packet
+        CommonMapNetwork.sendMarkers(player, packet)
     }
 }
 

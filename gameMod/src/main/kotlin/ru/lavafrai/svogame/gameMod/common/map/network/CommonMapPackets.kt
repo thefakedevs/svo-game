@@ -53,6 +53,7 @@ data class MapMarkerDto(
     val y: Double,
     val z: Double,
     val active: Boolean,
+    val ownerUuid: UUID? = null,
 ) {
     fun encode(buffer: FriendlyByteBuf) {
         buffer.writeEnum(type)
@@ -62,18 +63,22 @@ data class MapMarkerDto(
         buffer.writeDouble(y)
         buffer.writeDouble(z)
         buffer.writeBoolean(active)
+        buffer.writeBoolean(ownerUuid != null)
+        ownerUuid?.let(buffer::writeUUID)
     }
 
     companion object {
-        fun decode(buffer: FriendlyByteBuf): MapMarkerDto = MapMarkerDto(
-            type = buffer.readEnum(CommonMapMarkerType::class.java),
-            id = buffer.readUUID(),
-            name = buffer.readUtf(),
-            x = buffer.readDouble(),
-            y = buffer.readDouble(),
-            z = buffer.readDouble(),
-            active = buffer.readBoolean(),
-        )
+        fun decode(buffer: FriendlyByteBuf): MapMarkerDto {
+            val type = buffer.readEnum(CommonMapMarkerType::class.java)
+            val id = buffer.readUUID()
+            val name = buffer.readUtf()
+            val x = buffer.readDouble()
+            val y = buffer.readDouble()
+            val z = buffer.readDouble()
+            val active = buffer.readBoolean()
+            val ownerUuid = if (buffer.readBoolean()) buffer.readUUID() else null
+            return MapMarkerDto(type, id, name, x, y, z, active, ownerUuid)
+        }
     }
 }
 
@@ -152,6 +157,40 @@ data class MapImageEndS2CPacket(
         fun decode(buffer: FriendlyByteBuf): MapImageEndS2CPacket = MapImageEndS2CPacket(
             mapId = buffer.readUtf(),
             imageHash = buffer.readUtf(),
+        )
+    }
+}
+
+data class SetPlayerMapMarkerC2SPacket(
+    val mapId: String,
+    val x: Double,
+    val z: Double,
+) {
+    fun encode(buffer: FriendlyByteBuf) {
+        buffer.writeUtf(mapId)
+        buffer.writeDouble(x)
+        buffer.writeDouble(z)
+    }
+
+    companion object {
+        fun decode(buffer: FriendlyByteBuf): SetPlayerMapMarkerC2SPacket = SetPlayerMapMarkerC2SPacket(
+            mapId = buffer.readUtf(),
+            x = buffer.readDouble(),
+            z = buffer.readDouble(),
+        )
+    }
+}
+
+data class RemovePlayerMapMarkerC2SPacket(
+    val mapId: String,
+) {
+    fun encode(buffer: FriendlyByteBuf) {
+        buffer.writeUtf(mapId)
+    }
+
+    companion object {
+        fun decode(buffer: FriendlyByteBuf): RemovePlayerMapMarkerC2SPacket = RemovePlayerMapMarkerC2SPacket(
+            mapId = buffer.readUtf(),
         )
     }
 }

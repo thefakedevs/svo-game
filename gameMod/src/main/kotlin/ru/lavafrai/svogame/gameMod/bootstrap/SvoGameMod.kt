@@ -18,6 +18,7 @@ import ru.lavafrai.svogame.gameMod.bootstrap.controllers.MatchController
 import ru.lavafrai.svogame.gameMod.common.SvoGameIds
 import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
 import ru.lavafrai.svogame.gameMod.common.config.loadConfig
+import ru.lavafrai.svogame.gameMod.common.map.CommonMapGameRules
 import ru.lavafrai.svogame.gameMod.common.moderate.ModeratorListener
 import ru.lavafrai.svogame.gameMod.common.network.SvoGameNetwork
 import ru.lavafrai.svogame.gameMod.ctf.content.CtfContent
@@ -45,6 +46,7 @@ class SvoGameMod {
         CtfContent.register(modBus)
         SvoexContent.register(modBus)
         SvoGameNetwork.register()
+        CommonMapGameRules.register()
         CtfBoundaryNetwork.register()
         SvoexSpectatorNetwork.register()
         CommonMapNetwork.register()
