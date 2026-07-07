@@ -9,7 +9,7 @@
   "block.svoex.reinforced_glass": "SVOEX Укрепленное стекло",
   "itemGroup.svoex.blocks": "SVOEX Блоки",
   "item.svoex.dog_tag": "SVOEX ?????",
-  "item.svoex.extraction_map": "SVOEX Extraction Map",
+  "item.svoex.extraction_map": "Тактическая карта",
   "svoex.map.title": "Extraction Map",
   "svoex.map.tooltip": "Right-click to open the tactical extraction map.",
   "svoex.map.error.not_active": "Extraction is not active.",
