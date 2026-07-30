@@ -39,6 +39,7 @@ class CtfBoundaryUseCase(
         val zone = current.game.mapInfo.bounds
         val timeoutMillis = timeoutMillis()
         val now = Clock.System.now().toEpochMilliseconds()
+        val shouldSynchronizeAllPlayers = tickCounter % FULL_SYNC_INTERVAL_TICKS == 0
         val onlinePlayers = current.game.players.mapNotNull { playerId ->
             server.playerList.getPlayer(playerId.uuid)
         }
@@ -47,6 +48,9 @@ class CtfBoundaryUseCase(
         for (player in onlinePlayers) {
             if (!shouldCheck(player) || isInsideZone(player, zone)) {
                 clearWarning(player, timeoutMillis)
+                if (shouldSynchronizeAllPlayers) {
+                    CtfBoundaryNetwork.sendToPlayer(player, inactivePacket(timeoutMillis))
+                }
                 continue
             }
 
@@ -66,7 +70,7 @@ class CtfBoundaryUseCase(
                 continue
             }
 
-            if (warning.shouldSendPacket(now)) {
+            if (shouldSynchronizeAllPlayers || warning.shouldSendPacket(now)) {
                 CtfBoundaryNetwork.sendToPlayer(
                     player,
                     CtfBoundaryStatePacket(
@@ -80,6 +84,16 @@ class CtfBoundaryUseCase(
         }
 
         warnings.keys.removeIf { it !in onlineUuids }
+
+        if (shouldSynchronizeAllPlayers) {
+            val gamePlayerUuids = onlineUuids
+            server.playerList.players
+                .asSequence()
+                .filter { player -> player.uuid !in gamePlayerUuids }
+                .forEach { player ->
+                    CtfBoundaryNetwork.sendToPlayer(player, inactivePacket(timeoutMillis))
+                }
+        }
     }
 
     fun clear() {
@@ -186,6 +200,7 @@ class CtfBoundaryUseCase(
 
     private companion object {
         const val CHECK_INTERVAL_TICKS = 5
+        const val FULL_SYNC_INTERVAL_TICKS = 5 * 20
         const val PACKET_INTERVAL_MILLIS = 250L
         const val MILLIS_PER_SECOND = 1_000L
         const val MAX_TIMEOUT_SECONDS = 24L * 60L * 60L
