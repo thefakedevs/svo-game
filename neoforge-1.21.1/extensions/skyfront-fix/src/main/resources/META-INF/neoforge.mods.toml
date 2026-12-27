@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0"
+[[mods]]
+modId="svoskyfix"
+version="0.1.1"
+displayName="SvoCraft Skyfront Render Fix"
+displayTest="IGNORE_ALL_VERSION"
+description="Fix Skyfront 1.6.0 flame and glow layers and the drone detector feed with Iris shaders."
+[[mixins]]
+config="svoskyfix.mixins.json"
+[[dependencies.svoskyfix]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.svoskyfix]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.svoskyfix]]
+modId="skyfront"
+type="required"
+versionRange="[1.6.0]"
+ordering="AFTER"
+side="CLIENT"

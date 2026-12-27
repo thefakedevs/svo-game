@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "svoex:block/loot_container"
+    },
+    "facing=east": {
+      "model": "svoex:block/loot_container",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "svoex:block/loot_container",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "svoex:block/loot_container",
+      "y": 270
+    }
+  }
+}

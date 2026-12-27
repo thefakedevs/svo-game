@@ -1,0 +1,50 @@
+{
+  "maps": [
+    {
+      "id": "trigger_training",
+      "archivePath": "maps/trigger_training.zip",
+      "extractPath": "world",
+      "bounds": { "dimension": "minecraft:overworld", "x1": -500, "y1": -64, "z1": -500, "x2": 500, "y2": 319, "z2": 500 },
+      "safezones": [
+        { "dimension": "minecraft:overworld", "x1": -330, "y1": -64, "z1": -20, "x2": -290, "y2": 319, "z2": 20 },
+        { "dimension": "minecraft:overworld", "x1": 290, "y1": -64, "z1": -20, "x2": 330, "y2": 319, "z2": 20 },
+        { "dimension": "minecraft:overworld", "x1": -20, "y1": -64, "z1": 290, "x2": 20, "y2": 319, "z2": 330 }
+      ],
+      "team_zones": {
+        "blue": {
+          "forbidden_zones": [
+            { "dimension": "minecraft:overworld", "x1": 290, "y1": -64, "z1": -20, "x2": 330, "y2": 319, "z2": 20 },
+            { "dimension": "minecraft:overworld", "x1": -20, "y1": -64, "z1": 290, "x2": 20, "y2": 319, "z2": 330 }
+          ]
+        },
+        "red": {
+          "forbidden_zones": [
+            { "dimension": "minecraft:overworld", "x1": -330, "y1": -64, "z1": -20, "x2": -290, "y2": 319, "z2": 20 },
+            { "dimension": "minecraft:overworld", "x1": -20, "y1": -64, "z1": 290, "x2": 20, "y2": 319, "z2": 330 }
+          ]
+        },
+        "green": {
+          "forbidden_zones": [
+            { "dimension": "minecraft:overworld", "x1": -330, "y1": -64, "z1": -20, "x2": -290, "y2": 319, "z2": 20 },
+            { "dimension": "minecraft:overworld", "x1": 290, "y1": -64, "z1": -20, "x2": 330, "y2": 319, "z2": 20 }
+          ]
+        }
+      },
+      "trigger": {
+        "dimension": "minecraft:overworld",
+        "centerX": 0,
+        "centerZ": 0,
+        "areaSize": 200,
+        "triggerSize": 40,
+        "speed": 1,
+        "pauseSeconds": 300,
+        "travelSeconds": 120,
+        "spawns": {
+          "blue": { "dimension": "minecraft:overworld", "x": -310, "y": 64, "z": 0 },
+          "red": { "dimension": "minecraft:overworld", "x": 310, "y": 64, "z": 0 },
+          "green": { "dimension": "minecraft:overworld", "x": 0, "y": 64, "z": 310 }
+        }
+      }
+    }
+  ]
+}

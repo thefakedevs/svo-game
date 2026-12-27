@@ -1,0 +1,91 @@
+{
+  "chat.type.svocraft.channel": "%s <%s> %s",
+  "item.svocraft.map": "Tactical Map",
+  "key.categories.svocraft": "SvoCraft",
+  "key.svocraft.map": "Open or close tactical map",
+  "svocraft.map.hotkey_disabled": "The map shortcut is disabled here",
+  "item.svocraft.map.tooltip": "Right-click to open the team map",
+  "notification.game_started.title": "Game Started!",
+  "notification.game_started.subtitle": "Good luck and have fun!",
+  "notification.game_started.gogogo": "Go go go!",
+  "notification.game.ends": "Game ends at %s UTC+3",
+
+  "notification.defense_win_by_timeout.title": "Time's Up!",
+  "notification.defense_win_by_timeout.subtitle": "Defense wins by timeout.",
+
+  "notification.five_minutes_to_preparation_end.title": "5 minutes to Preparation End",
+  "notification.five_minutes_to_preparation_end.subtitle": "Don't forget to set the flag!",
+
+  "notification.five_minutes_to_game_end.title": "Only 5 minutes left",
+  "notification.five_minutes_to_game_end.subtitle": "Try harder xD",
+
+  "bossbar.preparation.text": "Until the end of preparation: ",
+  "bossbar.preparation.text_replace": "Until the end of preparation: %s",
+
+  "bossbar.game.text": "Until the end of the game: ",
+  "bossbar.game.text_replace": "Until the end of the game:  %s",
+
+  "notification.flag_raised.title": "%s Team raised the flag!",
+  "notification.flag_raised.subtitle": "Player: %s",
+
+  "notification.flag_dropped.title": "%s Team dropped the flag!",
+  "notification.flag_dropped.subtitle": "Player: %s",
+
+  "notification.team_victory.attack": "%s Team wins!",
+  "notification.team_victory.defense": "%s Team wins!",
+  "notification.team_victory.generic": "%s wins!",
+
+  "svocraft.team.attack": "Attack",
+  "svocraft.team.defence": "Defense",
+  "svocraft.team.spectator": "Spectators",
+
+  "block.svocraft.flag_stand": "Flag Stand",
+  "item.svocraft.flag_stand": "Flag Stand",
+  "entity.svocraft.flag": "Flag",
+
+  "overtime.started": "§c§lOVERTIME! §r§7Carry the flag, otherwise the attack will lose!",
+
+  "bossbar.overtime.text": "§c§lOVERTIME",
+  "bossbar.overtime.time_ended": "§4§lOVERTIME (TIME'S UP)",
+
+  "safezone.blockplace.denied": "You cannot place blocks in this zone",
+
+  "svocraft.map.short": "Map",
+  "svocraft.map.north": "N",
+  "svocraft.map.layers": "Layers",
+  "svocraft.map.grid": "Grid",
+  "svocraft.map.teammate": "Teammates",
+  "svocraft.map.players": "All players",
+  "svocraft.map.vehicle": "Vehicles",
+  "svocraft.map.observer": "Observer map",
+  "svocraft.map.personal": "Personal pin",
+  "svocraft.map.player_marker": "Team pins",
+  "svocraft.map.evacuation": "Evacuation",
+  "svocraft.map.point_of_interest": "Landmarks",
+  "svocraft.map.container": "Containers",
+  "svocraft.map.squad": "Squad",
+  "svocraft.map.enemy_activity": "Enemy activity",
+  "svocraft.map.place": "Pin",
+  "svocraft.map.remove": "Remove",
+  "svocraft.map.teleport": "Teleport",
+  "svocraft.map.teleport_loading": "Checking destination…",
+  "svocraft.map.teleport_unsafe": "Unsafe destination. Choose clear, dry ground.",
+  "svocraft.map.teleport_unavailable": "Teleport unavailable.",
+  "svocraft.map.teleport_dismount": "Dismount before teleporting.",
+  "svocraft.map.teleport_wait": "Please wait a moment.",
+  "svocraft.map.right": "RMB",
+  "svocraft.map.left": "LMB",
+  "svocraft.map.drag": "Hold LMB",
+  "svocraft.map.move": "Pan",
+  "svocraft.map.wheel": "Wheel",
+  "svocraft.map.zoom": "Zoom",
+  "svocraft.map.close": "Close",
+  "svocraft.map.distance": "%s m away",
+  "svocraft.map.meters": "%s m",
+  "svocraft.map.image.missing": "No terrain image",
+  "svocraft.map.image.cached": "Map loaded from cache",
+  "svocraft.map.image.waiting": "Loading map…",
+  "svocraft.map.image.downloading": "Loading map %s%%",
+  "svocraft.map.image.invalid": "Could not verify map image",
+  "svocraft.map.image.loaded": "Map loaded"
+}

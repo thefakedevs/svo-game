@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "dev.svocraft.mcsp.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["AnimationData", "Tos1aGeoEntity", "Tos1aDamage"],
+  "injectors": { "defaultRequire": 1 }
+}

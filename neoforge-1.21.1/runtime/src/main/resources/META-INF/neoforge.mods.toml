@@ -1,0 +1,23 @@
+modLoader="kotlinforforge"
+loaderVersion="[5,6)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="svoruntime"
+version="1.2.0-test.3"
+displayName="SVO Runtime"
+authors="TheFakeDevs"
+
+[[dependencies.svoruntime]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.svoruntime]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"

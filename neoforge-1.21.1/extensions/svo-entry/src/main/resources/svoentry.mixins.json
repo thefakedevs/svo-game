@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.lavafrai.svocraft.entry.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ConfigurationQueryMixin", "OptionsMixin", "KeyMappingMixin", "QuickPlayMixin", "SuppressionConfigMixin", "SbwParticleMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,5 @@
+[rewards]
+fragReward = 2000
+triggerReward = 2000
+triggerAreaReward = 200
+teamkillPenalty = 4000

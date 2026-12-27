@@ -1,0 +1,38 @@
+package ru.lavafrai.svogame.gameMod.shared.api.events
+
+import net.neoforged.bus.api.Event
+import ru.lavafrai.svogame.shared.models.SvoTeam
+import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+
+/**
+ * Base class for all SvO Game events.
+ */
+abstract class SvoGameEvent : Event()
+
+/**
+ * Fired when a game starts (transitions to PREPARATION or GAME phase from IDLE).
+ */
+class GameStartedEvent(val game: OngoingGame) : SvoGameEvent()
+
+/**
+ * Fired when a game is resumed from storage during mod initialization.
+ */
+class GameResumedEvent(val game: OngoingGame) : SvoGameEvent()
+
+/**
+ * Fired when the game phase changes (e.g. PREPARATION -> GAME, GAME -> OVERTIME).
+ */
+class GamePhaseChangedEvent(
+    val game: OngoingGame,
+    val oldPhase: String,
+    val newPhase: String
+) : SvoGameEvent()
+
+/**
+ * Fired when the game ends.
+ */
+class GameEndedEvent(
+    val game: OngoingGame,
+    val winner: SvoTeam?
+) : SvoGameEvent()
+

@@ -1,0 +1,7 @@
+{
+  "svoentry.connect": "Connect",
+  "svoentry.reconnect": "Reconnect",
+  "svoentry.pending": "Connecting to SvoCraft…",
+  "svoentry.blocked": "Multiplayer is unavailable for this account.",
+  "svoentry.quit": "Quit game"
+}

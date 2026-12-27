@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "svoex:block/extraction_zone_marker"
+    },
+    "facing=east": {
+      "model": "svoex:block/extraction_zone_marker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "svoex:block/extraction_zone_marker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "svoex:block/extraction_zone_marker",
+      "y": 270
+    }
+  }
+}

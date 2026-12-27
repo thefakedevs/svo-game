@@ -1,0 +1,10 @@
+{
+  "chat": {
+    "translation_key": "chat.type.svocraft.channel",
+    "parameters": ["target", "sender", "content"]
+  },
+  "narration": {
+    "translation_key": "chat.type.svocraft.channel",
+    "parameters": ["target", "sender", "content"]
+  }
+}

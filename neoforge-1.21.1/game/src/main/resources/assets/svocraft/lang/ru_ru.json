@@ -1,0 +1,91 @@
+{
+  "chat.type.svocraft.channel": "%s <%s> %s",
+  "item.svocraft.map": "Тактическая карта",
+  "key.categories.svocraft": "SvoCraft",
+  "key.svocraft.map": "Открыть или закрыть тактическую карту",
+  "svocraft.map.hotkey_disabled": "Открытие карты по клавише здесь отключено",
+  "item.svocraft.map.tooltip": "ПКМ — открыть карту команды",
+  "notification.game_started.title": "Игра началась!",
+  "notification.game_started.subtitle": "Удачи и приятной игры!",
+  "notification.game_started.gogogo": "Go go go!",
+  "notification.game.ends": "Игра закончится в %s по МСК",
+
+  "notification.defense_win_by_timeout.title": "Время вышло!",
+  "notification.defense_win_by_timeout.subtitle": "Оборона победила по таймеру.",
+
+  "notification.five_minutes_to_preparation_end.title": "До конца подготовки осталось 5 минут",
+  "notification.five_minutes_to_preparation_end.subtitle": "Не забудьте поставить флаг!",
+
+  "notification.five_minutes_to_game_end.title": "До конца игры осталось 5 минут",
+  "notification.five_minutes_to_game_end.subtitle": "Победа близко, поднажмите",
+
+  "bossbar.preparation.text": "До конца подготовки: ",
+  "bossbar.preparation.text_replace": "До конца подготовки: %s",
+
+  "bossbar.game.text": "До конца игры: ",
+  "bossbar.game.text_replace": "До конца игры:  %s",
+
+  "notification.flag_raised.title": "Команда %s подняла флаг!",
+  "notification.flag_raised.subtitle": "Игрок: %s",
+
+  "notification.flag_dropped.title": "Команда %s уронила флаг!",
+  "notification.flag_dropped.subtitle": "Игрок: %s",
+
+  "notification.team_victory.attack": "Команда %s победила!",
+  "notification.team_victory.defense": "Команда %s победила!",
+  "notification.team_victory.generic": "%s победили!",
+
+  "svocraft.team.attack": "Атака",
+  "svocraft.team.defence": "Оборона",
+  "svocraft.team.spectator": "Зрители",
+
+  "block.svocraft.flag_stand": "Подставка для флага",
+  "item.svocraft.flag_stand": "Подставка для флага",
+  "entity.svocraft.flag": "Флаг",
+
+  "overtime.started": "§c§lОВЕРТАЙМ! §r§7Донесите флаг иначе атака проиграет!",
+
+  "bossbar.overtime.text": "§c§lДополнительное время",
+  "bossbar.overtime.time_ended": "§4§lДополнительное время (ВРЕМЯ ИСТЕКЛО)",
+
+  "safezone.blockplace.denied": "В этой зоне нельзя ставить блоки",
+
+  "svocraft.map.short": "Карта",
+  "svocraft.map.north": "С",
+  "svocraft.map.layers": "Слои",
+  "svocraft.map.grid": "Сетка",
+  "svocraft.map.teammate": "Союзники",
+  "svocraft.map.players": "Бойцы всех сторон",
+  "svocraft.map.vehicle": "Техника",
+  "svocraft.map.observer": "Наблюдение",
+  "svocraft.map.personal": "Личная метка",
+  "svocraft.map.player_marker": "Метки команды",
+  "svocraft.map.evacuation": "Эвакуация",
+  "svocraft.map.point_of_interest": "Ориентиры",
+  "svocraft.map.container": "Контейнеры",
+  "svocraft.map.squad": "Отряд",
+  "svocraft.map.enemy_activity": "Противник",
+  "svocraft.map.place": "Метка",
+  "svocraft.map.remove": "Снять",
+  "svocraft.map.teleport": "Телепорт",
+  "svocraft.map.teleport_loading": "Проверка точки…",
+  "svocraft.map.teleport_unsafe": "Опасная точка. Выберите сухое свободное место.",
+  "svocraft.map.teleport_unavailable": "Телепорт сейчас недоступен.",
+  "svocraft.map.teleport_dismount": "Для телепорта выйдите из техники.",
+  "svocraft.map.teleport_wait": "Подождите немного.",
+  "svocraft.map.right": "ПКМ",
+  "svocraft.map.left": "ЛКМ",
+  "svocraft.map.drag": "Зажать ЛКМ",
+  "svocraft.map.move": "Сдвиг",
+  "svocraft.map.wheel": "Колесо",
+  "svocraft.map.zoom": "Масштаб",
+  "svocraft.map.close": "Закрыть",
+  "svocraft.map.distance": "До цели %s м",
+  "svocraft.map.meters": "%s м",
+  "svocraft.map.image.missing": "Нет снимка местности",
+  "svocraft.map.image.cached": "Карта загружена из кэша",
+  "svocraft.map.image.waiting": "Загрузка карты…",
+  "svocraft.map.image.downloading": "Загрузка карты %s%%",
+  "svocraft.map.image.invalid": "Не удалось проверить изображение карты",
+  "svocraft.map.image.loaded": "Карта загружена"
+}

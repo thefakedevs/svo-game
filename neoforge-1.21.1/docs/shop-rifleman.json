@@ -1,0 +1,14 @@
+{
+  "id": "rifleman",
+  "type": "kit",
+  "displayItem": "minecraft:chest",
+  "displayName": "Набор стрелка",
+  "displayLore": ["АК-47, 30 патронов, 4 хлеба и железный шлем"],
+  "price": 200,
+  "items": [
+    { "slot": "hotbar.0", "item": "superbwarfare:ak_47" },
+    { "slot": "hotbar.1", "item": "superbwarfare:rifle_ammo", "count": 30 },
+    { "slot": "hotbar.2", "item": "minecraft:bread", "count": 4 },
+    { "slot": "armor.head", "item": "minecraft:iron_helmet" }
+  ]
+}

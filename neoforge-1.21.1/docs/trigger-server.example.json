@@ -1,0 +1,12 @@
+{
+  "enabled": true,
+  "testMode": true,
+  "singleplayerDevelopment": true,
+  "trigger": {
+    "preparationSeconds": 300,
+    "timeoutSeconds": 7200,
+    "scoreLimit": 600,
+    "pointSeconds": 2,
+    "payoutSeconds": 20
+  }
+}

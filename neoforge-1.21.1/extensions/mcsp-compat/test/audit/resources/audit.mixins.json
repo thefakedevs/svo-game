@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8.7","package":"dev.svocraft.test.mixin","compatibilityLevel":"JAVA_21","client":["AuditRender"],"injectors":{"defaultRequire":1}}

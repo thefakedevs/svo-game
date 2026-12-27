@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="svoobserve"
+version="1.0.0"
+displayName="SvoCraft Observe"
+authors="TheFakeDevs"
+description="Dedicated server tick and connection health in the standard Minecraft log."
+
+[[dependencies.svoobserve]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="SERVER"
+
+[[dependencies.svoobserve]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="SERVER"

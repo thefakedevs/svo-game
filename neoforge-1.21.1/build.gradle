@@ -1,0 +1,26 @@
+repositories { mavenCentral() }
+configurations {
+    compiler
+    serialization { transitive = false }
+    bundled
+    proxyLibs
+}
+dependencies {
+    compiler 'org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21'
+    serialization 'org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.4.21'
+    bundled 'io.insert-koin:koin-core-jvm:3.5.6'
+    bundled 'io.ktor:ktor-client-cio-jvm:2.3.12'
+    bundled 'org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.6.0'
+    bundled 'redis.clients:jedis:5.1.0'
+    proxyLibs 'com.squareup.okhttp3:okhttp:4.12.0'
+}
+tasks.register('prepareDeps', Copy) {
+    into layout.buildDirectory.dir('deps')
+    from(configurations.proxyLibs) { into 'proxy'; include 'okhttp-*.jar','okio-jvm-*.jar' }
+    from(configurations.compiler) { into 'compiler' }
+    from(configurations.serialization) { into 'plugin' }
+    from(configurations.bundled) {
+        into 'runtime'
+        exclude 'kotlin-*.jar','kotlinx-coroutines-*.jar','kotlinx-serialization-*.jar','annotations-*.jar','slf4j-*.jar','gson-*.jar'
+    }
+}

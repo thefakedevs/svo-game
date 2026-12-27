@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "svoex:item/dog_tag"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "svoex:dog_tag_state": 0.1
+      },
+      "model": "svoex:item/dog_tag_teammate"
+    },
+    {
+      "predicate": {
+        "svoex:dog_tag_state": 0.2
+      },
+      "model": "svoex:item/dog_tag_offline"
+    },
+    {
+      "predicate": {
+        "svoex:dog_tag_state": 0.3
+      },
+      "model": "svoex:item/dog_tag_unknown"
+    },
+    {
+      "predicate": {
+        "svoex:dog_tag_state": 0.4
+      },
+      "model": "svoex:item/dog_tag_squad_wipe"
+    }
+  ]
+}

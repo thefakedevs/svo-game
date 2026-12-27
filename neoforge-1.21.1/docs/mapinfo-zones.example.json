@@ -1,0 +1,35 @@
+{
+  "type": "success",
+  "map_id": "training",
+  "archive_path": "maps/training.zip",
+  "extract_path": "world",
+  "attack_respawn": {"dimension":"overworld","x":-96,"y":64,"z":0},
+  "defense_respawn": {"dimension":"overworld","x":96,"y":64,"z":0},
+  "attackRespawnZone": {"dimension":"overworld","x1":-104,"y1":60,"z1":-8,"x2":-88,"y2":72,"z2":8},
+  "bounds": {"dimension":"overworld","x1":-128,"y1":-64,"z1":-128,"x2":127,"y2":319,"z2":127},
+  "safezones": [
+    {"dimension":"overworld","x1":-104,"y1":60,"z1":-8,"x2":-88,"y2":72,"z2":8},
+    {"dimension":"overworld","x1":88,"y1":60,"z1":-8,"x2":104,"y2":72,"z2":8}
+  ],
+  "forbidden_zones": [
+    {"dimension":"overworld","x1":-4,"y1":-64,"z1":48,"x2":4,"y2":319,"z2":55}
+  ],
+  "team_zones": {
+    "attack": {
+      "bounds": [
+        {"dimension":"overworld","x1":-128,"y1":-64,"z1":-128,"x2":112,"y2":319,"z2":127}
+      ],
+      "forbidden_zones": [
+        {"dimension":"overworld","x1":80,"y1":-64,"z1":-16,"x2":112,"y2":319,"z2":16}
+      ]
+    },
+    "defense": {
+      "bounds": [
+        {"dimension":"overworld","x1":-112,"y1":-64,"z1":-128,"x2":127,"y2":319,"z2":127}
+      ],
+      "forbidden_zones": [
+        {"dimension":"overworld","x1":-112,"y1":-64,"z1":-16,"x2":-80,"y2":319,"z2":16}
+      ]
+    }
+  }
+}

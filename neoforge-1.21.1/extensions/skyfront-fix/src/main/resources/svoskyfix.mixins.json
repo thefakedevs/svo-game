@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "dev.svocraft.skyfix.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["JetFlamesMixin", "DetectorFeedMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

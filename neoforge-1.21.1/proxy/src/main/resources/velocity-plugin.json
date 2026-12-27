@@ -1,0 +1,8 @@
+{
+  "id": "svo-velocity-plugin",
+  "name": "svo-velocity-plugin",
+  "version": "1.2.0-test.5",
+  "main": "ru.lavafrai.svogame.velocity.SvoVelocityPlugin",
+  "authors": ["SvoCraft"],
+  "dependencies": [{"id":"miniplaceholders","optional":true}]
+}

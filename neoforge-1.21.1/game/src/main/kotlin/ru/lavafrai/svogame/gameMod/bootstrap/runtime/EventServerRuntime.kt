@@ -1,0 +1,660 @@
+package ru.lavafrai.svogame.gameMod.bootstrap.runtime
+
+import com.mojang.logging.LogUtils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import java.io.File
+import kotlinx.coroutines.cancel
+import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.scores.ScoreHolder
+import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.tick.ServerTickEvent
+import net.neoforged.neoforge.event.server.ServerStoppingEvent
+import net.neoforged.bus.api.SubscribeEvent
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import ru.lavafrai.svogame.gameMod.bootstrap.SvoGameMod
+import ru.lavafrai.svogame.gameMod.bootstrap.controllers.MatchController
+import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
+import ru.lavafrai.svogame.gameMod.common.network.EventServerCommandRouter
+import ru.lavafrai.svogame.gameMod.common.network.NetworkConnector
+import ru.lavafrai.svogame.gameMod.common.restarter.ServerRestarter
+import ru.lavafrai.svogame.gameMod.common.startup.StartupConnector
+import ru.lavafrai.svogame.gameMod.common.startup.BoundaryCatalog
+import ru.lavafrai.svogame.gameMod.ctf.entity.FlagListener
+import ru.lavafrai.svogame.gameMod.ctf.listeners.CtfServerGameListener
+import ru.lavafrai.svogame.gameMod.ctf.listeners.OvertimeGameListener
+import ru.lavafrai.svogame.gameMod.ctf.listeners.SafezoneListener
+import ru.lavafrai.svogame.gameMod.ctf.listeners.TeamListener
+import ru.lavafrai.svogame.gameMod.ctf.model.GamePhase
+import ru.lavafrai.svogame.gameMod.ctf.model.ctfState
+import ru.lavafrai.svogame.gameMod.ctf.usecases.CtfMatchRuntimeCoordinator
+import ru.lavafrai.svogame.gameMod.shared.api.events.GameEndedEvent
+import ru.lavafrai.svogame.gameMod.shared.api.events.GameResumedEvent
+import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
+import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
+import ru.lavafrai.svogame.gameMod.shared.lifecycle.MatchCompletionUseCase
+import ru.lavafrai.svogame.gameMod.shared.lifecycle.MatchLifecycleUseCase
+import ru.lavafrai.svogame.gameMod.shared.lifecycle.MatchStateStore
+import ru.lavafrai.svogame.gameMod.shared.modes.ActiveModeGuard
+import ru.lavafrai.svogame.gameMod.shared.modes.EventServerCapabilitiesPublisher
+import ru.lavafrai.svogame.gameMod.shared.modes.GameModeRegistry
+import ru.lavafrai.svogame.gameMod.shared.platform.MinecraftServerDispatcher
+import ru.lavafrai.svogame.gameMod.shared.platform.ServerBossBarTask
+import ru.lavafrai.svogame.gameMod.shared.platform.ServerNotificationGateway
+import ru.lavafrai.svogame.gameMod.svoex.channel.SvoexChannelListener
+import ru.lavafrai.svogame.gameMod.svoex.listeners.SvoexDogTagListener
+import ru.lavafrai.svogame.gameMod.svoex.model.extractionState
+import ru.lavafrai.svogame.gameMod.svoex.listeners.SvoexSpectatorListener
+import ru.lavafrai.svogame.gameMod.common.map.CommonMapServerState
+import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionMatchRuntimeCoordinator
+import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionPhaseSkipResult
+import ru.lavafrai.svogame.gameMod.svoex.usecases.ExtractionPhaseSnapshot
+import ru.lavafrai.svogame.shared.models.Coordinates
+import ru.lavafrai.svogame.shared.models.MapInfoResult
+import ru.lavafrai.svogame.shared.models.SvoTeam
+import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
+import ru.lavafrai.svogame.shared.models.requests.EditStopRequest
+import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
+import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
+import kotlinx.datetime.Clock
+import ru.lavafrai.svogame.gameMod.trigger.TriggerMode
+import net.minecraft.network.chat.Component
+import net.neoforged.neoforge.event.entity.player.PlayerEvent
+import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent
+import ru.lavafrai.svogame.gameMod.common.bounds.MatchBoundary
+import ru.lavafrai.svogame.gameMod.trigger.TriggerMatch
+import ru.lavafrai.svogame.shared.models.match.MatchResult
+import ru.lavafrai.svogame.shared.models.match.TriggerSides
+
+/** Owns lifecycle, networking and the active mode on one event server. */
+class EventServerRuntime(
+    val server: MinecraftServer,
+    private val controller: MatchController,
+) : KoinComponent {
+    private val logger = LogUtils.getLogger()
+    private val runtimeJob = SupervisorJob()
+    private val scope = CoroutineScope(runtimeJob + MinecraftServerDispatcher(server))
+    private val restarter by inject<ServerRestarter>()
+    private val startup by inject<StartupConnector>()
+    private val network by inject<NetworkConnector>()
+    private val capabilitiesPublisher by inject<EventServerCapabilitiesPublisher>()
+    private val config by inject<ServerConfig>()
+    private val transportScope by inject<CoroutineScope>()
+    private val stateStore = MatchStateStore()
+
+    var state: GameServerState
+        get() = stateStore.require()
+        private set(value) = stateStore.replace(value)
+
+    val teams by inject<TeamManager>()
+    val notification by inject<ServerNotificationGateway>()
+
+    private val boundary by lazy { MatchBoundary(server, config, logger) }
+    private var trigger: TriggerMatch? = null
+    private var preparedTrigger: ru.lavafrai.svogame.shared.models.match.MatchBootSpec? = null
+    val currentTrigger: TriggerMatch? get() = trigger
+
+    private val lifecycle = MatchLifecycleUseCase(
+        stateStore = stateStore,
+        logger = logger,
+        persistState = network::storeState,
+        clearPersistedState = network::clearState,
+        publishCapabilities = capabilitiesPublisher::publish,
+        postEvent = NeoForge.EVENT_BUS::post,
+        phaseName = { inGame ->
+            if (inGame.game.modeId == GameModeIds.TRIGGER) {
+                TriggerMode.phase(inGame)
+            } else inGame.ctfState?.phase?.name ?: inGame.extractionState?.phase?.name
+        },
+    )
+    private val bossBarTask = ServerBossBarTask(server)
+    private val matchCompletion by lazy {
+        MatchCompletionUseCase(
+            scope = scope,
+            logger = logger,
+            currentState = { state },
+            announceOutcome = ::announceMatchOutcome,
+            beforeTransitionToIdle = {},
+            postGameEnded = { game, winner -> NeoForge.EVENT_BUS.post(GameEndedEvent(game, winner)) },
+            transitionToIdle = { turnState(GameServerState.Idle) },
+            respondGameFinished = network::respondGameFinished,
+        )
+    }
+    private val ctfRuntime by lazy {
+        CtfMatchRuntimeCoordinator(
+            scope = scope,
+            server = server,
+            teams = teams,
+            logger = logger,
+            notification = notification,
+            bossBars = bossBarTask,
+            state = { state },
+            transition = ::turnState,
+            finish = ::finishGame,
+            postFlagStandUpdated = NeoForge.EVENT_BUS::post,
+        )
+    }
+    private val extractionRuntime by lazy {
+        ExtractionMatchRuntimeCoordinator(logger, teams, config.extraction)
+    }
+
+    private val registeredGameListeners = mutableListOf<Any>()
+    private var commandRouterJob: Job? = null
+    private val commandRouter by lazy {
+        EventServerCommandRouter(
+            scope = scope,
+            network = network,
+            logger = logger,
+            handlers = EventServerCommandRouter.Handlers(
+                wipe = { onWipeRequest(it.request) },
+                prepareGame = { onPrepareGame(it.request) },
+                addPlayer = { onAddPlayer(it.request) },
+                editStop = { onEditStop(it.request) },
+                cancelTrigger = { command ->
+                    val request = command.request
+                    val game = getOngoingGameOrNull()
+                    if (game?.modeId == GameModeIds.TRIGGER && game.gameId.toString() == request.matchId && trigger != null) {
+                        finishGame(null)
+                        network.respondCancelTrigger(request.requestId, true, null)
+                    } else network.respondCancelTrigger(request.requestId, false, "Матч уже сменился")
+                },
+            ),
+        )
+    }
+
+    init {
+        NeoForge.EVENT_BUS.register(this)
+        logger.info("[${SvoGameMod.MOD_ID}] Listener registered: EventServerRuntime")
+        registerGameListener(CtfServerGameListener(controller))
+        registerGameListener(FlagListener(controller))
+        registerGameListener(OvertimeGameListener(controller))
+        registerGameListener(TeamListener(controller))
+        registerGameListener(SvoexDogTagListener(controller))
+        registerGameListener(SvoexChannelListener(controller, config.extraction))
+        registerGameListener(SvoexSpectatorListener(controller))
+
+        try {
+            registerGameListener(SafezoneListener(controller))
+            logger.info("[${SvoGameMod.MOD_ID}] SafezoneListener registered successfully")
+        } catch (e: Exception) {
+            logger.error("[${SvoGameMod.MOD_ID}] Failed to register SafezoneListener", e)
+        }
+    }
+
+    fun isStateInitialized(): Boolean = stateStore.isInitialized()
+    fun isCtfActive(): Boolean = ActiveModeGuard.isCtfActive()
+
+    fun onServerStarting() {
+        logger.info("Server started event received")
+        val loadedState = network.loadStateOrNull()
+        this.state = loadedState
+        ActiveModeGuard.setFromState(loadedState)
+        capabilitiesPublisher.publish(loadedState)
+        logger.info("Loaded saved state: {}", loadedState.javaClass.simpleName)
+
+        when (loadedState) {
+            is GameServerState.AwaitingWipe -> {
+                val failure = if (loadedState.modeId == GameModeIds.TRIGGER) runCatching {
+                    preparedTrigger = startup.checkPreparedTrigger(checkNotNull(loadedState.matchId), File(config.mapsConfigPath))
+                }.exceptionOrNull() else null
+                turnState(GameServerState.Idle)
+                if (failure != null) network.respondWipe(false, failure.message)
+                else network.respondWipeCompleted()
+            }
+            is GameServerState.InGame -> {
+                logger.info("Game was restored from storage. Firing GameResumedEvent.")
+                if (loadedState.game.modeId == GameModeIds.CTF) ctfRuntime.prepareWorld(loadedState.game)
+                if (loadedState.game.modeId == GameModeIds.TRIGGER) {
+                    val restored = TriggerMatch.restore(server, loadedState)
+                    trigger = restored
+                    restored.open()
+                    restored.updateMap(loadedState)
+                }
+                NeoForge.EVENT_BUS.post(GameResumedEvent(loadedState.game))
+                scheduleJobsForCurrentState()
+            }
+            else -> Unit
+        }
+
+        if (commandRouterJob == null) {
+            commandRouterJob = commandRouter.start()
+        }
+    }
+
+    fun onWipeRequest(request: PregameWipeRequest) {
+        logger.info("Received {} map request for {}", request.modeId, request.map.id)
+        if (state !is GameServerState.Idle) {
+            network.respondWipe(false, "Cannot replace a running match")
+            return
+        }
+        val mode = GameModeRegistry.get(request.modeId)
+        if (mode == null) {
+            logger.warn("Cannot wipe for unknown game mode: ${request.modeId}")
+            network.respondWipe(success = false, message = "Unknown game mode: ${request.modeId.value}")
+            return
+        }
+        val validationFailure = mode.validateStart(request.map, request.matchBootSpec).exceptionOrNull()
+        if (validationFailure != null) {
+            logger.warn("Cannot wipe for game mode ${request.modeId}: ${validationFailure.message}")
+            network.respondWipe(
+                success = false,
+                message = validationFailure.message ?: "Mode ${request.modeId.value} cannot be started",
+            )
+            return
+        }
+        val error = runCatching {
+            if (request.modeId == GameModeIds.TRIGGER) {
+                config.trigger.validate()
+                val spec = requireNotNull(request.matchBootSpec)
+                val info = startup.validateTriggerLoad(spec, File(config.mapsConfigPath))
+                ru.lavafrai.svogame.gameMod.trigger.TriggerTeams(server, requireNotNull(info.trigger), spec.roster)
+            }
+            startup.requestWipe(request.map, request.modeId, request.matchBootSpec, request.purpose) {
+                turnState(GameServerState.AwaitingWipe(request.map, request.modeId, request.purpose,
+                    request.matchBootSpec?.matchId?.toString()))
+            }
+        }.exceptionOrNull()
+        if (error != null) {
+            // transition() installs the in-memory state before SET. On an uncertain
+            // write or a failed lock commit, restore Idle before accepting a new request.
+            val staged = state is GameServerState.AwaitingWipe
+            if (staged) {
+                runCatching { turnState(GameServerState.Idle) }
+                    .onFailure { logger.error("Could not clear pending map state after aborted start", it) }
+            }
+            logger.warn("Map request rejected before restart", error)
+            network.respondWipe(false, if (staged)
+                "Не удалось сохранить запуск. Карта не заменена. Проверьте соединение и повторите команду."
+            else error.message)
+            return
+        }
+        restarter.requestRestart()
+    }
+
+    fun onEditStop(request: EditStopRequest) {
+        val currentState = state
+        if (currentState !is GameServerState.EditingMap) {
+            logger.warn("Cannot stop edit mode while state=$currentState")
+            network.respondEditStopped(success = false, message = "Server is not in map edit mode")
+            return
+        }
+
+        logger.info("Leaving map edit mode editSessionId=${currentState.editSessionId} reason=${request.reason}")
+        turnState(GameServerState.Idle)
+        network.respondEditStopped(success = true, message = null)
+    }
+
+    fun onPrepareGame(request: PrepareGameRequest) {
+        logger.info("Preparing {} match {} with {} participants", request.modeId, request.gameId, request.players.size)
+        if (state !is GameServerState.Idle) {
+            logger.warn("Cannot prepare game while not in Idle state, current state: $state")
+            network.respondGamePrepared(success = false, message = "Server is not in Idle state", ongoingGame = null)
+            return
+        }
+        val mode = GameModeRegistry.get(request.modeId)
+        if (mode == null) {
+            logger.warn("Cannot prepare game for unknown game mode: ${request.modeId}")
+            network.respondGamePrepared(success = false, message = "Unknown game mode: ${request.modeId.value}", ongoingGame = null)
+            return
+        }
+        val now = Clock.System.now()
+        val mapInfo = startup.loadMapInfo(java.io.File(config.mapsConfigPath))
+        if (mapInfo !is MapInfoResult.Success) {
+            logger.warn("Cannot prepare game, map info load failed: $mapInfo")
+            network.respondGamePrepared(success = false, message = "Map info load failed: ${(mapInfo as MapInfoResult.Error).errorMessage}", ongoingGame = null)
+            return
+        }
+        when (request.modeId) {
+            GameModeIds.TRIGGER -> {
+                val started = runCatching {
+                    if (!config.testMode) {
+                        val spec = checkNotNull(preparedTrigger) { "Нет подтверждённого запроса на карту" }
+                        require(request.gameId == spec.matchId) { "Устаревший запрос на запуск" }
+                        require(spec == request.matchBootSpec) { "Состав отличается от подтверждённого при перезапуске" }
+                    }
+                    startTrigger(request, mapInfo).getOrThrow().also { preparedTrigger = null }
+                }
+                network.respondGamePrepared(started.isSuccess, started.exceptionOrNull()?.message, started.getOrNull())
+            }
+            GameModeIds.CTF -> {
+                val invalid = BoundaryCatalog.validateCtf(mapInfo, server)
+                if (invalid != null) {
+                    logger.warn("Cannot prepare game: {}", invalid)
+                    network.respondGamePrepared(success = false, message = invalid, ongoingGame = null)
+                    return
+                }
+                val prepared = ctfRuntime.prepare(request, now, mapInfo)
+                network.respondGamePrepared(success = true, message = null, ongoingGame = prepared.game)
+                ctfRuntime.prepareWorld(prepared.game)
+                turnState(prepared.state)
+            }
+            GameModeIds.EXTRACTION -> {
+                val prepared = extractionRuntime.prepare(request, now, mapInfo)
+                network.respondGamePrepared(success = true, message = null, ongoingGame = prepared.game)
+                extractionRuntime.prepareWorld(prepared.state)
+                turnState(prepared.state)
+            }
+            else -> {
+                val message = "Mode ${request.modeId.value} runtime is not available in gameMod"
+                logger.warn("Cannot prepare unsupported mode: $message")
+                network.respondGamePrepared(success = false, message = message, ongoingGame = null)
+            }
+        }
+    }
+
+    fun startTrigger(request: PrepareGameRequest, info: MapInfoResult.Success): Result<OngoingGame> = runCatching {
+        check(state is GameServerState.Idle) { "Матч уже идёт" }
+        val session = TriggerMatch.create(server, request, info, config.trigger)
+        val initial = session.snapshot()
+        try {
+            session.open()
+            trigger = session
+            turnState(initial)
+            initial.game
+        } catch (e: Exception) {
+            trigger = null
+            session.close()
+            teams.clearAllSvoTeams()
+            state = GameServerState.Idle
+            ActiveModeGuard.setIdle()
+            throw e
+        }
+    }.onFailure { logger.warn("Trigger start rejected: {}", it.message) }
+
+    /** Project only deliberate vanilla commands into the match, never a scoreboard reset on login. */
+    fun onTeamJoin(team: String, targets: Collection<ScoreHolder>) {
+        val session = trigger ?: return
+        val game = getOngoingGameOrNull() ?: return
+        if (game.modeId != GameModeIds.TRIGGER || game.result != null) return
+        if (!session.joinScoreboardTeam(team, targets)) return
+        saveRoster(session, null)
+    }
+
+    private fun saveRoster(session: TriggerMatch, request: AddPlayerRequest?) {
+        val snapshot = session.snapshot()
+        state = snapshot
+        session.publishPresence()
+        network.saveRoster(snapshot, request)
+    }
+
+    fun changeTriggerRoster(request: AddPlayerRequest, fromProxy: Boolean = false) {
+        val session = checkNotNull(trigger) { "Нет матча trigger" }
+        session.updateRoster(request)
+        saveRoster(session, request.takeIf { fromProxy })
+    }
+
+    fun skipTriggerPreparation() {
+        val session = checkNotNull(trigger) { "Нет матча trigger" }
+        session.skipPreparation()
+        turnState(session.snapshot())
+    }
+
+    fun onAddPlayer(request: AddPlayerRequest) {
+        logger.info("Received add player request: $request")
+        val currentState = state
+        if (currentState !is GameServerState.InGame) {
+            logger.warn("Cannot add player while not in InGame state, current state: $currentState")
+            network.respondAddPlayer(success = false, message = "Server is not in InGame state", requestId = request.requestId)
+            return
+        }
+
+        if (currentState.game.modeId == GameModeIds.TRIGGER) {
+            runCatching { changeTriggerRoster(request, fromProxy = true) }
+                .onFailure { network.respondAddPlayer(false, it.message, request.requestId) }
+            return
+        }
+        if (currentState.game.modeId != GameModeIds.CTF || request.sideId != null) {
+            val message = "AddPlayer request does not match the active mode"
+            logger.warn("Cannot add CTF player while active mode is ${currentState.game.modeId}")
+            network.respondAddPlayer(success = false, message = message, requestId = request.requestId)
+            return
+        }
+
+        val result = ctfRuntime.addPlayer(currentState, request)
+        result.fold(
+            onSuccess = { network.respondAddPlayer(success = true, message = null, requestId = request.requestId) },
+            onFailure = { error -> network.respondAddPlayer(success = false, message = error.message, requestId = request.requestId) },
+        )
+    }
+
+    fun beginGameOrTechnicalDefeat(game: OngoingGame) {
+        ctfRuntime.begin(game)
+    }
+
+    private fun turnState(nextState: GameServerState) {
+        val state = lifecycle.transition(nextState) { it }
+
+        if (state is GameServerState.Idle) {
+            trigger?.close()
+            trigger = null
+            teams.clearAllSvoTeams()
+        }
+
+        cancelTimers()
+        scheduleJobsForCurrentState()
+        if (!ActiveModeGuard.usesWorldProtection()) boundary.clear()
+
+        if (state is GameServerState.InGame && state.game.modeId == GameModeIds.CTF && state.ctfState?.phase == GamePhase.Game) {
+            ctfRuntime.spawnFlagWhenGamePhase()
+        }
+
+        CommonMapServerState.markersChanged()
+    }
+
+    private fun scheduleJobsForCurrentState() {
+        val current = state
+        if (current !is GameServerState.InGame) return
+        when (current.game.modeId) {
+            GameModeIds.CTF -> ctfRuntime.schedule(current)
+            GameModeIds.EXTRACTION -> extractionRuntime.schedule(current)
+        }
+    }
+
+    private fun cancelTimers() {
+        ctfRuntime.cancel()
+        extractionRuntime.cancel()
+    }
+
+    @SubscribeEvent
+    fun onServerStopping(event: ServerStoppingEvent) {
+        if (event.server !== server) return
+        trigger?.let {
+            saveTrigger(it, flush = true)
+            it.close()
+            trigger = null
+        }
+        boundary.clear()
+        cancelTimers()
+        commandRouterJob?.cancel()
+        commandRouterJob = null
+        network.close()
+        transportScope.cancel()
+        unregisterGameListeners()
+        controller.closeRuntimeAccess()
+        runtimeJob.cancel()
+        NeoForge.EVENT_BUS.unregister(this)
+    }
+
+    private fun registerGameListener(listener: Any) {
+        NeoForge.EVENT_BUS.register(listener)
+        registeredGameListeners += listener
+    }
+
+    private fun unregisterGameListeners() {
+        registeredGameListeners.forEach(NeoForge.EVENT_BUS::unregister)
+        registeredGameListeners.clear()
+    }
+
+    @SubscribeEvent
+    fun onServerTick(event: ServerTickEvent.Post) {
+        if (event.server !== server) return
+        val current = state as? GameServerState.InGame
+        if (current != null && ActiveModeGuard.usesWorldProtection()) boundary.tick(current)
+        else if (boundary.hasWarnings()) boundary.clear()
+        if (current == null) return
+        when (current.game.modeId) {
+            GameModeIds.TRIGGER -> {
+                val session = checkNotNull(trigger)
+                val wasPreparing = session.preparing
+                val result = session.tick(current)
+                when {
+                    result != null -> finishTrigger(session, result)
+                    wasPreparing && !session.preparing -> turnState(session.snapshot())
+                    server.tickCount % 600 == 0 -> saveTrigger(session)
+                }
+            }
+            GameModeIds.EXTRACTION -> {
+                val result = extractionRuntime.tick(current)
+                result.nextState?.let(::turnState)
+                if (result.finishMatch) finishGame(null)
+            }
+        }
+    }
+
+    private fun saveTrigger(session: TriggerMatch, flush: Boolean = false) {
+        session.publishPresence()
+        val snapshot = session.snapshot()
+        state = snapshot
+        runCatching { if (flush) network.storeState(snapshot) else network.checkpoint(snapshot) }
+            .onFailure { logger.error("Could not checkpoint trigger match", it) }
+    }
+
+    @SubscribeEvent
+    fun onJoin(event: PlayerEvent.PlayerLoggedInEvent) {
+        val player = event.entity as? ServerPlayer ?: return
+        if (player.server === server) trigger?.join(player)
+    }
+
+    @SubscribeEvent
+    fun onLeave(event: PlayerEvent.PlayerLoggedOutEvent) {
+        val player = event.entity as? ServerPlayer ?: return
+        if (player.server === server) trigger?.let {
+            it.leave(player)
+            it.publishPresence()
+        }
+    }
+
+    @SubscribeEvent
+    fun onRespawnPosition(event: PlayerRespawnPositionEvent) {
+        val player = event.entity as? ServerPlayer ?: return
+        if (player.server !== server || event.isFromEndFight || player.isSpectator) return
+        val game = getOngoingGameOrNull() ?: return
+        // Resolve the current side at respawn, including a manual transfer while dead.
+        // PlayerRespawnEvent fires after vanilla has sent its position packet.
+        val spawn = when (game.modeId) {
+            GameModeIds.TRIGGER -> trigger?.respawnTarget(player)
+            GameModeIds.CTF -> ctfRuntime.respawnTarget(player, game)
+            else -> null
+        } ?: return
+        event.dimensionTransition = spawn.transition(event.dimensionTransition)
+    }
+
+    @SubscribeEvent
+    fun onRespawn(event: PlayerEvent.PlayerRespawnEvent) {
+        val player = event.entity as? ServerPlayer ?: return
+        if (player.server !== server) return
+        val mode = getOngoingGameOrNull()?.modeId ?: return
+        if (mode != GameModeIds.TRIGGER && mode != GameModeIds.CTF) return
+        if (!event.isEndConquered && !player.isSpectator) {
+            // Vanilla moved the connection to the spawn, but firstGood* may still refer to the
+            // death site until the next network tick. Sync that baseline without another packet.
+            player.connection.resetPosition()
+        }
+        trigger?.afterRespawn(player)
+    }
+
+    fun getExtractionPhaseSnapshot(): ExtractionPhaseSnapshot? =
+        (state as? GameServerState.InGame)
+            ?.takeIf { it.game.modeId == GameModeIds.EXTRACTION }
+            ?.let(extractionRuntime::phaseSnapshot)
+
+    fun skipExtractionPhase(): ExtractionPhaseSkipResult? {
+        val current = state as? GameServerState.InGame ?: return null
+        if (current.game.modeId != GameModeIds.EXTRACTION) return null
+        val result = extractionRuntime.skipPhase(current)
+        result.nextState?.let(::turnState)
+        if (result.finishMatch) finishGame(null)
+        return result
+    }
+
+    fun preparePlayer(player: ServerPlayer) {
+        val current = state as? GameServerState.InGame ?: return
+        when (current.game.modeId) {
+            GameModeIds.TRIGGER -> trigger?.join(player)
+            GameModeIds.CTF -> ctfRuntime.prepareExistingPlayer(player, current.game)
+            GameModeIds.EXTRACTION -> extractionRuntime.prepareExistingPlayer(player, current.game)
+        }
+    }
+
+    fun finishGame(wonTeam: SvoTeam?) {
+        val session = trigger
+        if (session != null) finishTrigger(session, session.cancelled())
+        else matchCompletion.finish(wonTeam)
+    }
+
+    private fun finishTrigger(session: TriggerMatch, result: MatchResult) {
+        if (trigger !== session) return
+        state = session.snapshot(result)
+        session.publishPresence()
+        logger.info("[trigger] finished {}", result)
+        matchCompletion.finish(null)
+    }
+
+    private fun announceMatchOutcome(game: OngoingGame, wonTeam: SvoTeam?) {
+        if (game.modeId == GameModeIds.CTF) {
+            ctfRuntime.announceOutcome(wonTeam)
+            return
+        }
+        game.result?.let { result ->
+            val summary = when {
+                result.reason == "cancelled" -> "Матч отменён"
+                result.winnerId == null -> "Ничья"
+                else -> "Победили ${TriggerSides.names[result.winnerId]}"
+            }
+            val scores = result.scores.entries.joinToString("   ") { (id, score) -> "${TriggerSides.names[id]} $score" }
+            notification.showTitle(Component.literal(summary), Component.literal(scores))
+            notification.sendGenericMessage("$summary · $scores")
+            return
+        }
+        notification.sendGenericMessage(if (wonTeam == null) "Game ended in a draw" else "Game ended")
+    }
+
+    fun getOngoingGameOrNull(): OngoingGame? = (state as? GameServerState.InGame)?.game
+
+    fun teleportPlayerToSpawn(player: ServerPlayer) {
+        val game = getOngoingGameOrNull() ?: return
+        if (game.modeId == GameModeIds.TRIGGER) trigger?.teleportToSpawn(player)
+        if (game.modeId == GameModeIds.CTF) {
+            ctfRuntime.teleportPlayerToSpawn(player, game)
+        }
+    }
+
+    fun updateDefenseFlagStand(coords: Coordinates?) {
+        ctfRuntime.updateFlagStand(coords)
+    }
+
+    fun onCtfFlagRaised(player: net.minecraft.world.entity.player.Player) {
+        ctfRuntime.onFlagRaised(player)
+    }
+
+    fun onCtfFlagDropped(player: net.minecraft.world.entity.player.Player) {
+        ctfRuntime.onFlagDroppedBy(player)
+    }
+
+    fun onFlagDropped() {
+        ctfRuntime.onFlagDropped()
+    }
+
+    fun onFlagPickedUp() {
+        ctfRuntime.onFlagPickedUp()
+    }
+
+    fun onFlagDelivered() {
+        ctfRuntime.onFlagDelivered()
+    }
+}

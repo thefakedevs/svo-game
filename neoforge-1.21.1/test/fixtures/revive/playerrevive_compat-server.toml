@@ -1,0 +1,7 @@
+[general]
+	canShootWhenDowned = false
+	#When a downed team member has no other online teammates, skip the revive timer.
+	killDownedPlayerWithoutOnlineTeammates = false
+	# Default: 100
+	# Range: 20 ~ 1200
+	stateSyncIntervalTicks = 100

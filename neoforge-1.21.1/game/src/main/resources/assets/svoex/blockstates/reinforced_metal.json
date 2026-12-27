@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "svoex:block/reinforced_metal"
+    },
+    "facing=east": {
+      "model": "svoex:block/reinforced_metal",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "svoex:block/reinforced_metal",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "svoex:block/reinforced_metal",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "svoex:item/dog_tag_squad_wipe"
+  }
+}

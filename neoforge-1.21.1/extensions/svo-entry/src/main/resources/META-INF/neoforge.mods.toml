@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="svoentry"
+version="1.1.4"
+displayName="SvoCraft Entry"
+authors="TheFakeDevs"
+description="SvoCraft multiplayer profile, notification settings Fusion Connected Glass by SuperMartijn642 and optional Complementary Reimagined by Complementary Development (complementary.dev)."
+
+[[mixins]]
+config="svoentry.mixins.json"
+
+[[dependencies.svoentry]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.svoentry]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,21.2)"
+ordering="NONE"
+side="CLIENT"

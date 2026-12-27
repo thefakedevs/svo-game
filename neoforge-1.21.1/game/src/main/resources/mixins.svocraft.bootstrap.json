@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.lavafrai.svogame.gameMod.bootstrap.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "MixinMatchChat",
+    "MixinTeamCommand",
+    "MixinCustomExplosion",
+    "MixinCustomExplosionBuilder",
+    "MixinVehicleProtection",
+    "MixinSkyfrontStrikeProtection",
+    "MixinSkyfrontExplosionProtection",
+    "MixinExplosion",
+    "MixinWorldProtectionDestroyBlock",
+    "GameRulesInvoker",
+    "BooleanRuleInvoker",
+    "ExplosionAccessor"
+  ],
+  "client": ["MixinModeratorOutline"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

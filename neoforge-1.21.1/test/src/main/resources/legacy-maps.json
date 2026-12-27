@@ -1,0 +1,81 @@
+{
+  "maps": [
+    {
+      "id": "epstein",
+      "respawns": {
+        "attackRespawn": {"dimension":"overworld","x":1339,"y":65,"z":1614},
+        "defenseRespawn": {"dimension":"overworld","x":-285,"y":104,"z":348}
+      },
+      "safezones": [
+        {"dimension":"overworld","x1":-290,"y1":111,"z1":352,"x2":-282,"y2":104,"z2":344}
+      ],
+      "attackRespawnZone": {"dimension":"overworld","x1":1374,"y1":74,"z1":1591,"x2":1312,"y2":51,"z2":1664},
+      "bounds": {"dimension":"overworld","x1":-512,"y1":-64,"z1":256,"x2":1536,"y2":320,"z2":1792}
+    },
+    {
+      "id": "poland",
+      "respawns": {
+        "attackRespawn": {"dimension":"overworld","x":6839,"y":46,"z":7822},
+        "defenseRespawn": {"dimension":"overworld","x":6175,"y":25,"z":6290}
+      },
+      "safezones": [
+        {"dimension":"overworld","x1":6171,"y1":23,"z1":6293,"x2":6182,"y2":28,"z2":6287},
+        {"dimension":"overworld","x1":6837,"y1":45,"z1":7828,"x2":6847,"y2":48,"z2":7806}
+      ],
+      "attackRespawnZone": {"dimension":"overworld","x1":6837,"y1":45,"z1":7828,"x2":6847,"y2":48,"z2":7806},
+      "bounds": {"dimension":"overworld","x1":5632,"y1":0,"z1":5632,"x2":7679,"y2":80,"z2":7871}
+    },
+    {
+      "id": "zovod",
+      "respawns": {
+        "attackRespawn": {"dimension":"overworld","x":22,"y":1,"z":245},
+        "defenseRespawn": {"dimension":"overworld","x":684,"y":-8,"z":924}
+      },
+      "safezones": [
+        {"dimension":"overworld","x1":675,"y1":-9,"z1":951,"x2":706,"y2":-1,"z2":901},
+        {"dimension":"overworld","x1":11,"y1":0,"z1":237,"x2":26,"y2":5,"z2":252}
+      ],
+      "attackRespawnZone": {"dimension":"overworld","x1":11,"y1":0,"z1":237,"x2":26,"y2":5,"z2":252},
+      "bounds": {"dimension":"overworld","x1":-64,"y1":-64,"z1":-64,"x2":1088,"y2":60,"z2":1088}
+    },
+    {
+      "id": "svo_new2",
+      "respawns": {
+        "attackRespawn": {"dimension":"overworld","x":-194,"y":-3,"z":-571},
+        "defenseRespawn": {"dimension":"overworld","x":272,"y":0,"z":-10}
+      },
+      "safezones": [
+        {"dimension":"overworld","x1":-199,"y1":1,"z1":-564,"x2":-190,"y2":-4,"z2":-579},
+        {"dimension":"overworld","x1":267,"y1":4,"z1":-12,"x2":278,"y2":0,"z2":-4}
+      ],
+      "attackRespawnZone": {"dimension":"overworld","x1":-297,"y1":-2,"z1":-580,"x2":-162,"y2":16,"z2":-546},
+      "bounds": {"dimension":"overworld","x1":415,"y1":-20,"z1":255,"x2":-512,"y2":70,"z2":-720}
+    },
+    {
+      "id": "svo",
+      "respawns": {
+        "attackRespawn": {"dimension":"overworld","x":-194,"y":-3,"z":-571},
+        "defenseRespawn": {"dimension":"overworld","x":272,"y":0,"z":-10}
+      },
+      "safezones": [
+        {"dimension":"overworld","x1":-199,"y1":1,"z1":-564,"x2":-190,"y2":-4,"z2":-579},
+        {"dimension":"overworld","x1":267,"y1":4,"z1":-12,"x2":278,"y2":0,"z2":-4}
+      ],
+      "attackRespawnZone": {"dimension":"overworld","x1":-297,"y1":-2,"z1":-580,"x2":-162,"y2":16,"z2":-546},
+      "bounds": {"dimension":"overworld","x1":415,"y1":-20,"z1":255,"x2":-512,"y2":70,"z2":-720}
+    },
+    {
+      "id": "svo_void",
+      "respawns": {
+        "attackRespawn": {"dimension":"overworld","x":-194,"y":-3,"z":-571},
+        "defenseRespawn": {"dimension":"overworld","x":272,"y":0,"z":-10}
+      },
+      "safezones": [
+        {"dimension":"overworld","x1":-199,"y1":1,"z1":-564,"x2":-190,"y2":-4,"z2":-579},
+        {"dimension":"overworld","x1":267,"y1":4,"z1":-12,"x2":278,"y2":0,"z2":-4}
+      ],
+      "attackRespawnZone": {"dimension":"overworld","x1":-297,"y1":-2,"z1":-580,"x2":-162,"y2":16,"z2":-546},
+      "bounds": {"dimension":"overworld","x1":415,"y1":-20,"z1":255,"x2":-512,"y2":70,"z2":-720}
+    }
+  ]
+}

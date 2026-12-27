@@ -1,0 +1,7 @@
+{
+  "svoentry.connect": "Подключиться",
+  "svoentry.reconnect": "Повторить вход",
+  "svoentry.pending": "Подключение к SvoCraft…",
+  "svoentry.blocked": "Сетевая игра недоступна для этой учётной записи.",
+  "svoentry.quit": "Закрыть игру"
+}

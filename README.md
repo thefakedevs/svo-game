@@ -1,3 +1,5 @@
+> **[Minecraft 1.21.1 · NeoForge](neoforge-1.21.1/README.md)** · SvoCraft, Runtime, Trigger и тактическая карта.
+
 # SVO Game
 
 Многомодульный Minecraft-проект для ивент-сервера **SvoCraft**: прокси на Velocity, Forge-мод игрового сервера с несколькими игровыми режимами (CTF, Extraction/SVOEX (Undone)), обвязка для лобби и деплой-инструменты.

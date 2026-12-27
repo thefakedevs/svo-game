@@ -1,0 +1,3298 @@
+{
+  "tabs": [
+    {
+      "id": "kits",
+      "name": "Готовые комплекты",
+      "showItemTooltip": false,
+      "icon": "minecraft:chest",
+      "products": [
+        {
+          "id": "rifleman",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Стрелок · бесплатно",
+          "price": 0,
+          "displayNbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "oncePerLife": true,
+          "displayLore": [
+            "АК-74М · 150 патр.",
+            "Панама · без бронежилета",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:panama-green"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"}
+          ]
+        },
+        {
+          "id": "motor_rifle",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Автоматчик · АК-12",
+          "price": 4000,
+          "displayNbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_acog_ta31\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_rk6\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_compensator_trident\"}}}}",
+          "displayLore": [
+            "АК-12 · 150 патр. · ACOG",
+            "РК-6 · компенсатор Trident",
+            "Glock 17 · 47 патр.",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 1 · Граната × 2",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_acog_ta31\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_rk6\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_compensator_trident\"}}}}"},
+            {"slot": "hotbar.1", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"},
+            {"slot": "hotbar.3", "item": "superbwarfare:hand_grenade", "count": 2},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.2", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:9mm\"}"}
+          ]
+        },
+        {
+          "id": "assault",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Штурмовик · M4A1",
+          "price": 4000,
+          "displayNbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_552\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_rk6\"}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}",
+          "displayLore": [
+            "M4A1 · 150 патр. · 552",
+            "Рукоять РК-6",
+            "Ops-Core + IOTV",
+            "Аптечка × 2 · Дым × 1 · Граната × 2",
+            "Золотое яблоко × 2 · Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_552\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_rk6\"}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}"},
+            {"slot": "hotbar.3", "item": "superbwarfare:hand_grenade", "count": 2},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit", "count": 2},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.8", "item": "minecraft:golden_apple", "count": 2},
+            {"slot": "armor.head", "item": "warbornrenewed:opscore-green"},
+            {"slot": "armor.chest", "item": "warbornrenewed:iotv-green"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"}
+          ]
+        },
+        {
+          "id": "breacher",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Штурмовик · дробовик",
+          "price": 4000,
+          "displayNbt": "{GunId:\"tacz:m1014\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b,AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_choke_sg\"}}}}",
+          "displayLore": [
+            "M1014 · 42 патр.",
+            "Чок · нож",
+            "Ops-Core ММ14 + UWIN",
+            "Аптечка × 1 · Дым × 1 · Граната × 1",
+            "Золотое яблоко × 2 · Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:m1014\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b,AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_choke_sg\"}}}}"},
+            {"slot": "hotbar.3", "item": "superbwarfare:hand_grenade"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "superbwarfare:knife"},
+            {"slot": "hotbar.8", "item": "minecraft:golden_apple", "count": 2},
+            {"slot": "armor.head", "item": "warbornrenewed:opscore-mm14"},
+            {"slot": "armor.chest", "item": "warbornrenewed:uwin"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 36, "nbt": "{AmmoId:\"tacz:12g\"}"}
+          ]
+        },
+        {
+          "id": "medic",
+          "type": "kit",
+          "displayItem": "superbwarfare:medical_kit",
+          "displayName": "Медик",
+          "price": 4000,
+          "displayLore": [
+            "MP5A5 · 150 патр. · T2",
+            "Ops-Core белый + JPC",
+            "Аптечка × 6 · Дым × 3",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_t2\"}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade", "count": 3},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit", "count": 6},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:opscore-white"},
+            {"slot": "armor.chest", "item": "warbornrenewed:jpc"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:9mm\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:9mm\"}"}
+          ]
+        },
+        {
+          "id": "engineer",
+          "type": "kit",
+          "displayItem": "superbwarfare:sandbag",
+          "displayName": "Инженер",
+          "price": 4000,
+          "displayLore": [
+            "АК-74М · 150 патр. · 1П87",
+            "Мешки × 24 · проволока × 8",
+            "Лопата · набор разминирования",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 2",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_1p87\"}}}}"},
+            {"slot": "hotbar.1", "item": "superbwarfare:sandbag", "count": 8},
+            {"slot": "hotbar.2", "item": "superbwarfare:barbed_wire", "count": 4},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade", "count": 2},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "superbwarfare:military_shovel"},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.2", "item": "superbwarfare:sandbag", "count": 16},
+            {"slot": "inventory.3", "item": "superbwarfare:barbed_wire", "count": 4},
+            {"slot": "inventory.4", "item": "superbwarfare:defuser"}
+          ]
+        },
+        {
+          "id": "veteran",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Штурмовик · HK416D",
+          "price": 6000,
+          "displayNbt": "{GunId:\"tacz:hk416d\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_acog_ta31\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_vertical_ranger\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_compensator_trident\"}}}}",
+          "displayLore": [
+            "HK416D · 180 патр. · ACOG",
+            "Ranger · компенсатор Trident",
+            "Glock 17 · 47 патр.",
+            "Ops-Core чёрный + IOTV чёрный",
+            "Аптечка × 2 · Дым × 2 · Граната × 2",
+            "Золотое яблоко × 2 · Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:hk416d\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_acog_ta31\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_vertical_ranger\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_compensator_trident\"}}}}"},
+            {"slot": "hotbar.1", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"},
+            {"slot": "hotbar.3", "item": "superbwarfare:hand_grenade", "count": 2},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade", "count": 2},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit", "count": 2},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.8", "item": "minecraft:golden_apple", "count": 2},
+            {"slot": "armor.head", "item": "warbornrenewed:opscore-black"},
+            {"slot": "armor.chest", "item": "warbornrenewed:iotv-black"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"},
+            {"slot": "inventory.2", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:556x45\"}"},
+            {"slot": "inventory.3", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:9mm\"}"}
+          ]
+        },
+        {
+          "id": "scout",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Разведчик",
+          "price": 6000,
+          "displayNbt": "{GunId:\"tacz:ump45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:24,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_t2\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_silencer_mirage\"}}}}",
+          "displayLore": [
+            "UMP45 · 150 патр. · T2",
+            "Глушитель Mirage · бинокль",
+            "Детектор дронов",
+            "Ops-Core чёрный + JPC",
+            "Аптечка × 1 · Дым × 2 · Граната × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ump45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:24,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_t2\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_silencer_mirage\"}}}}"},
+            {"slot": "hotbar.1", "item": "warbornrenewed:binocular"},
+            {"slot": "hotbar.2", "item": "skyfront:drone_detector"},
+            {"slot": "hotbar.3", "item": "superbwarfare:hand_grenade"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade", "count": 2},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:opscore-black"},
+            {"slot": "armor.chest", "item": "warbornrenewed:jpc"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:45acp\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:45acp\"}"},
+            {"slot": "inventory.2", "item": "tacz:ammo", "count": 5, "nbt": "{AmmoId:\"tacz:45acp\"}"}
+          ]
+        },
+        {
+          "id": "support",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Пулемётчик",
+          "price": 6000,
+          "displayNbt": "{GunId:\"tacz:m249\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_552\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_vertical_ranger\"}}}}",
+          "displayLore": [
+            "M249 · 225 патр. · 552",
+            "Рукоять Ranger",
+            "Ops-Core + IOTV",
+            "Аптечка × 2 · Дым × 2 · Граната × 2",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:m249\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_552\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_vertical_ranger\"}}}}"},
+            {"slot": "hotbar.3", "item": "superbwarfare:hand_grenade", "count": 2},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade", "count": 2},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit", "count": 2},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:opscore-green"},
+            {"slot": "armor.chest", "item": "warbornrenewed:iotv-green"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"},
+            {"slot": "inventory.2", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:556x45\"}"}
+          ]
+        },
+        {
+          "id": "marksman",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Марксман",
+          "price": 6000,
+          "displayNbt": "{GunId:\"tacz:svd\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_pso_1\"}}}}",
+          "displayLore": [
+            "СВД · 70 патр. · ПСО-1",
+            "Glock 17 · 47 патр.",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:svd\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_pso_1\"}}}}"},
+            {"slot": "hotbar.1", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:762x54\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:9mm\"}"}
+          ]
+        },
+        {
+          "id": "grenadier",
+          "type": "kit",
+          "displayItem": "superbwarfare:m_79",
+          "displayName": "Гренадер",
+          "price": 6000,
+          "displayLore": [
+            "АК-74М · 150 патр. · 1П87",
+            "M79 · 16 гранат 40 мм",
+            "Glock 17 · 47 патр.",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_1p87\"}}}}"},
+            {"slot": "hotbar.1", "item": "superbwarfare:m_79", "nbt": "{GunData:{Ammo:1}}"},
+            {"slot": "hotbar.2", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.2", "item": "superbwarfare:grenade_40mm", "count": 15},
+            {"slot": "inventory.3", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:9mm\"}"}
+          ]
+        },
+        {
+          "id": "anti_tank",
+          "type": "kit",
+          "displayItem": "superbwarfare:rpg",
+          "displayName": "Гранатомётчик",
+          "price": 6000,
+          "displayLore": [
+            "АК-74М · 150 патр. · 1П87",
+            "РПГ-7 · ПГ-7ВМ × 2 · Ясин ТБГ × 1",
+            "Бинокль",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_1p87\"}}}}"},
+            {"slot": "hotbar.1", "item": "superbwarfare:rpg", "nbt": "{GunData:{Ammo:1,SelectedAmmoType:1}}"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "warbornrenewed:binocular"},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.2", "item": "superbwarfare:rpg_rocket_standard"},
+            {"slot": "inventory.3", "item": "superbwarfare:rpg_rocket_tbg"}
+          ]
+        },
+        {
+          "id": "sapper",
+          "type": "kit",
+          "displayItem": "superbwarfare:edd",
+          "displayName": "Сапёр",
+          "price": 6000,
+          "displayLore": [
+            "MP5A5 · 150 патр. · T2",
+            "Настенная мина EDD × 2",
+            "Клеймор × 2 · ТМ-62 · лопата",
+            "Набор для разминирования",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 2",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_t2\"}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}"},
+            {"slot": "hotbar.1", "item": "superbwarfare:edd", "count": 2},
+            {"slot": "hotbar.2", "item": "superbwarfare:claymore_mine", "count": 2},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade", "count": 2},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "superbwarfare:defuser"},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:9mm\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:9mm\"}"},
+            {"slot": "inventory.2", "item": "superbwarfare:tm_62"},
+            {"slot": "inventory.3", "item": "superbwarfare:military_shovel"}
+          ]
+        },
+        {
+          "id": "sniper",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Снайпер · AWP",
+          "price": 8000,
+          "displayNbt": "{GunId:\"tacz:ai_awp\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_standard_8x\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_silencer_phantom_s1\"}}}}",
+          "displayLore": [
+            "AWP · 25 патр. · Scout",
+            "Глушитель Phantom S1 · бинокль",
+            "Белый маскхалат · 3 части",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ai_awp\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_standard_8x\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_silencer_phantom_s1\"}}}}"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "warbornrenewed:binocular"},
+            {"slot": "armor.head", "item": "warbornrenewed:ghillie-helmet-winter"},
+            {"slot": "armor.chest", "item": "warbornrenewed:ghillie-body-winter"},
+            {"slot": "armor.legs", "item": "warbornrenewed:ghillie-legs-winter"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 20, "nbt": "{AmmoId:\"tacz:338\"}"}
+          ]
+        },
+        {
+          "id": "mortar",
+          "type": "kit",
+          "displayItem": "superbwarfare:mortar_deployer",
+          "displayName": "Миномётчик",
+          "price": 8000,
+          "displayLore": [
+            "АК-74М · 150 патр.",
+            "Миномёт · 5 обычных мин",
+            "2 дымовые · 1 с белым фосфором",
+            "Бинокль",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"},
+            {"slot": "hotbar.1", "item": "superbwarfare:mortar_deployer"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "warbornrenewed:binocular"},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.2", "item": "superbwarfare:mortar_shell", "count": 5},
+            {"slot": "inventory.3", "item": "superbwarfare:mortar_shell_smoke", "count": 2},
+            {"slot": "inventory.4", "item": "superbwarfare:mortar_shell_wp"}
+          ]
+        },
+        {
+          "id": "air_defense",
+          "type": "kit",
+          "displayItem": "superbwarfare:igla_9k38",
+          "displayName": "Стрелок ПВО",
+          "price": 8000,
+          "displayLore": [
+            "АК-74М · 270 патр. · 1П87",
+            "«Игла» · 1 ракета в ПЗРК и 2 в запасе",
+            "Детектор дронов",
+            "6Б47 + JPC",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_1p87\"}}}}"},
+            {"slot": "hotbar.1", "item": "superbwarfare:igla_9k38", "nbt": "{GunData:{Ammo:1}}"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "skyfront:drone_detector"},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:jpc"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.2", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.3", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.4", "item": "superbwarfare:medium_anti_air_missile", "count": 2}
+          ]
+        },
+        {
+          "id": "observer",
+          "type": "kit",
+          "displayItem": "skyfront:thermal_drone",
+          "displayName": "Оператор разведдрона",
+          "price": 8000,
+          "displayLore": [
+            "MP5A5 · 150 патр. · T2",
+            "Mavic 3T · монитор",
+            "Детектор дронов · бинокль",
+            "6Б47 + JPC",
+            "Аптечка × 1 · Дым × 2",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_t2\"}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}"},
+            {"slot": "hotbar.1", "item": "skyfront:thermal_drone"},
+            {"slot": "hotbar.2", "item": "superbwarfare:monitor"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade", "count": 2},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "skyfront:drone_detector"},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:jpc"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:9mm\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:9mm\"}"},
+            {"slot": "inventory.2", "item": "warbornrenewed:binocular"}
+          ]
+        },
+        {
+          "id": "ew",
+          "type": "kit",
+          "displayItem": "skyfront:reb",
+          "displayName": "Оператор РЭБ",
+          "price": 8000,
+          "displayLore": [
+            "MP5A5 · 150 патр. · T2",
+            "РЭБ с АКБ · детектор дронов",
+            "Запасной малый аккумулятор",
+            "6Б47 + JPC",
+            "Аптечка × 1 · Дым × 2",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_t2\"}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}"},
+            {"slot": "hotbar.1", "item": "skyfront:reb", "nbt": "{SvoShopComponents:{\"skyfront:reb_battery\":[{item:{id:\"superbwarfare:small_battery_pack\",count:1,components:{\"superbwarfare:energy\":500000}},slot:0}]}}"},
+            {"slot": "hotbar.2", "item": "skyfront:drone_detector"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade", "count": 2},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:jpc"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:9mm\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:9mm\"}"},
+            {"slot": "inventory.2", "item": "superbwarfare:small_battery_pack", "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":500000}}"}
+          ]
+        },
+        {
+          "id": "heavy_sniper",
+          "type": "kit",
+          "displayItem": "tacz:modern_kinetic_gun",
+          "displayName": "Снайпер · M107",
+          "price": 10000,
+          "displayNbt": "{GunId:\"tacz:m107\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_standard_8x\"}}}}",
+          "displayLore": [
+            "M107 · 20 патр. · Scout",
+            "Glock 17 · 47 патр.",
+            "Бинокль",
+            "Белый маскхалат · 3 части",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:m107\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_standard_8x\"}}}}"},
+            {"slot": "hotbar.1", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "hotbar.7", "item": "warbornrenewed:binocular"},
+            {"slot": "armor.head", "item": "warbornrenewed:ghillie-helmet-winter"},
+            {"slot": "armor.chest", "item": "warbornrenewed:ghillie-body-winter"},
+            {"slot": "armor.legs", "item": "warbornrenewed:ghillie-legs-winter"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 10, "nbt": "{AmmoId:\"tacz:50bmg\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:9mm\"}"}
+          ]
+        },
+        {
+          "id": "javelin_kit",
+          "type": "kit",
+          "displayItem": "superbwarfare:javelin",
+          "displayName": "Оператор ПТРК",
+          "price": 10000,
+          "displayLore": [
+            "АК-74М · 150 патр.",
+            "Javelin · 2 ракеты",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"},
+            {"slot": "hotbar.1", "item": "superbwarfare:javelin", "nbt": "{GunData:{Ammo:1}}"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.2", "item": "superbwarfare:javelin_missile"}
+          ]
+        },
+        {
+          "id": "fpv",
+          "type": "kit",
+          "displayItem": "skyfront:fpv_drone",
+          "displayName": "Оператор FPV",
+          "price": 12000,
+          "displayLore": [
+            "АК-74М · 150 патр. · 1П87",
+            "FPV · КВН 500 м · монитор",
+            "Ясин ТБГ × 2",
+            "6Б47 + 6Б45",
+            "Аптечка × 1 · Дым × 1",
+            "Хлеб × 4"
+          ],
+          "items": [
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_1p87\"}}}}"},
+            {"slot": "hotbar.1", "item": "skyfront:fpv_drone"},
+            {"slot": "hotbar.2", "item": "superbwarfare:monitor"},
+            {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
+            {"slot": "hotbar.5", "item": "superbwarfare:medical_kit"},
+            {"slot": "hotbar.6", "item": "minecraft:bread", "count": 4},
+            {"slot": "armor.head", "item": "warbornrenewed:6b47-emr"},
+            {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
+            {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
+            {"slot": "inventory.2", "item": "skyfront:kvn_drone_500"},
+            {"slot": "inventory.3", "item": "superbwarfare:rpg_rocket_tbg", "count": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guns",
+      "name": "Стрелковое оружие",
+      "icon": "tacz:modern_kinetic_gun",
+      "iconNbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+      "products": [
+        {
+          "id": "ak74m",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "АК-74М",
+          "price": 250,
+          "displayLore": [
+            "5,45×39 · заряжено 30",
+            "Урон до 30 м · 8 · обход брони 20 %",
+            "650 выстр./мин · 590 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "glock_17",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "Glock 17",
+          "price": 400,
+          "displayLore": [
+            "9×19 · заряжено 17",
+            "Урон до 18 м · 7 · обход брони 0 %",
+            "400 выстр./мин · 300 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "m1911",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M1911",
+          "price": 450,
+          "displayLore": [
+            ".45 ACP · заряжено 7",
+            "Урон до 19 м · 11 · обход брони 20 %",
+            "350 выстр./мин · 360 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "ak47",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "АК-47",
+          "price": 500,
+          "displayLore": [
+            "7,62×39 · заряжено 30",
+            "Урон до 30 м · 9 · обход брони 25 %",
+            "600 выстр./мин · 500 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:ak47\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}",
+          "displayNbt": "{GunId:\"tacz:ak47\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}"
+        },
+        {
+          "id": "ak12",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "АК-12",
+          "price": 600,
+          "displayLore": [
+            "5,45×39 · заряжено 30",
+            "Урон до 32 м · 7,5 · обход брони 25 %",
+            "660 выстр./мин · 650 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "m16a4",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M16A4",
+          "price": 750,
+          "displayLore": [
+            "5,56×45 · заряжено 30",
+            "Урон до 32 м · 8 · обход брони 25 %",
+            "Очередь по 3 · 720 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m16a4\",GunFireMode:\"BURST\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m16a4\",GunFireMode:\"BURST\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "m870",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M870",
+          "price": 750,
+          "displayLore": [
+            "12 калибр · заряжено 5",
+            "За выстрел до 18 м · 36 · обход брони 25 %",
+            "Ручная перезарядка · 300 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m870\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m870\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "hk_mp5a5",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "MP5A5",
+          "price": 850,
+          "displayLore": [
+            "9×19 · заряжено 30",
+            "Урон до 18 м · 7 · обход брони 15 %",
+            "Очередь по 3 · 360 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}",
+          "displayNbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}"
+        },
+        {
+          "id": "m4a1",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M4A1",
+          "price": 1000,
+          "displayLore": [
+            "5,56×45 · заряжено 30",
+            "Урон до 32 м · 7 · обход брони 20 %",
+            "800 выстр./мин · 540 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}",
+          "displayNbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}"
+        },
+        {
+          "id": "g36k",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "G36K",
+          "price": 1300,
+          "displayLore": [
+            "5,56×45 · заряжено 30",
+            "Урон до 45 м · 7 · обход брони 20 %",
+            "780 выстр./мин · 620 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:g36k\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:g36k\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "aug",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "AUG",
+          "price": 1400,
+          "displayLore": [
+            "5,56×45 · заряжено 30",
+            "Урон до 28 м · 7 · обход брони 25 %",
+            "750 выстр./мин · 700 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:aug\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:aug\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "m1014",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M1014",
+          "price": 1400,
+          "displayLore": [
+            "12 калибр · заряжено 6",
+            "За выстрел до 14 м · 40 · обход брони 25 %",
+            "200 выстр./мин · 300 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m1014\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m1014\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "ump45",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "UMP45",
+          "price": 1500,
+          "displayLore": [
+            ".45 ACP · заряжено 25",
+            "Урон до 30 м · 10 · обход брони 20 %",
+            "Очередь по 3 · 380 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:ump45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:24,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:ump45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:24,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "sks_tactical",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "СКС",
+          "price": 1750,
+          "displayLore": [
+            "7,62×39 · заряжено 10",
+            "Урон до 55 м · 12 · обход брони 25 %",
+            "510 выстр./мин · 680 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:sks_tactical\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}",
+          "displayNbt": "{GunId:\"tacz:sks_tactical\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}"
+        },
+        {
+          "id": "hk416d",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "HK416D",
+          "price": 1800,
+          "displayLore": [
+            "5,56×45 · заряжено 30",
+            "Урон до 20 м · 7 · обход брони 20 %",
+            "943 выстр./мин · 620 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:hk416d\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:hk416d\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "vector45",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "Vector",
+          "price": 1800,
+          "displayLore": [
+            ".45 ACP · заряжено 20",
+            "Урон до 15 м · 8 · обход брони 20 %",
+            "Очередь по 3 · 360 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:vector45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_light\"}}}}",
+          "displayNbt": "{GunId:\"tacz:vector45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_light\"}}}}"
+        },
+        {
+          "id": "aa12",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "AA-12",
+          "price": 1950,
+          "displayLore": [
+            "12 калибр · заряжено 8",
+            "За выстрел до 15 м · 30 · обход брони 0 %",
+            "350 выстр./мин · 260 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:aa12\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8,HasBulletInBarrel:0b}",
+          "displayNbt": "{GunId:\"tacz:aa12\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8,HasBulletInBarrel:0b}"
+        },
+        {
+          "id": "p90",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "P90",
+          "price": 2000,
+          "displayLore": [
+            "5,7×28 · заряжено 50",
+            "Урон до 24 м · 6 · обход брони 70 %",
+            "Очередь по 3 · 700 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:p90\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:49,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:p90\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:49,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "rpk",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "РПК",
+          "price": 2200,
+          "displayLore": [
+            "7,62×39 · заряжено 40",
+            "Урон до 48 м · 10 · обход брони 30 %",
+            "600 выстр./мин · 680 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:rpk\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:39,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}",
+          "displayNbt": "{GunId:\"tacz:rpk\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:39,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}"
+        },
+        {
+          "id": "m700",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M700",
+          "price": 2600,
+          "displayLore": [
+            ".30-06 · заряжено 5",
+            "Урон до 48 м · 24 · обход брони 50 %",
+            "Ручная перезарядка · 760 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m700\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m700\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "mk14",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "Mk 14",
+          "price": 2950,
+          "displayLore": [
+            ".308 · заряжено 10",
+            "Урон до 60 м · 16 · обход брони 50 %",
+            "300 выстр./мин · 680 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:mk14\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:mk14\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "scar_h",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "SCAR-H",
+          "price": 3000,
+          "displayLore": [
+            ".308 · заряжено 20",
+            "Урон до 35 м · 14 · обход брони 50 %",
+            "570 выстр./мин · 666 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:scar_h\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentLASER:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_side_cover\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_grip_cover\"}}}}",
+          "displayNbt": "{GunId:\"tacz:scar_h\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentLASER:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_side_cover\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_grip_cover\"}}}}"
+        },
+        {
+          "id": "m249",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M249",
+          "price": 3000,
+          "displayLore": [
+            "5,56×45 · заряжено 75",
+            "Урон до 35 м · 7 · обход брони 30 %",
+            "750 выстр./мин · 700 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m249\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}",
+          "displayNbt": "{GunId:\"tacz:m249\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}"
+        },
+        {
+          "id": "svd",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "СВД",
+          "price": 3550,
+          "displayLore": [
+            "7,62×54R · заряжено 10",
+            "Урон до 72 м · 19 · обход брони 45 %",
+            "180 выстр./мин · 850 м/с",
+            "Штатный прицел ПСО-1"
+          ],
+          "nbt": "{GunId:\"tacz:svd\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_pso_1\"}}}}",
+          "displayNbt": "{GunId:\"tacz:svd\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_pso_1\"}}}}"
+        },
+        {
+          "id": "pkm",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "ПКМ",
+          "price": 4100,
+          "displayLore": [
+            "7,62×54R · заряжено 75",
+            "Урон до 45 м · 13 · обход брони 45 %",
+            "650 выстр./мин · 600 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:pkm\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}",
+          "displayNbt": "{GunId:\"tacz:pkm\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}"
+        },
+        {
+          "id": "ai_awp",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "AWP",
+          "price": 4900,
+          "displayLore": [
+            ".338 · заряжено 5",
+            "Урон до 80 м · 50 · обход брони 60 %",
+            "Ручная перезарядка · 1150 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:ai_awp\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:ai_awp\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "m107",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M107",
+          "price": 6500,
+          "displayLore": [
+            ".50 BMG · заряжено 10",
+            "Урон до 65 м · 50 · обход брони 50 %",
+            "250 выстр./мин · 800 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m107\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m107\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b}"
+        }
+      ]
+    },
+    {
+      "id": "ammo",
+      "name": "Патроны TaCZ",
+      "icon": "tacz:ammo_box",
+      "products": [
+        {
+          "id": "ammo_545x39",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": "5,45×39 × 60",
+          "price": 25,
+          "displayLore": [
+            "АК-74М · АК-12"
+          ],
+          "count": 60,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:545x39\"}"
+        },
+        {
+          "id": "ammo_9mm",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": "9×19 × 30",
+          "price": 50,
+          "displayLore": [
+            "Glock 17 · MP5A5"
+          ],
+          "count": 30,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:9mm\"}"
+        },
+        {
+          "id": "ammo_556x45",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": "5,56×45 × 30",
+          "price": 75,
+          "displayLore": [
+            "M16A4 · M4A1 · G36K · AUG",
+            "HK416D · M249"
+          ],
+          "count": 30,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:556x45\"}"
+        },
+        {
+          "id": "ammo_762x39",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": "7,62×39 × 40",
+          "price": 100,
+          "displayLore": [
+            "АК-47 · СКС · РПК"
+          ],
+          "count": 40,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:762x39\"}"
+        },
+        {
+          "id": "ammo_45acp",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": ".45 ACP × 25",
+          "price": 100,
+          "displayLore": [
+            "M1911 · UMP45 · Vector"
+          ],
+          "count": 25,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:45acp\"}"
+        },
+        {
+          "id": "ammo_12g",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": "12 калибр × 12",
+          "price": 100,
+          "displayLore": [
+            "M870 · M1014 · AA-12"
+          ],
+          "count": 12,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:12g\"}"
+        },
+        {
+          "id": "ammo_30_06",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": ".30-06 × 10",
+          "price": 125,
+          "displayLore": [
+            "M700"
+          ],
+          "count": 10,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:30_06\"}"
+        },
+        {
+          "id": "ammo_308",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": ".308 × 20",
+          "price": 150,
+          "displayLore": [
+            "SCAR-H · Mk 14"
+          ],
+          "count": 20,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:308\"}"
+        },
+        {
+          "id": "ammo_57x28",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": "5,7×28 × 50",
+          "price": 150,
+          "displayLore": [
+            "P90"
+          ],
+          "count": 50,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:57x28\"}"
+        },
+        {
+          "id": "ammo_762x54",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": "7,62×54R × 30",
+          "price": 200,
+          "displayLore": [
+            "СВД · ПКМ"
+          ],
+          "count": 30,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:762x54\"}"
+        },
+        {
+          "id": "ammo_338",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": ".338 × 10",
+          "price": 300,
+          "displayLore": [
+            "AWP"
+          ],
+          "count": 10,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:338\"}"
+        },
+        {
+          "id": "ammo_50bmg",
+          "type": "item",
+          "item": "tacz:ammo",
+          "displayName": ".50 BMG × 5",
+          "price": 450,
+          "displayLore": [
+            "M107"
+          ],
+          "count": 5,
+          "showDisplayCount": true,
+          "nbt": "{AmmoId:\"tacz:50bmg\"}"
+        }
+      ]
+    },
+    {
+      "id": "mods",
+      "name": "Прицелы и обвесы",
+      "icon": "tacz:attachment",
+      "iconNbt": "{AttachmentId:\"tacz:scope_acog_ta31\"}",
+      "products": [
+        {
+          "id": "muzzle_brake_cthulhu",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Пламегаситель Cthulhu",
+          "price": 200,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · СКС · Mk 14 · СВД",
+            "M700 · РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_brake_cthulhu\"}"
+        },
+        {
+          "id": "sight_acro_pistol",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Пистолетный ACRO P-1",
+          "price": 250,
+          "displayLore": [
+            "Glock 17"
+          ],
+          "nbt": "{AttachmentId:\"tacz:sight_acro_pistol\"}"
+        },
+        {
+          "id": "muzzle_choke_sg",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Чок 12 калибра",
+          "price": 250,
+          "displayLore": [
+            "M870 · M1014 · AA-12"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_choke_sg\"}"
+        },
+        {
+          "id": "grip_rk6",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Рукоять РК-6",
+          "price": 250,
+          "displayLore": [
+            "АК-74М · АК-12 · M16A4 · M4A1",
+            "G36K · HK416D · SCAR-H · MP5A5",
+            "UMP45 · Vector · AA-12 · СКС",
+            "Mk 14 · M249"
+          ],
+          "nbt": "{AttachmentId:\"tacz:grip_rk6\"}"
+        },
+        {
+          "id": "stock_ak12",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Приклад АК-12",
+          "price": 250,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · HK416D · SCAR-H",
+            "MP5A5 · Vector · СКС · Mk 14",
+            "РПК"
+          ],
+          "nbt": "{AttachmentId:\"tacz:stock_ak12\"}"
+        },
+        {
+          "id": "stock_m4ss",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Приклад M4SS",
+          "price": 250,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · HK416D · SCAR-H",
+            "MP5A5 · Vector · СКС · Mk 14",
+            "РПК"
+          ],
+          "nbt": "{AttachmentId:\"tacz:stock_m4ss\"}"
+        },
+        {
+          "id": "sight_1p87",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Коллиматор 1П87",
+          "price": 300,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · M1014 · AA-12 · СКС",
+            "Mk 14 · СВД · M700 · AWP",
+            "M107 · РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:sight_1p87\"}"
+        },
+        {
+          "id": "sight_t2",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Коллиматор T2",
+          "price": 300,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · M1014 · AA-12 · СКС",
+            "Mk 14 · СВД · M700 · AWP",
+            "M107 · РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:sight_t2\"}"
+        },
+        {
+          "id": "muzzle_compensator_trident",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Компенсатор Trident",
+          "price": 300,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · СКС · Mk 14 · СВД",
+            "M700 · РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_compensator_trident\"}"
+        },
+        {
+          "id": "laser_peq15",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Лазер PEQ-15",
+          "price": 300,
+          "displayLore": [
+            "АК-74М · АК-12 · M16A4 · M4A1",
+            "G36K · AUG · HK416D · SCAR-H",
+            "СКС · Mk 14 · M249"
+          ],
+          "nbt": "{AttachmentId:\"tacz:laser_peq15\"}"
+        },
+        {
+          "id": "extended_mag_1",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Магазин I",
+          "price": 300,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · СКС · Mk 14 · РПК",
+            "M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:extended_mag_1\"}"
+        },
+        {
+          "id": "sight_552",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Голографический 552",
+          "price": 350,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · M1014 · AA-12 · СКС",
+            "Mk 14 · СВД · M700 · AWP",
+            "M107 · РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:sight_552\"}"
+        },
+        {
+          "id": "grip_vertical_ranger",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Рукоять Ranger",
+          "price": 350,
+          "displayLore": [
+            "АК-74М · АК-12 · M16A4 · M4A1",
+            "G36K · HK416D · SCAR-H · MP5A5",
+            "UMP45 · Vector · AA-12 · СКС",
+            "Mk 14 · M249"
+          ],
+          "nbt": "{AttachmentId:\"tacz:grip_vertical_ranger\"}"
+        },
+        {
+          "id": "light_extended_mag_2",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Лёгкий магазин II",
+          "price": 450,
+          "displayLore": [
+            "Glock 17 · M1911 · MP5A5 · UMP45",
+            "Vector"
+          ],
+          "nbt": "{AttachmentId:\"tacz:light_extended_mag_2\"}"
+        },
+        {
+          "id": "shotgun_extended_mag_2",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Дробовой магазин II",
+          "price": 500,
+          "displayLore": [
+            "M870 · M1014 · AA-12"
+          ],
+          "nbt": "{AttachmentId:\"tacz:shotgun_extended_mag_2\"}"
+        },
+        {
+          "id": "muzzle_silencer_sg",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Глушитель 12 калибра",
+          "price": 600,
+          "displayLore": [
+            "M870 · M1014 · AA-12"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_sg\"}"
+        },
+        {
+          "id": "extended_mag_2",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Магазин II",
+          "price": 600,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · СКС · Mk 14 · РПК",
+            "M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:extended_mag_2\"}"
+        },
+        {
+          "id": "scope_acog_ta31",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "ACOG TA31",
+          "price": 650,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · AA-12 · СКС · Mk 14",
+            "СВД · M700 · AWP · M107",
+            "РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:scope_acog_ta31\"}"
+        },
+        {
+          "id": "sniper_extended_mag_2",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Снайперский магазин II",
+          "price": 700,
+          "displayLore": [
+            "M700 · AWP · M107"
+          ],
+          "nbt": "{AttachmentId:\"tacz:sniper_extended_mag_2\"}"
+        },
+        {
+          "id": "muzzle_silencer_mirage",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Глушитель Mirage",
+          "price": 750,
+          "displayLore": [
+            "Glock 17 · M1911 · MP5A5 · UMP45",
+            "P90 · Vector"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_mirage\"}"
+        },
+        {
+          "id": "scope_elcan_4x",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Elcan 4×",
+          "price": 800,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · AA-12 · СКС · Mk 14",
+            "СВД · M700 · AWP · M107",
+            "РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:scope_elcan_4x\"}"
+        },
+        {
+          "id": "muzzle_silencer_phantom_s1",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Глушитель Phantom S1",
+          "price": 800,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · СКС · Mk 14 · СВД",
+            "M700 · AWP · РПК · M249",
+            "ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_phantom_s1\"}"
+        },
+        {
+          "id": "extended_mag_3",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Магазин III",
+          "price": 900,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · СКС · Mk 14 · РПК",
+            "M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:extended_mag_3\"}"
+        },
+        {
+          "id": "scope_vudu",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Vudu 1–6×",
+          "price": 1000,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · AA-12 · СКС · Mk 14",
+            "СВД · M700 · AWP · M107",
+            "РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:scope_vudu\"}"
+        },
+        {
+          "id": "scope_standard_8x",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Scout 4–10×",
+          "price": 1000,
+          "displayLore": [
+            "M16A4 · SCAR-H · P90 · СКС",
+            "Mk 14 · СВД · M700 · AWP",
+            "M107 · РПК"
+          ],
+          "nbt": "{AttachmentId:\"tacz:scope_standard_8x\"}"
+        }
+      ]
+    },
+    {
+      "id": "gear",
+      "name": "Экипировка",
+      "icon": "warbornrenewed:6b47-emr",
+      "products": [
+        {
+          "id": "panama-green",
+          "type": "item",
+          "item": "warbornrenewed:panama-green",
+          "displayName": "Панама · олива",
+          "price": 50,
+          "displayLore": [
+            "Маскировка · без защиты"
+          ]
+        },
+        {
+          "id": "panama-white",
+          "type": "item",
+          "item": "warbornrenewed:panama-white",
+          "displayName": "Панама · белая",
+          "price": 150,
+          "displayLore": [
+            "Маскировка · без защиты"
+          ]
+        },
+        {
+          "id": "parachute",
+          "type": "item",
+          "item": "superbwarfare:parachute",
+          "displayName": "Парашют",
+          "price": 200
+        },
+        {
+          "id": "armor_plate",
+          "type": "item",
+          "item": "superbwarfare:armor_plate",
+          "displayName": "Бронепластина SBW",
+          "price": 250
+        },
+        {
+          "id": "ghillie-helmet-winter",
+          "type": "item",
+          "item": "warbornrenewed:ghillie-helmet-winter",
+          "displayName": "Маскировка · снег · голова",
+          "price": 400,
+          "displayLore": [
+            "Маскировка · без защиты"
+          ]
+        },
+        {
+          "id": "ghillie-legs-winter",
+          "type": "item",
+          "item": "warbornrenewed:ghillie-legs-winter",
+          "displayName": "Маскировка · снег · ноги",
+          "price": 400,
+          "displayLore": [
+            "Маскировка · без защиты"
+          ]
+        },
+        {
+          "id": "6b47-emr",
+          "type": "item",
+          "item": "warbornrenewed:6b47-emr",
+          "displayName": "Шлем 6Б47 · ЕМР",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "6b47-winteremr",
+          "type": "item",
+          "item": "warbornrenewed:6b47-winteremr",
+          "displayName": "Шлем 6Б47 · зимний ЕМР",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "6b47-desert",
+          "type": "item",
+          "item": "warbornrenewed:6b47-desert",
+          "displayName": "Шлем 6Б47 · пустынный",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "opscore-green",
+          "type": "item",
+          "item": "warbornrenewed:opscore-green",
+          "displayName": "Ops-Core FAST · олива",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "opscore-black",
+          "type": "item",
+          "item": "warbornrenewed:opscore-black",
+          "displayName": "Ops-Core FAST · чёрный",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "opscore-white",
+          "type": "item",
+          "item": "warbornrenewed:opscore-white",
+          "displayName": "Ops-Core FAST · белый",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "opscore-mm14",
+          "type": "item",
+          "item": "warbornrenewed:opscore-mm14",
+          "displayName": "Ops-Core FAST · ММ14",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "pastgt-black",
+          "type": "item",
+          "item": "warbornrenewed:pastgt-black",
+          "displayName": "PASGT · чёрный",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "pastgt-white",
+          "type": "item",
+          "item": "warbornrenewed:pastgt-white",
+          "displayName": "PASGT · белый",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "pastgt-mm14",
+          "type": "item",
+          "item": "warbornrenewed:pastgt-mm14",
+          "displayName": "PASGT · ММ14",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "nato-wood-helmet",
+          "type": "item",
+          "item": "warbornrenewed:nato-wood-helmet",
+          "displayName": "Шлем NATO · лесной",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "jpc",
+          "type": "item",
+          "item": "warbornrenewed:jpc",
+          "displayName": "Crye JPC",
+          "price": 850,
+          "displayLore": [
+            "Броня 6 · твёрдость 2",
+            "Сопротивление отбрасыванию 10 %"
+          ]
+        },
+        {
+          "id": "jpc-desert",
+          "type": "item",
+          "item": "warbornrenewed:jpc-desert",
+          "displayName": "Crye JPC · пустынный",
+          "price": 850,
+          "displayLore": [
+            "Броня 6 · твёрдость 2",
+            "Сопротивление отбрасыванию 10 %"
+          ]
+        },
+        {
+          "id": "ghillie-body-winter",
+          "type": "item",
+          "item": "warbornrenewed:ghillie-body-winter",
+          "displayName": "Маскировка · снег · корпус",
+          "price": 850,
+          "displayLore": [
+            "Маскировка · без защиты"
+          ]
+        },
+        {
+          "id": "iotv-green",
+          "type": "item",
+          "item": "warbornrenewed:iotv-green",
+          "displayName": "IOTV · олива",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "iotv-black",
+          "type": "item",
+          "item": "warbornrenewed:iotv-black",
+          "displayName": "IOTV · чёрный",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "iotv-white",
+          "type": "item",
+          "item": "warbornrenewed:iotv-white",
+          "displayName": "IOTV · белый",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "uwin",
+          "type": "item",
+          "item": "warbornrenewed:uwin",
+          "displayName": "UWIN",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "nato-wood-chestplate",
+          "type": "item",
+          "item": "warbornrenewed:nato-wood-chestplate",
+          "displayName": "Жилет NATO · лесной",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "6b45-wood",
+          "type": "item",
+          "item": "warbornrenewed:6b45-wood",
+          "displayName": "6Б45 · лесной",
+          "price": 1200,
+          "displayLore": [
+            "Броня 8 · твёрдость 3",
+            "Сопротивление отбрасыванию 8 %"
+          ]
+        },
+        {
+          "id": "6b45-desert",
+          "type": "item",
+          "item": "warbornrenewed:6b45-desert",
+          "displayName": "6Б45 · пустынный",
+          "price": 1200,
+          "displayLore": [
+            "Броня 8 · твёрдость 3",
+            "Сопротивление отбрасыванию 8 %"
+          ]
+        },
+        {
+          "id": "warmor-black",
+          "type": "item",
+          "item": "warbornrenewed:warmor-black",
+          "displayName": "Warmor Gen 3 · чёрный",
+          "price": 1800,
+          "displayLore": [
+            "Броня 9 · твёрдость 4",
+            "Сопротивление отбрасыванию 15 %"
+          ]
+        },
+        {
+          "id": "warmor-white",
+          "type": "item",
+          "item": "warbornrenewed:warmor-white",
+          "displayName": "Warmor Gen 3 · белый",
+          "price": 1800,
+          "displayLore": [
+            "Броня 9 · твёрдость 4",
+            "Сопротивление отбрасыванию 15 %"
+          ]
+        },
+        {
+          "id": "warmor-mm14",
+          "type": "item",
+          "item": "warbornrenewed:warmor-mm14",
+          "displayName": "Warmor Gen 3 · ММ14",
+          "price": 1800,
+          "displayLore": [
+            "Броня 9 · твёрдость 4",
+            "Сопротивление отбрасыванию 15 %"
+          ]
+        },
+        {
+          "id": "warmor-green",
+          "type": "item",
+          "item": "warbornrenewed:warmor-green",
+          "displayName": "Warmor Gen 3 · олива",
+          "price": 1800,
+          "displayLore": [
+            "Броня 9 · твёрдость 4",
+            "Сопротивление отбрасыванию 15 %"
+          ]
+        },
+        {
+          "id": "press-helmet",
+          "type": "item",
+          "item": "warbornrenewed:press-helmet",
+          "displayName": "Шлем «Пресса» · синий",
+          "price": 40000,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5",
+            "Редкий цвет · без бонуса к защите"
+          ]
+        },
+        {
+          "id": "press-vest",
+          "type": "item",
+          "item": "warbornrenewed:press-vest",
+          "displayName": "Жилет «Пресса» · синий",
+          "price": 60000,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %",
+            "Редкий цвет · без бонуса к защите"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ordnance",
+      "name": "Гранаты и тяжёлое оружие",
+      "icon": "superbwarfare:hand_grenade",
+      "products": [
+        {
+          "id": "m18_smoke_grenade",
+          "type": "item",
+          "item": "superbwarfare:m18_smoke_grenade",
+          "displayName": "Дымовая граната M18",
+          "price": 150
+        },
+        {
+          "id": "hand_grenade",
+          "type": "item",
+          "item": "superbwarfare:hand_grenade",
+          "displayName": "Ручная граната",
+          "price": 200
+        },
+        {
+          "id": "rgo_grenade",
+          "type": "item",
+          "item": "superbwarfare:rgo_grenade",
+          "displayName": "Граната РГО",
+          "price": 275
+        },
+        {
+          "id": "mortar_shell_smoke",
+          "type": "item",
+          "item": "superbwarfare:mortar_shell_smoke",
+          "displayName": "Дымовая мина",
+          "price": 300,
+          "displayLore": [
+            "Миномёт"
+          ]
+        },
+        {
+          "id": "blu_43_mine",
+          "type": "item",
+          "item": "superbwarfare:blu_43_mine",
+          "displayName": "Мина BLU-43",
+          "price": 350
+        },
+        {
+          "id": "grenade_40mm",
+          "type": "item",
+          "item": "superbwarfare:grenade_40mm",
+          "displayName": "Граната 40 мм",
+          "price": 375,
+          "displayLore": [
+            "Гранатомёт M79"
+          ]
+        },
+        {
+          "id": "defuser",
+          "type": "item",
+          "item": "superbwarfare:defuser",
+          "displayName": "Набор для разминирования",
+          "price": 400
+        },
+        {
+          "id": "claymore_mine",
+          "type": "item",
+          "item": "superbwarfare:claymore_mine",
+          "displayName": "M18A1 «Клеймор»",
+          "price": 500
+        },
+        {
+          "id": "mortar_shell",
+          "type": "item",
+          "item": "superbwarfare:mortar_shell",
+          "displayName": "Миномётная мина",
+          "price": 500,
+          "displayLore": [
+            "Миномёт · обычная"
+          ]
+        },
+        {
+          "id": "tm_62",
+          "type": "item",
+          "item": "superbwarfare:tm_62",
+          "displayName": "Мина ТМ-62",
+          "price": 650
+        },
+        {
+          "id": "edd",
+          "type": "item",
+          "item": "superbwarfare:edd",
+          "displayName": "Настенная мина EDD",
+          "price": 750,
+          "displayLore": [
+            "Для дверных проёмов · на боковую грань блока"
+          ]
+        },
+        {
+          "id": "rpg_rocket_standard",
+          "type": "item",
+          "item": "superbwarfare:rpg_rocket_standard",
+          "displayName": "ПГ-7ВМ",
+          "price": 800,
+          "displayLore": [
+            "РПГ-7"
+          ]
+        },
+        {
+          "id": "mortar_shell_wp",
+          "type": "item",
+          "item": "superbwarfare:mortar_shell_wp",
+          "displayName": "Мина с белым фосфором",
+          "price": 900,
+          "displayLore": [
+            "Миномёт · WP"
+          ]
+        },
+        {
+          "id": "rpg_rocket_tbg",
+          "type": "item",
+          "item": "superbwarfare:rpg_rocket_tbg",
+          "displayName": "Ясин 105 · ТБГ",
+          "price": 950,
+          "displayLore": [
+            "РПГ-7 · Yasin 105 TBG"
+          ]
+        },
+        {
+          "id": "medium_anti_air_missile",
+          "type": "item",
+          "item": "superbwarfare:medium_anti_air_missile",
+          "displayName": "Зенитная ракета",
+          "price": 1850,
+          "displayLore": [
+            "ПЗРК «Игла» · LAV-AD · Ми-28"
+          ]
+        },
+        {
+          "id": "m_79",
+          "type": "item",
+          "item": "superbwarfare:m_79",
+          "displayName": "Гранатомёт M79",
+          "price": 2450,
+          "displayLore": [
+            "Заряжено · Граната 40 мм × 1"
+          ],
+          "nbt": "{GunData:{Ammo:1}}",
+          "displayNbt": "{GunData:{Ammo:1}}"
+        },
+        {
+          "id": "rpg",
+          "type": "item",
+          "item": "superbwarfare:rpg",
+          "displayName": "РПГ-7",
+          "price": 2800,
+          "displayLore": [
+            "Заряжено · ПГ-7ВМ × 1"
+          ],
+          "nbt": "{GunData:{Ammo:1,SelectedAmmoType:1}}",
+          "displayNbt": "{GunData:{Ammo:1,SelectedAmmoType:1}}"
+        },
+        {
+          "id": "javelin_missile",
+          "type": "item",
+          "item": "superbwarfare:javelin_missile",
+          "displayName": "Ракета Javelin",
+          "price": 3000,
+          "displayLore": [
+            "ПТРК Javelin"
+          ]
+        },
+        {
+          "id": "mortar_deployer",
+          "type": "item",
+          "item": "superbwarfare:mortar_deployer",
+          "displayName": "Миномёт",
+          "price": 4250,
+          "displayLore": [
+            "Три вида мин · параметры стрельбы отдельно"
+          ]
+        },
+        {
+          "id": "igla_9k38",
+          "type": "item",
+          "item": "superbwarfare:igla_9k38",
+          "displayName": "ПЗРК «Игла»",
+          "price": 4400,
+          "displayLore": [
+            "Заряжено · Зенитная ракета × 1"
+          ],
+          "nbt": "{GunData:{Ammo:1}}",
+          "displayNbt": "{GunData:{Ammo:1}}"
+        },
+        {
+          "id": "javelin",
+          "type": "item",
+          "item": "superbwarfare:javelin",
+          "displayName": "ПТРК Javelin",
+          "price": 6400,
+          "displayLore": [
+            "Заряжено · Ракета Javelin × 1"
+          ],
+          "nbt": "{GunData:{Ammo:1}}",
+          "displayNbt": "{GunData:{Ammo:1}}"
+        },
+        {
+          "id": "firing_parameters",
+          "type": "item",
+          "item": "superbwarfare:firing_parameters",
+          "displayName": "Параметры стрельбы",
+          "price": 6500,
+          "displayLore": [
+            "Миномёт · Firing Parameters"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "supplies",
+      "name": "Снабжение",
+      "icon": "superbwarfare:medical_kit",
+      "placement": "right",
+      "products": [
+        {
+          "id": "bread",
+          "type": "item",
+          "item": "minecraft:bread",
+          "displayName": "Хлеб × 4",
+          "price": 25,
+          "count": 4,
+          "showDisplayCount": true
+        },
+        {
+          "id": "steak",
+          "type": "item",
+          "item": "minecraft:cooked_beef",
+          "displayName": "Стейк × 4",
+          "price": 100,
+          "count": 4,
+          "showDisplayCount": true
+        },
+        {
+          "id": "knife",
+          "type": "item",
+          "item": "superbwarfare:knife",
+          "displayName": "Нож",
+          "price": 100,
+          "displayLore": [
+            "Полный удар · 10 урона без брони",
+            "Скорость атаки 2,2"
+          ]
+        },
+        {
+          "id": "medical_kit",
+          "type": "item",
+          "item": "superbwarfare:medical_kit",
+          "displayName": "Аптечка",
+          "price": 200,
+          "displayLore": [
+            "Удерживай ПКМ для лечения",
+            "Присядь и нажми ПКМ, чтобы бросить"
+          ]
+        },
+        {
+          "id": "military_shovel",
+          "type": "item",
+          "item": "superbwarfare:military_shovel",
+          "displayName": "Сапёрная лопата",
+          "price": 200
+        },
+        {
+          "id": "binocular",
+          "type": "item",
+          "item": "warbornrenewed:binocular",
+          "displayName": "Бинокль",
+          "price": 300
+        },
+        {
+          "id": "sandbag",
+          "type": "item",
+          "item": "superbwarfare:sandbag",
+          "displayName": "Мешки с песком × 8",
+          "price": 300,
+          "count": 8,
+          "showDisplayCount": true
+        },
+        {
+          "id": "small_battery_pack",
+          "type": "item",
+          "item": "superbwarfare:small_battery_pack",
+          "displayName": "Малый аккумулятор",
+          "price": 300,
+          "displayLore": [
+            "500 000 FE · подходит для РЭБ"
+          ],
+          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":500000}}",
+          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":500000}}"
+        },
+        {
+          "id": "barbed_wire",
+          "type": "item",
+          "item": "superbwarfare:barbed_wire",
+          "displayName": "Колючая проволока × 4",
+          "price": 350,
+          "count": 4,
+          "showDisplayCount": true
+        },
+        {
+          "id": "medium_battery_pack",
+          "type": "item",
+          "item": "superbwarfare:medium_battery_pack",
+          "displayName": "Средний аккумулятор",
+          "price": 750,
+          "displayLore": [
+            "5 000 000 FE · подходит для РЭБ"
+          ],
+          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":5000000}}",
+          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":5000000}}"
+        },
+        {
+          "id": "large_battery_pack",
+          "type": "item",
+          "item": "superbwarfare:large_battery_pack",
+          "displayName": "Большой аккумулятор",
+          "price": 2000,
+          "displayLore": [
+            "20 000 000 FE · подходит для РЭБ"
+          ],
+          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":20000000}}",
+          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":20000000}}"
+        },
+        {
+          "id": "golden_apple",
+          "type": "item",
+          "item": "minecraft:golden_apple",
+          "displayName": "Золотое яблоко",
+          "price": 2500,
+          "displayLore": [
+            "Обычное · без зачарования"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drones",
+      "name": "Дроны и РЭБ",
+      "icon": "skyfront:drone",
+      "placement": "right",
+      "products": [
+        {
+          "id": "monitor",
+          "type": "item",
+          "item": "superbwarfare:monitor",
+          "displayName": "Монитор дрона",
+          "price": 400,
+          "displayLore": [
+            "Для Mavic 3T, FPV и КВН"
+          ]
+        },
+        {
+          "id": "detector",
+          "type": "item",
+          "item": "skyfront:drone_detector",
+          "displayName": "Детектор дронов",
+          "price": 1300,
+          "displayLore": [
+            "ПКМ · сменить сигнал"
+          ]
+        },
+        {
+          "id": "sky_fpv_drone",
+          "type": "item",
+          "item": "skyfront:fpv_drone",
+          "displayName": "FPV",
+          "price": 3000,
+          "displayLore": [
+            "Ударный дрон",
+            "Монитор продаётся отдельно"
+          ]
+        },
+        {
+          "id": "sky_thermal_drone",
+          "type": "item",
+          "item": "skyfront:thermal_drone",
+          "displayName": "Mavic 3T",
+          "price": 3600,
+          "displayLore": [
+            "Разведка · тепловизор",
+            "Монитор продаётся отдельно"
+          ]
+        },
+        {
+          "id": "reb",
+          "type": "item",
+          "item": "skyfront:reb",
+          "displayName": "Станция РЭБ",
+          "price": 4000,
+          "displayLore": [
+            "Малый аккумулятор установлен",
+            "500 000 FE · запасные в снабжении"
+          ],
+          "nbt": "{SvoShopComponents:{\"skyfront:reb_battery\":[{item:{id:\"superbwarfare:small_battery_pack\",count:1,components:{\"superbwarfare:energy\":500000}},slot:0}]}}",
+          "displayNbt": "{SvoShopComponents:{\"skyfront:reb_battery\":[{item:{id:\"superbwarfare:small_battery_pack\",count:1,components:{\"superbwarfare:energy\":500000}},slot:0}]}}"
+        },
+        {
+          "id": "sky_kvn_drone_250",
+          "type": "item",
+          "item": "skyfront:kvn_drone_250",
+          "displayName": "КВН · 250 м",
+          "price": 5000,
+          "displayLore": [
+            "Оптоволокно",
+            "Монитор продаётся отдельно"
+          ]
+        },
+        {
+          "id": "sky_kvn_drone_500",
+          "type": "item",
+          "item": "skyfront:kvn_drone_500",
+          "displayName": "КВН · 500 м",
+          "price": 7000,
+          "displayLore": [
+            "Оптоволокно",
+            "Монитор продаётся отдельно"
+          ]
+        },
+        {
+          "id": "shahed_136",
+          "type": "item",
+          "item": "skyfront:shahed_136",
+          "displayName": "Шахед-136",
+          "price": 10000,
+          "displayLore": [
+            "Нужны рельсы и терминал на базе",
+            "Монитор дрона не требуется"
+          ]
+        },
+        {
+          "id": "jet_shahed",
+          "type": "item",
+          "item": "skyfront:jet_shahed",
+          "displayName": "Шахед-238 · реактивный",
+          "price": 30000,
+          "displayLore": [
+            "Нужны рельсы и терминал на базе",
+            "Монитор дрона не требуется"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vehicles",
+      "name": "Техника",
+      "icon": "superbwarfare:container",
+      "iconNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:t_90a\",id:\"superbwarfare:container\"}}}",
+      "placement": "right",
+      "products": [
+        {
+          "id": "sodayo_pick_up_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up",
+          "filters": ["team:blue"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Транспортный пикап",
+          "displayLore": [
+            "Лёгкая · 8 мест · заряд 100%",
+            "Без вооружения",
+            "Свободная стоянка базы"
+          ],
+          "price": 6000,
+          "grantNbt": "{Energy:5000000}"
+        },
+        {
+          "id": "sodayo_pick_up_hmg_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up_hmg",
+          "filters": ["team:blue"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up_hmg\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Пикап с пулемётом",
+          "displayLore": [
+            "Лёгкая · 3 места · заряд 100%",
+            "Крупнокалиберные × 180",
+            "Свободная стоянка базы"
+          ],
+          "price": 6000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:1b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:2b,id:\"superbwarfare:heavy_ammo\",count:60}]}"
+        },
+        {
+          "id": "sodayo_pick_up_red",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up",
+          "filters": ["team:red"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Транспортный пикап",
+          "displayLore": [
+            "Лёгкая · 8 мест · заряд 100%",
+            "Без вооружения",
+            "Свободная стоянка базы"
+          ],
+          "price": 6000,
+          "grantNbt": "{Energy:5000000}"
+        },
+        {
+          "id": "sodayo_pick_up_hmg_red",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up_hmg",
+          "filters": ["team:red"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up_hmg\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Пикап с пулемётом",
+          "displayLore": [
+            "Лёгкая · 3 места · заряд 100%",
+            "Крупнокалиберные × 180",
+            "Свободная стоянка базы"
+          ],
+          "price": 6000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:1b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:2b,id:\"superbwarfare:heavy_ammo\",count:60}]}"
+        },
+        {
+          "id": "sodayo_pick_up_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Транспортный пикап",
+          "displayLore": [
+            "Лёгкая · 8 мест · заряд 100%",
+            "Без вооружения",
+            "Свободная стоянка базы"
+          ],
+          "price": 6000,
+          "grantNbt": "{Energy:5000000}"
+        },
+        {
+          "id": "sodayo_pick_up_hmg_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up_hmg",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up_hmg\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Пикап с пулемётом",
+          "displayLore": [
+            "Лёгкая · 3 места · заряд 100%",
+            "Крупнокалиберные × 180",
+            "Свободная стоянка базы"
+          ],
+          "price": 6000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:1b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:2b,id:\"superbwarfare:heavy_ammo\",count:60}]}"
+        },
+        {
+          "id": "sodayo_pick_up_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Транспортный пикап",
+          "displayLore": [
+            "Лёгкая · 8 мест · заряд 100%",
+            "Без вооружения",
+            "Свободная стоянка базы"
+          ],
+          "price": 6000,
+          "grantNbt": "{Energy:5000000}"
+        },
+        {
+          "id": "sodayo_pick_up_hmg_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up_hmg",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up_hmg\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Пикап с пулемётом",
+          "displayLore": [
+            "Лёгкая · 3 места · заряд 100%",
+            "Крупнокалиберные × 180",
+            "Свободная стоянка базы"
+          ],
+          "price": 6000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:1b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:2b,id:\"superbwarfare:heavy_ammo\",count:60}]}"
+        },
+        {
+          "id": "sodayo_pick_up_tow_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up_tow",
+          "filters": ["team:blue"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up_tow\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Пикап TOW",
+          "displayLore": [
+            "Пикап с ПТУР · 3 места · заряд 100%",
+            "Противотанковые ракеты × 2",
+            "Свободная стоянка базы"
+          ],
+          "price": 12000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:1b,id:\"superbwarfare:medium_anti_ground_missile\",count:1}]}"
+        },
+        {
+          "id": "sodayo_pick_up_tow_red",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up_tow",
+          "filters": ["team:red"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up_tow\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Пикап TOW",
+          "displayLore": [
+            "Пикап с ПТУР · 3 места · заряд 100%",
+            "Противотанковые ракеты × 2",
+            "Свободная стоянка базы"
+          ],
+          "price": 12000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:1b,id:\"superbwarfare:medium_anti_ground_missile\",count:1}]}"
+        },
+        {
+          "id": "sodayo_pick_up_tow_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up_tow",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up_tow\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Пикап TOW",
+          "displayLore": [
+            "Пикап с ПТУР · 3 места · заряд 100%",
+            "Противотанковые ракеты × 2",
+            "Свободная стоянка базы"
+          ],
+          "price": 12000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:1b,id:\"superbwarfare:medium_anti_ground_missile\",count:1}]}"
+        },
+        {
+          "id": "sodayo_pick_up_tow_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:sodayo_pick_up_tow",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:sodayo_pick_up_tow\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Пикап TOW",
+          "displayLore": [
+            "Пикап с ПТУР · 3 места · заряд 100%",
+            "Противотанковые ракеты × 2",
+            "Свободная стоянка базы"
+          ],
+          "price": 12000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:1b,id:\"superbwarfare:medium_anti_ground_missile\",count:1}]}"
+        },
+        {
+          "id": "ah_6_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:ah_6",
+          "filters": ["team:blue"],
+          "spawnCategories": ["air_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:ah_6\",id:\"superbwarfare:container\"}}}",
+          "displayName": "AH-6",
+          "displayLore": [
+            "Лёгкий вертолёт · 4 места · заряд 100%",
+            "60 ОФ · 16 малых ракет",
+            "Тепловые ловушки × 8",
+            "Вертолётная площадка базы"
+          ],
+          "price": 18000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:small_rocket\",count:8},{Slot:3b,id:\"superbwarfare:small_rocket\",count:8},{Slot:4b,id:\"superbwarfare:flying_flare_ammo\",count:8}]}"
+        },
+        {
+          "id": "ah_6_red",
+          "type": "entity",
+          "entityType": "superbwarfare:ah_6",
+          "filters": ["team:red"],
+          "spawnCategories": ["air_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:ah_6\",id:\"superbwarfare:container\"}}}",
+          "displayName": "AH-6",
+          "displayLore": [
+            "Лёгкий вертолёт · 4 места · заряд 100%",
+            "60 ОФ · 16 малых ракет",
+            "Тепловые ловушки × 8",
+            "Вертолётная площадка базы"
+          ],
+          "price": 18000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:small_rocket\",count:8},{Slot:3b,id:\"superbwarfare:small_rocket\",count:8},{Slot:4b,id:\"superbwarfare:flying_flare_ammo\",count:8}]}"
+        },
+        {
+          "id": "ah_6_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:ah_6",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["air_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:ah_6\",id:\"superbwarfare:container\"}}}",
+          "displayName": "AH-6",
+          "displayLore": [
+            "Лёгкий вертолёт · 4 места · заряд 100%",
+            "60 ОФ · 16 малых ракет",
+            "Тепловые ловушки × 8",
+            "Вертолётная площадка базы"
+          ],
+          "price": 18000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:small_rocket\",count:8},{Slot:3b,id:\"superbwarfare:small_rocket\",count:8},{Slot:4b,id:\"superbwarfare:flying_flare_ammo\",count:8}]}"
+        },
+        {
+          "id": "ah_6_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:ah_6",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["air_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:ah_6\",id:\"superbwarfare:container\"}}}",
+          "displayName": "AH-6",
+          "displayLore": [
+            "Лёгкий вертолёт · 4 места · заряд 100%",
+            "60 ОФ · 16 малых ракет",
+            "Тепловые ловушки × 8",
+            "Вертолётная площадка базы"
+          ],
+          "price": 18000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:small_rocket\",count:8},{Slot:3b,id:\"superbwarfare:small_rocket\",count:8},{Slot:4b,id:\"superbwarfare:flying_flare_ammo\",count:8}]}"
+        },
+        {
+          "id": "bmp_2_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:bmp_2",
+          "filters": ["team:blue"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:bmp_2\",id:\"superbwarfare:container\"}}}",
+          "displayName": "БМП-2",
+          "displayLore": [
+            "Бронемашина · 7 мест · заряд 100%",
+            "30 ББ · 30 ОФ · 2 ПТУР",
+            "Пулемёты · 120 патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "bradley_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:bradley",
+          "filters": ["team:blue"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:bradley\",id:\"superbwarfare:container\"}}}",
+          "displayName": "M2 Bradley",
+          "displayLore": [
+            "Бронемашина · 7 мест · заряд 100%",
+            "30 ББ · 30 ОФ · 2 ПТУР",
+            "Пулемёты · 120 патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "lav_ad_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:lav_ad",
+          "filters": ["team:blue"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:lav_ad\",id:\"superbwarfare:container\"}}}",
+          "displayName": "LAV-AD · ПВО",
+          "displayLore": [
+            "Бронемашина · 5 мест · заряд 100%",
+            "60 зенитных снарядов · 4 ракеты",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_aa\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_aa\",count:30},{Slot:2b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:3b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:4b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "bmp_2_red",
+          "type": "entity",
+          "entityType": "superbwarfare:bmp_2",
+          "filters": ["team:red"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:bmp_2\",id:\"superbwarfare:container\"}}}",
+          "displayName": "БМП-2",
+          "displayLore": [
+            "Бронемашина · 7 мест · заряд 100%",
+            "30 ББ · 30 ОФ · 2 ПТУР",
+            "Пулемёты · 120 патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "bradley_red",
+          "type": "entity",
+          "entityType": "superbwarfare:bradley",
+          "filters": ["team:red"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:bradley\",id:\"superbwarfare:container\"}}}",
+          "displayName": "M2 Bradley",
+          "displayLore": [
+            "Бронемашина · 7 мест · заряд 100%",
+            "30 ББ · 30 ОФ · 2 ПТУР",
+            "Пулемёты · 120 патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "lav_ad_red",
+          "type": "entity",
+          "entityType": "superbwarfare:lav_ad",
+          "filters": ["team:red"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:lav_ad\",id:\"superbwarfare:container\"}}}",
+          "displayName": "LAV-AD · ПВО",
+          "displayLore": [
+            "Бронемашина · 5 мест · заряд 100%",
+            "60 зенитных снарядов · 4 ракеты",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_aa\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_aa\",count:30},{Slot:2b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:3b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:4b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "bmp_2_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:bmp_2",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:bmp_2\",id:\"superbwarfare:container\"}}}",
+          "displayName": "БМП-2",
+          "displayLore": [
+            "Бронемашина · 7 мест · заряд 100%",
+            "30 ББ · 30 ОФ · 2 ПТУР",
+            "Пулемёты · 120 патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "bradley_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:bradley",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:bradley\",id:\"superbwarfare:container\"}}}",
+          "displayName": "M2 Bradley",
+          "displayLore": [
+            "Бронемашина · 7 мест · заряд 100%",
+            "30 ББ · 30 ОФ · 2 ПТУР",
+            "Пулемёты · 120 патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "lav_ad_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:lav_ad",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:lav_ad\",id:\"superbwarfare:container\"}}}",
+          "displayName": "LAV-AD · ПВО",
+          "displayLore": [
+            "Бронемашина · 5 мест · заряд 100%",
+            "60 зенитных снарядов · 4 ракеты",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_aa\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_aa\",count:30},{Slot:2b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:3b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:4b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "bmp_2_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:bmp_2",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:bmp_2\",id:\"superbwarfare:container\"}}}",
+          "displayName": "БМП-2",
+          "displayLore": [
+            "Бронемашина · 7 мест · заряд 100%",
+            "30 ББ · 30 ОФ · 2 ПТУР",
+            "Пулемёты · 120 патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "bradley_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:bradley",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:bradley\",id:\"superbwarfare:container\"}}}",
+          "displayName": "M2 Bradley",
+          "displayLore": [
+            "Бронемашина · 7 мест · заряд 100%",
+            "30 ББ · 30 ОФ · 2 ПТУР",
+            "Пулемёты · 120 патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "lav_ad_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:lav_ad",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:lav_ad\",id:\"superbwarfare:container\"}}}",
+          "displayName": "LAV-AD · ПВО",
+          "displayLore": [
+            "Бронемашина · 5 мест · заряд 100%",
+            "60 зенитных снарядов · 4 ракеты",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 20000,
+          "grantNbt": "{Energy:5000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_aa\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_aa\",count:30},{Slot:2b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:3b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:4b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "mi_28_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:mi_28",
+          "filters": ["team:blue"],
+          "spawnCategories": ["air_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:mi_28\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Ми-28",
+          "displayLore": [
+            "Ударный вертолёт · 2 места · заряд 100%",
+            "30 ББ · 30 ОФ · 16 малых ракет",
+            "2 средние ПТУР · 1 тяжёлая ПТУР",
+            "2 зенитные ракеты · 8 ловушек",
+            "Вертолётная площадка базы"
+          ],
+          "price": 25000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:small_rocket\",count:8},{Slot:3b,id:\"superbwarfare:small_rocket\",count:8},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:large_anti_ground_missile\",count:1},{Slot:7b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:8b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:9b,id:\"superbwarfare:flying_flare_ammo\",count:8}]}"
+        },
+        {
+          "id": "mi_28_red",
+          "type": "entity",
+          "entityType": "superbwarfare:mi_28",
+          "filters": ["team:red"],
+          "spawnCategories": ["air_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:mi_28\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Ми-28",
+          "displayLore": [
+            "Ударный вертолёт · 2 места · заряд 100%",
+            "30 ББ · 30 ОФ · 16 малых ракет",
+            "2 средние ПТУР · 1 тяжёлая ПТУР",
+            "2 зенитные ракеты · 8 ловушек",
+            "Вертолётная площадка базы"
+          ],
+          "price": 25000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:small_rocket\",count:8},{Slot:3b,id:\"superbwarfare:small_rocket\",count:8},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:large_anti_ground_missile\",count:1},{Slot:7b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:8b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:9b,id:\"superbwarfare:flying_flare_ammo\",count:8}]}"
+        },
+        {
+          "id": "mi_28_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:mi_28",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["air_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:mi_28\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Ми-28",
+          "displayLore": [
+            "Ударный вертолёт · 2 места · заряд 100%",
+            "30 ББ · 30 ОФ · 16 малых ракет",
+            "2 средние ПТУР · 1 тяжёлая ПТУР",
+            "2 зенитные ракеты · 8 ловушек",
+            "Вертолётная площадка базы"
+          ],
+          "price": 25000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:small_rocket\",count:8},{Slot:3b,id:\"superbwarfare:small_rocket\",count:8},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:large_anti_ground_missile\",count:1},{Slot:7b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:8b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:9b,id:\"superbwarfare:flying_flare_ammo\",count:8}]}"
+        },
+        {
+          "id": "mi_28_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:mi_28",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["air_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:mi_28\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Ми-28",
+          "displayLore": [
+            "Ударный вертолёт · 2 места · заряд 100%",
+            "30 ББ · 30 ОФ · 16 малых ракет",
+            "2 средние ПТУР · 1 тяжёлая ПТУР",
+            "2 зенитные ракеты · 8 ловушек",
+            "Вертолётная площадка базы"
+          ],
+          "price": 25000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:small_shell_ap\",count:30},{Slot:1b,id:\"superbwarfare:small_shell_he\",count:30},{Slot:2b,id:\"superbwarfare:small_rocket\",count:8},{Slot:3b,id:\"superbwarfare:small_rocket\",count:8},{Slot:4b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:5b,id:\"superbwarfare:medium_anti_ground_missile\",count:1},{Slot:6b,id:\"superbwarfare:large_anti_ground_missile\",count:1},{Slot:7b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:8b,id:\"superbwarfare:medium_anti_air_missile\",count:1},{Slot:9b,id:\"superbwarfare:flying_flare_ammo\",count:8}]}"
+        },
+        {
+          "id": "t_90a_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:t_90a",
+          "filters": ["team:blue"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:t_90a\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Т-90А",
+          "displayLore": [
+            "Танк · 3 места · заряд 100%",
+            "8 ББ · 4 ОФ",
+            "120 винтовочных патронов",
+            "60 крупнокалиберных патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 30000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:1b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:2b,id:\"superbwarfare:large_shell_he\",count:4},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:5b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "m_1a_2_blue",
+          "type": "entity",
+          "entityType": "superbwarfare:m_1a_2",
+          "filters": ["team:blue"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:m_1a_2\",id:\"superbwarfare:container\"}}}",
+          "displayName": "M1A2 Abrams",
+          "displayLore": [
+            "Танк · 5 мест · заряд 100%",
+            "8 ББ · 4 ОФ",
+            "120 винтовочных патронов",
+            "60 крупнокалиберных патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 30000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:1b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:2b,id:\"superbwarfare:large_shell_he\",count:4},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:5b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "t_90a_red",
+          "type": "entity",
+          "entityType": "superbwarfare:t_90a",
+          "filters": ["team:red"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:t_90a\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Т-90А",
+          "displayLore": [
+            "Танк · 3 места · заряд 100%",
+            "8 ББ · 4 ОФ",
+            "120 винтовочных патронов",
+            "60 крупнокалиберных патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 30000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:1b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:2b,id:\"superbwarfare:large_shell_he\",count:4},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:5b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "m_1a_2_red",
+          "type": "entity",
+          "entityType": "superbwarfare:m_1a_2",
+          "filters": ["team:red"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:m_1a_2\",id:\"superbwarfare:container\"}}}",
+          "displayName": "M1A2 Abrams",
+          "displayLore": [
+            "Танк · 5 мест · заряд 100%",
+            "8 ББ · 4 ОФ",
+            "120 винтовочных патронов",
+            "60 крупнокалиберных патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 30000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:1b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:2b,id:\"superbwarfare:large_shell_he\",count:4},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:5b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "t_90a_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:t_90a",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:t_90a\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Т-90А",
+          "displayLore": [
+            "Танк · 3 места · заряд 100%",
+            "8 ББ · 4 ОФ",
+            "120 винтовочных патронов",
+            "60 крупнокалиберных патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 30000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:1b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:2b,id:\"superbwarfare:large_shell_he\",count:4},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:5b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "m_1a_2_svo_attack",
+          "type": "entity",
+          "entityType": "superbwarfare:m_1a_2",
+          "filters": ["team:svo_attack"],
+          "spawnCategories": ["ground_red"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:m_1a_2\",id:\"superbwarfare:container\"}}}",
+          "displayName": "M1A2 Abrams",
+          "displayLore": [
+            "Танк · 5 мест · заряд 100%",
+            "8 ББ · 4 ОФ",
+            "120 винтовочных патронов",
+            "60 крупнокалиберных патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 30000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:1b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:2b,id:\"superbwarfare:large_shell_he\",count:4},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:5b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "t_90a_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:t_90a",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:t_90a\",id:\"superbwarfare:container\"}}}",
+          "displayName": "Т-90А",
+          "displayLore": [
+            "Танк · 3 места · заряд 100%",
+            "8 ББ · 4 ОФ",
+            "120 винтовочных патронов",
+            "60 крупнокалиберных патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 30000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:1b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:2b,id:\"superbwarfare:large_shell_he\",count:4},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:5b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        },
+        {
+          "id": "m_1a_2_svo_defence",
+          "type": "entity",
+          "entityType": "superbwarfare:m_1a_2",
+          "filters": ["team:svo_defence"],
+          "spawnCategories": ["ground_blue"],
+          "displayItem": "superbwarfare:container",
+          "displayNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:m_1a_2\",id:\"superbwarfare:container\"}}}",
+          "displayName": "M1A2 Abrams",
+          "displayLore": [
+            "Танк · 5 мест · заряд 100%",
+            "8 ББ · 4 ОФ",
+            "120 винтовочных патронов",
+            "60 крупнокалиберных патронов",
+            "Дымовые заряды × 4",
+            "Свободная стоянка базы"
+          ],
+          "price": 30000,
+          "grantNbt": "{Energy:10000000,Items:[{Slot:0b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:1b,id:\"superbwarfare:large_shell_ap\",count:4},{Slot:2b,id:\"superbwarfare:large_shell_he\",count:4},{Slot:3b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:4b,id:\"superbwarfare:rifle_ammo\",count:60},{Slot:5b,id:\"superbwarfare:heavy_ammo\",count:60},{Slot:6b,id:\"superbwarfare:vehicle_smoke_ammo\",count:4}]}"
+        }
+      ]
+    },
+    {
+      "id": "garage",
+      "name": "Боекомплект техники",
+      "icon": "superbwarfare:large_shell_ap",
+      "placement": "right",
+      "products": [
+        {
+          "id": "rifle_ammo",
+          "type": "item",
+          "item": "superbwarfare:rifle_ammo",
+          "displayName": "Винтовочные SBW × 60",
+          "price": 125,
+          "displayLore": [
+            "Курсовые и спаренные пулемёты"
+          ],
+          "count": 60,
+          "showDisplayCount": true
+        },
+        {
+          "id": "heavy_ammo",
+          "type": "item",
+          "item": "superbwarfare:heavy_ammo",
+          "displayName": "Крупнокалиберные SBW × 60",
+          "price": 200,
+          "displayLore": [
+            "Пикап с пулемётом · танки"
+          ],
+          "count": 60,
+          "showDisplayCount": true
+        },
+        {
+          "id": "vehicle_smoke_ammo",
+          "type": "item",
+          "item": "superbwarfare:vehicle_smoke_ammo",
+          "displayName": "Дымовые заряды × 4",
+          "price": 250,
+          "displayLore": [
+            "Наземная техника"
+          ],
+          "count": 4,
+          "showDisplayCount": true
+        },
+        {
+          "id": "small_shell_ap",
+          "type": "item",
+          "item": "superbwarfare:small_shell_ap",
+          "displayName": "Малые ББ × 30",
+          "price": 300,
+          "displayLore": [
+            "БМП-2 · Bradley · Ми-28"
+          ],
+          "count": 30,
+          "showDisplayCount": true
+        },
+        {
+          "id": "small_shell_aa",
+          "type": "item",
+          "item": "superbwarfare:small_shell_aa",
+          "displayName": "Малые зенитные × 30",
+          "price": 350,
+          "displayLore": [
+            "LAV-AD"
+          ],
+          "count": 30,
+          "showDisplayCount": true
+        },
+        {
+          "id": "flying_flare_ammo",
+          "type": "item",
+          "item": "superbwarfare:flying_flare_ammo",
+          "displayName": "Тепловые ловушки × 8",
+          "price": 350,
+          "displayLore": [
+            "Авиация"
+          ],
+          "count": 8,
+          "showDisplayCount": true
+        },
+        {
+          "id": "small_shell_gs",
+          "type": "item",
+          "item": "superbwarfare:small_shell_gs",
+          "displayName": "Малые картечные × 30",
+          "price": 350,
+          "displayLore": [
+            "БМП-2 · Bradley"
+          ],
+          "count": 30,
+          "showDisplayCount": true
+        },
+        {
+          "id": "small_shell_he",
+          "type": "item",
+          "item": "superbwarfare:small_shell_he",
+          "displayName": "Малые ОФ × 30",
+          "price": 400,
+          "displayLore": [
+            "БМП-2 · Bradley · AH-6 · Ми-28"
+          ],
+          "count": 30,
+          "showDisplayCount": true
+        },
+        {
+          "id": "large_shell_ap",
+          "type": "item",
+          "item": "superbwarfare:large_shell_ap",
+          "displayName": "Большие ББ × 4",
+          "price": 650,
+          "displayLore": [
+            "Т-90А · M1A2"
+          ],
+          "count": 4,
+          "showDisplayCount": true
+        },
+        {
+          "id": "large_shell_gs",
+          "type": "item",
+          "item": "superbwarfare:large_shell_gs",
+          "displayName": "Большие картечные × 4",
+          "price": 650,
+          "displayLore": [
+            "Т-90А · M1A2"
+          ],
+          "count": 4,
+          "showDisplayCount": true
+        },
+        {
+          "id": "small_rocket",
+          "type": "item",
+          "item": "superbwarfare:small_rocket",
+          "displayName": "Малые ракеты × 8",
+          "price": 700,
+          "displayLore": [
+            "AH-6 · Ми-28"
+          ],
+          "count": 8,
+          "showDisplayCount": true
+        },
+        {
+          "id": "large_shell_he",
+          "type": "item",
+          "item": "superbwarfare:large_shell_he",
+          "displayName": "Большие ОФ × 4",
+          "price": 750,
+          "displayLore": [
+            "Т-90А · M1A2"
+          ],
+          "count": 4,
+          "showDisplayCount": true
+        },
+        {
+          "id": "medium_anti_ground_missile",
+          "type": "item",
+          "item": "superbwarfare:medium_anti_ground_missile",
+          "displayName": "Средняя противотанковая ракета",
+          "price": 1000,
+          "displayLore": [
+            "Пикап TOW · БМП-2 · Bradley · Ми-28"
+          ]
+        },
+        {
+          "id": "large_anti_ground_missile",
+          "type": "item",
+          "item": "superbwarfare:large_anti_ground_missile",
+          "displayName": "Тяжёлая противотанковая ракета",
+          "price": 1500,
+          "displayLore": [
+            "Ми-28"
+          ]
+        }
+      ]
+    }
+  ],
+  "spawnPlatforms": [
+    {
+      "name": "Синие · стоянка 1 · X 268 Z -27",
+      "category": "ground_blue",
+      "x": 268.5,
+      "y": 4.25,
+      "z": -26.5,
+      "world": "minecraft:overworld",
+      "checkRadius": 5.0,
+      "yaw": 90
+    },
+    {
+      "name": "Синие · стоянка 2 · X 280 Z -27",
+      "category": "ground_blue",
+      "x": 280.5,
+      "y": 4.25,
+      "z": -26.5,
+      "world": "minecraft:overworld",
+      "checkRadius": 5.0,
+      "yaw": 90
+    },
+    {
+      "name": "Синие · стоянка 3 · X 256 Z -27",
+      "category": "ground_blue",
+      "x": 256.5,
+      "y": 4.25,
+      "z": -26.5,
+      "world": "minecraft:overworld",
+      "checkRadius": 5.0,
+      "yaw": 90
+    },
+    {
+      "name": "Синие · авиация · X 243 Z -12",
+      "category": "air_blue",
+      "x": 243.5,
+      "y": 4.25,
+      "z": -11.5,
+      "world": "minecraft:overworld",
+      "checkRadius": 8.0,
+      "yaw": 180
+    },
+    {
+      "name": "Красные · стоянка 1 · X -194 Z -564",
+      "category": "ground_red",
+      "x": -193.5,
+      "y": 4.25,
+      "z": -563.5,
+      "world": "minecraft:overworld",
+      "checkRadius": 5.0,
+      "yaw": -90
+    },
+    {
+      "name": "Красные · стоянка 2 · X -177 Z -563",
+      "category": "ground_red",
+      "x": -176.5,
+      "y": 4.25,
+      "z": -562.5,
+      "world": "minecraft:overworld",
+      "checkRadius": 5.0,
+      "yaw": -90
+    },
+    {
+      "name": "Красные · стоянка 3 · X -207 Z -564",
+      "category": "ground_red",
+      "x": -206.5,
+      "y": 4.25,
+      "z": -563.5,
+      "world": "minecraft:overworld",
+      "checkRadius": 5.0,
+      "yaw": -90
+    },
+    {
+      "name": "Красные · авиация · X -225 Z -569",
+      "category": "air_red",
+      "x": -224.5,
+      "y": 4.25,
+      "z": -568.5,
+      "world": "minecraft:overworld",
+      "checkRadius": 8.0,
+      "yaw": -45
+    }
+  ]
+}
