@@ -37,7 +37,8 @@ fun validateTriggerMap(info: MapInfoResult.Success, roster: MatchRoster): Trigge
         val spawn = requireNotNull(map.spawns[side.id]) { "Нет спауна ${side.id}" }
         require(spawn.x in -29_999_984L until 29_999_984L && spawn.z in -29_999_984L until 29_999_984L &&
             info.bounds.sameDimension(spawn.dimension) &&
-            info.violation(side.id, spawn.dimension, spawn.x + 0.5, spawn.y + 0.5, spawn.z + 0.5) == null) {
+            info.violation(side.id, spawn.dimension, spawn.x + 0.5, spawn.y + 0.5, spawn.z + 0.5,
+                ignoreY = false, preparing = true) == null) {
             "Спаун ${side.id} недоступен для этой стороны"
         }
         val zones = info.teamZones[side.id] ?: continue

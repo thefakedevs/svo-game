@@ -13,6 +13,7 @@ import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarker
 import ru.lavafrai.svogame.gameMod.common.map.CommonMapMarkerType
 import ru.lavafrai.svogame.gameMod.common.map.mapVehicle
 import ru.lavafrai.svogame.gameMod.common.map.network.CommonMapNetwork
+import ru.lavafrai.svogame.gameMod.common.map.network.MapFaction
 import ru.lavafrai.svogame.gameMod.common.map.network.MapTeleportReply
 import ru.lavafrai.svogame.gameMod.common.map.network.MapTeleportRequest
 import ru.lavafrai.svogame.gameMod.common.map.network.MapTeleportStatus
@@ -31,6 +32,8 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
     private var pointerX = -1
     private var pointerY = -1
     private var layersOpen = false
+    private var selectorOpen = false
+    private val limits get() = state.boundaries
     private var grid = true
     private var layers = emptyList<CommonMapMarkerType>()
     private var panelScroll = 0
@@ -46,7 +49,10 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
     private var staticTexture: ResourceLocation? = null
     private val layerButtonX get() = if (width >= 420) 145 else 65
     private val panelWidth get() = min(178, width - 16)
-    private val rows get() = layers.size + 1
+    private val rows get() = layers.size + 1 + if (limits.rules != null) 1 else 0
+    private val selectX get() = layerButtonX + 56
+    private val selectWidth get() = min(116, zoomX - selectX - 4)
+    private val selectBottom get() = HEADER + 8 + limits.choices.size * ROW
     private val visibleRows get() = min(rows, max(1, (view.bottom - HEADER - 12) / ROW))
     private val panelBottom get() = HEADER + 8 + visibleRows * ROW
     private val zoomX get() = width - 104
@@ -163,6 +169,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             }
         }
         panelScroll = panelScroll.coerceIn(0, rows - visibleRows)
+        if (!limits.selectable) selectorOpen = false
         g.fill(0, 0, width, height, 0xff202923.toInt())
         g.enableScissor(frame.RAIL, view.top, width - frame.RAIL, view.bottom)
         drawTerrain(g)
@@ -179,6 +186,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             drawHeader(g, mouseX, mouseY)
             drawFooter(g)
             if (layersOpen) drawLayers(g, mouseX, mouseY)
+            if (selectorOpen) drawSelector(g, mouseX, mouseY)
         }
         g.pose().popPose()
         if (hovered != null && !dragging && overMap(mouseX.toDouble(), mouseY.toDouble()) &&
@@ -186,6 +194,14 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             val p = Minecraft.getInstance().player
             val lines = mutableListOf<Component>(Component.literal(hovered.label), Component.literal(position(hovered.x, hovered.z)))
             if (p != null) lines += Component.translatable("svocraft.map.distance", hypot(p.x - hovered.x, p.z - hovered.z).roundToInt())
+            if (hovered.type == CommonMapMarkerType.VEHICLE && hovered.crew.isNotEmpty()) {
+                lines += Component.translatable("svocraft.map.crew", hovered.crew.size)
+                    .withStyle(net.minecraft.ChatFormatting.GOLD)
+                val space = ((height - 28) / 10 - lines.size).coerceAtLeast(2)
+                val count = if (hovered.crew.size > space) space - 1 else hovered.crew.size
+                for (member in hovered.crew.take(count)) lines += Component.literal("  $member")
+                if (count < hovered.crew.size) lines += Component.literal("  +${hovered.crew.size - count}")
+            }
             g.renderComponentTooltip(font, lines, mouseX, mouseY)
         }
     }
@@ -204,6 +220,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             g.fill(x0, y0, x1, y1, 0xff223543.toInt())
         }
         g.renderOutline(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, 0x6077909c)
+        limits.draw(g, view)
         if (grid) {
             val step = view.gridStep()
             val firstX = (ceil(view.worldX(0.0) / step) * step).toInt()
@@ -213,7 +230,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
                 g.fill(u, view.top, u + 1, view.bottom, 0x159dc2d8)
                 if (u in max(x0, 34)..min(x1, width - 34)) {
                     g.fill(u, max(y0, view.top), u + 1, min(y1, view.bottom), 0x24f5fbff)
-                    g.drawString(font, x.toString(), u + 3, view.top + 4, symbols.muted, true)
+                    g.drawString(font, x.toString(), u + 3, max(y0, view.top) + 4, symbols.light, true)
                 }
             }
             for (z in firstZ..view.worldZ(view.bottom.toDouble()).toInt() step step) {
@@ -221,7 +238,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
                 g.fill(0, v, width, v + 1, 0x159dc2d8)
                 if (v in max(y0, view.top + 15)..min(y1, view.bottom - 16)) {
                     g.fill(max(x0, 0), v, min(x1, width), v + 1, 0x24f5fbff)
-                    g.drawString(font, z.toString(), max(frame.RAIL + 4, x0 + 3), v + 2, symbols.muted, true)
+                    g.drawString(font, z.toString(), max(frame.RAIL + 4, x0 + 3), v + 2, symbols.light, true)
                 }
             }
         }
@@ -294,6 +311,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             symbols.player(g, px, py, player.yRot)
             occupied += Rect(px - 8, py - 8, 16, 16)
         }
+        drawLimitNotes(g, occupied)
         // Keep labels clear of the flag, other names and all unit symbols. Hover reveals a crowded name.
         for ((x, y, marker, alpha) in points) {
             val name = font.plainSubstrByWidth(marker.label, min(width / 3, 108))
@@ -319,6 +337,43 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
     private fun inBounds(x: Double, z: Double) = x >= view.bounds.minX && x < view.bounds.maxX &&
         z >= view.bounds.minZ && z < view.bounds.maxZ
 
+    private fun factionName(side: MapFaction?) = text("limits." + (side?.name?.lowercase() ?: "overview"))
+
+    private fun drawLimitNotes(g: GuiGraphics, occupied: MutableList<Rect>) {
+        for (note in limits.notes()) {
+            val rect = note.extent
+            val left = view.x(rect.left.toDouble()).roundToInt()
+            val right = view.x(rect.right.toDouble()).roundToInt()
+            val top = view.y(rect.top.toDouble()).roundToInt()
+            val bottom = view.y(rect.bottom.toDouble()).roundToInt()
+            if (right < frame.RAIL || left >= width - frame.RAIL || bottom < view.top || top >= view.bottom) continue
+            val name = when {
+                note.base != null -> text("limits.base." + note.base.name.lowercase())
+                note.excluded.isEmpty() -> text("limits.all")
+                else -> note.excluded.joinToString(text("limits.and")) { text("limits.ban." + it.name.lowercase()) }
+                    .replaceFirstChar { it.uppercase() }
+            }
+            val label = if (note.base != null) name else "× $name"
+            val w = font.width(label) + 10
+            // At overview zoom a caption is often bigger than the entire base. Put it outside
+            // the connected footprint, rather than covering the only visible part of the border.
+            val outside = right - left < w + 10 || bottom - top < 32
+            val x = if (outside) (left + right) / 2 else view.x((note.anchor.left + note.anchor.right) * .5).roundToInt()
+            val y = view.y((note.anchor.top + note.anchor.bottom) * .5).roundToInt()
+            val rows = if (outside) listOf(top - 20, bottom + 7, top - 36, bottom + 23)
+                else listOf(y - 6, y - 23, y + 11, y - 39, y + 27)
+            val box = rows.asSequence().map { Rect(x - w / 2, it, w, 13) }
+                .firstOrNull { it.x > frame.RAIL && it.x + w < width - frame.RAIL &&
+                    it.y > view.top && it.y + it.h < view.bottom && occupied.none(it::intersects) } ?: continue
+            occupied += box
+            if (outside && box.y + box.h == top - 7) g.fill(x, top - 7, x + 1, top - 2, note.color)
+            if (outside && box.y == bottom + 7) g.fill(x, bottom + 2, x + 1, bottom + 7, note.color)
+            g.fill(box.x, box.y, box.x + w, box.y + 13, 0xee111b26.toInt())
+            g.fill(box.x, box.y, box.x + 2, box.y + 13, note.color)
+            g.drawString(font, label, box.x + 6, box.y + 3, symbols.light, false)
+        }
+    }
+
     private fun drawHeader(g: GuiGraphics, mx: Int, my: Int) {
         frame.brand(g)
         val heading = when {
@@ -336,6 +391,15 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
         val layerTint = button(layerButtonX, 52, layersOpen)
         frame.layers(g, layerButtonX + 5, 7, layerTint)
         g.drawCenteredString(font, text("layers"), layerButtonX + 32, 8, layerTint)
+        if (limits.selectable) {
+            val tint = button(selectX, selectWidth, selectorOpen)
+            val name = factionName(limits.selection)
+            val full = text("limits") + " · " + name
+            val value = if (font.width(full) <= selectWidth - 19) full else name
+            g.drawString(font, font.plainSubstrByWidth(value, selectWidth - 17), selectX + 5, 8, tint, true)
+            val x = selectX + selectWidth - 8
+            for (i in 0..2) g.fill(x - 2 + i, 10 + i, x + 3 - i, 11 + i, tint)
+        }
         val minus = button(zoomX, 18)
         g.fill(zoomX + 5, 10, zoomX + 13, 12, minus)
         val zoomTint = button(zoomX + 19, 38)
@@ -352,7 +416,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             position(view.worldX(pointerX.toDouble()), view.worldZ(pointerY.toDouble()))
         } else Minecraft.getInstance().player?.let { position(it.x, it.z) } ?: ""
         val start = zoomX - 10 - font.width(coords)
-        if (start > layerButtonX + 60) {
+        if (start > selectX + (if (limits.selectable) selectWidth else 0) + 4) {
             g.drawString(font, coords, start, 8, frame.ink, false)
         }
     }
@@ -398,6 +462,20 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
         }
     }
 
+    private fun drawSelector(g: GuiGraphics, mx: Int, my: Int) {
+        g.pose().pushPose()
+        g.pose().translate((selectX - 8).toFloat(), 0f, 0f)
+        frame.menu(g, selectWidth, HEADER, selectBottom)
+        g.pose().popPose()
+        for ((i, side) in limits.choices.withIndex()) {
+            val y = HEADER + 4 + i * ROW
+            if (mx in selectX until selectX + selectWidth && my in y until y + ROW || limits.selection == side)
+                g.fill(selectX + 3, y, selectX + selectWidth - 3, y + ROW, frame.hover)
+            g.fill(selectX + 6, y + 5, selectX + 9, y + 13, side?.let(BoundaryContours::color) ?: frame.ink)
+            g.drawString(font, factionName(side), selectX + 14, y + 5, frame.ink, false)
+        }
+    }
+
     private fun drawLayers(g: GuiGraphics, mx: Int, my: Int) {
         frame.menu(g, panelWidth, HEADER, panelBottom)
         repeat(visibleRows) { index ->
@@ -406,6 +484,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             val type = layers.getOrNull(row)
             val enabled = when {
                 type != null -> type in state.visibleTypes
+                row > layers.size -> limits.visible
                 else -> grid
             }
             val over = mx in 11 until panelWidth + 5 && my in y until y + ROW
@@ -415,6 +494,10 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             frame.slot(g, 14, y, 18, 18)
             if (type != null) {
                 symbols.marker(g, type, 23, y + if (type == CommonMapMarkerType.PLAYER_MARKER) 14 else 9, false, enabled)
+            } else if (row > layers.size) {
+                g.fill(17, y + 6, 29, y + 8, BoundaryContours.RED)
+                for (i in 0..3) for (j in 0..2)
+                    g.fill(20 + j * 4 - i, y + 8 + i, 21 + j * 4 - i, y + 9 + i, symbols.fade(BoundaryContours.RED, 245 - i * 52))
             } else {
                 for (offset in listOf(0, 4, 8)) {
                     g.fill(19 + offset, y + 5, 20 + offset, y + 14, frame.light)
@@ -422,6 +505,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
                 }
             }
             val label = when {
+                row > layers.size -> text("limits")
                 type == null -> text("grid")
                 type == CommonMapMarkerType.TEAMMATE && state.observing -> text("players")
                 type == CommonMapMarkerType.PLAYER_MARKER && !state.syncTeamMarkers -> text("personal")
@@ -433,7 +517,9 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
         }
     }
 
-    private fun overPanel(x: Double, y: Double) = layersOpen && x >= 8 && x < 8 + panelWidth && y >= HEADER && y < panelBottom
+    private fun overPanel(x: Double, y: Double) =
+        layersOpen && x >= 8 && x < 8 + panelWidth && y >= HEADER && y < panelBottom ||
+            selectorOpen && x >= selectX && x < selectX + selectWidth && y >= HEADER && y < selectBottom
 
     private fun overMap(x: Double, y: Double): Boolean {
         if (!view.inside(x, y)) return false
@@ -453,7 +539,14 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
         if (my < HEADER) {
             if (button == 0 && my >= 3 && my < HEADER - 3) {
                 when (mx.toInt()) {
-                    in layerButtonX until layerButtonX + 52 -> layersOpen = !layersOpen
+                    in layerButtonX until layerButtonX + 52 -> {
+                        selectorOpen = false
+                        layersOpen = !layersOpen
+                    }
+                    in selectX until selectX + selectWidth -> if (limits.selectable) {
+                        layersOpen = false
+                        selectorOpen = !selectorOpen
+                    }
                     in zoomX until zoomX + 18 -> view.zoomBy(1 / 1.4)
                     in zoomX + 19 until zoomX + 57 -> view.reset()
                     in zoomX + 58 until zoomX + 76 -> view.zoomBy(1.4)
@@ -462,11 +555,20 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             }
             return true
         }
+        if (selectorOpen) {
+            clicks.cancel()
+            if (button == 0 && overPanel(mx, my) && my >= HEADER + 4 && my < selectBottom - 4) {
+                limits.select(limits.choices[((my - HEADER - 4) / ROW).toInt()])
+            }
+            selectorOpen = false
+            return true
+        }
         if (overPanel(mx, my)) {
             if (button == 0 && my >= HEADER + 4 && my < panelBottom - 4) {
                 val index = panelScroll + ((my - HEADER - 4) / ROW).toInt()
                 val type = layers.getOrNull(index)
                 when {
+                    index > layers.size -> limits.visible = !limits.visible
                     type == null -> grid = !grid
                     else -> state.toggleType(type)
                 }
@@ -529,6 +631,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
         clicks.cancel()
         press = null
         if (overPanel(mx, my)) {
+            if (selectorOpen) return true
             panelScroll = (panelScroll - dy.sign.toInt()).coerceIn(0, rows - visibleRows)
         } else if (overMap(mx, my)) {
             view.zoomBy(1.2.pow(dy.coerceIn(-4.0, 4.0)), mx, my)

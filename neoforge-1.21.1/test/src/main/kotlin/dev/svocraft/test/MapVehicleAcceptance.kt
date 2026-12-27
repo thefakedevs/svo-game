@@ -241,6 +241,7 @@ class MapVehicleAcceptance {
                 check((vehicle != null) == (scene.mount != null))
                 if (vehicle is VehicleEntity) {
                     check(vehicles.singleOrNull()?.id == vehicle.uuid) { "$scene duplicate/missing unit: $vehicles" }
+                    check(vehicles.single().crew == listOf(p.scoreboardName)) { "$scene crew: $vehicles" }
                     check(map.markers.values.none { it.type == Kind.TEAMMATE && it.ownerUuid == p.uuid })
                 }
                 check(session != 0L)

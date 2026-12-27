@@ -32,6 +32,7 @@ object CtfBoundaryHud {
             HudState(
                 active = true,
                 forbidden = packet.forbidden,
+                preparation = packet.preparation,
                 remainingMillis = packet.remainingMillis.coerceAtLeast(0L),
                 totalMillis = packet.totalMillis.coerceAtLeast(1L),
                 outsideElapsedMillis = packet.outsideElapsedMillis.coerceAtLeast(0L),
@@ -99,12 +100,18 @@ object CtfBoundaryHud {
         if (!snapshot.active) return
 
         val seconds = ceil(remainingMillis / 1000.0).toInt().coerceAtLeast(0)
+        val title = when {
+            snapshot.preparation -> "⚠ Во время подготовки оставайтесь на базе ⚠"
+            snapshot.forbidden -> "⚠ Запретная зона ⚠"
+            else -> "⚠ Вы вышли за карту ⚠"
+        }
+        val titleWidth = if (snapshot.preparation) width * 0.78f else (width - 12).toFloat()
         drawCenteredScaled(
             gui = gui,
-            text = Component.literal(if (snapshot.forbidden) "⚠ Запретная зона ⚠" else "⚠ Вы вышли за карту ⚠"),
+            text = Component.literal(title),
             centerX = width / 2,
             y = (height * 0.34f).roundToInt(),
-            scale = minOf(3.0f, (width - 12) / minecraft.font.width("⚠ Вы вышли за карту ⚠").coerceAtLeast(1).toFloat()),
+            scale = minOf(3.0f, titleWidth / minecraft.font.width(title).coerceAtLeast(1)),
             color = 0xFFFF3333.toInt(),
         )
         drawCenteredScaled(
@@ -143,6 +150,7 @@ object CtfBoundaryHud {
     private data class HudState(
         val active: Boolean,
         val forbidden: Boolean = false,
+        val preparation: Boolean = false,
         val remainingMillis: Long,
         val totalMillis: Long,
         val outsideElapsedMillis: Long,

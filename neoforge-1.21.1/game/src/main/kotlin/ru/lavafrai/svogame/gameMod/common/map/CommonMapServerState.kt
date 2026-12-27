@@ -5,6 +5,7 @@ import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import ru.lavafrai.svogame.gameMod.common.map.network.CommonMapNetwork
 import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkersS2CPacket
+import ru.lavafrai.svogame.gameMod.common.map.network.MapLimitsPacket
 import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkerDto
 import ru.lavafrai.svogame.gameMod.common.map.network.MapImageTransfers
 import ru.lavafrai.svogame.gameMod.common.map.network.MapHotkeyPacket
@@ -17,6 +18,7 @@ object CommonMapServerState {
     private class Session(val access: Access) {
         var teleport: Long = 0L
         var lastPacket: MapMarkersS2CPacket? = null
+        var limits: MapLimitsPacket? = null
         var sentHash: String? = null
         var pendingHash: String? = null
     }
@@ -204,6 +206,7 @@ object CommonMapServerState {
             MapMarkerDto(it.type, it.id, it.name, it.x, it.y, it.z, it.active)
         }
         val zone = match.state?.let { match.layer.zone(it, metadata.dimension) }
+        val projection = MapLimitProjection(match.state, metadata.dimension)
         val iterator = sessions.iterator()
         while (iterator.hasNext()) {
             val (id, session) = iterator.next()
@@ -214,6 +217,7 @@ object CommonMapServerState {
                     MapTeleportServer.revoke(player, session.teleport)
                     MapImageTransfers.cancel(player)
                     CommonMapNetwork.sendMarkers(player, disabled)
+                    CommonMapNetwork.sendLimits(player, MapLimitsPacket(null))
                     if (session.access == Access.HOTKEY) MapHotkeyPacket.revoke(player)
                 }
                 iterator.remove()
@@ -223,6 +227,11 @@ object CommonMapServerState {
             if (only == null) session.teleport = MapTeleportServer.sync(player, metadata, session.teleport)
             sendPendingImage(player, metadata, session)
             val observing = view.observing(player)
+            val limits = MapLimitsPacket(projection.forViewer(player, view.sideOf(player), observing))
+            if (force || session.limits != limits) {
+                session.limits = limits
+                CommonMapNetwork.sendLimits(player, limits)
+            }
             val packet = MapMarkersS2CPacket(
                 markers = (objectives + view.markersFor(player)).take(MapMarkersS2CPacket.MAX_MARKERS),
                 showTeammates = observing || policy.showTeammates,

@@ -34,11 +34,17 @@ sealed class MapInfoResult {
         @kotlinx.serialization.Transient
         private val rules = teamZones.mapKeys { canonicalTeam(it.key) }
 
+        fun zonesFor(teamId: String?): TeamZones? = teamId?.let { rules[canonicalTeam(it)] }
+
         fun violation(
             teamId: String?, dimension: String, x: Double, y: Double, z: Double, ignoreY: Boolean = false,
+        ): BoundaryViolation? = violation(teamId, dimension, x, y, z, ignoreY, preparing = false)
+
+        fun violation(
+            teamId: String?, dimension: String, x: Double, y: Double, z: Double, ignoreY: Boolean, preparing: Boolean,
         ): BoundaryViolation? {
             if (!bounds.contains(dimension, x, y, z, ignoreY)) return BoundaryViolation.OUTSIDE
-            val side = teamId?.let { rules[canonicalTeam(it)] }
+            val side = zonesFor(teamId)
             // The vehicle height exception never turns a forbidden volume into an infinite column.
             if (forbiddenZones.any { it.contains(dimension, x, y, z) } ||
                 side?.forbiddenZones?.any { it.contains(dimension, x, y, z) } == true
@@ -46,6 +52,8 @@ sealed class MapInfoResult {
             if (side != null && side.bounds.isNotEmpty() &&
                 side.bounds.none { it.contains(dimension, x, y, z, ignoreY) }
             ) return BoundaryViolation.OUTSIDE
+            if (preparing && side?.outsideBase(dimension, x, y, z, ignoreY) == true)
+                return BoundaryViolation.PREPARATION
             return null
         }
     }
@@ -62,9 +70,14 @@ sealed class MapInfoResult {
 data class TeamZones(
     val bounds: List<AABB> = emptyList(),
     @SerialName("forbidden_zones") @JsonNames("forbiddenZones") val forbiddenZones: List<AABB> = emptyList(),
-)
+    @SerialName("preparation_zones") @JsonNames("preparationZones") val preparationZones: List<AABB> = emptyList(),
+) {
+    /** Optional union. An absent zone leaves this side's usual rules unchanged. */
+    fun outsideBase(dimension: String, x: Double, y: Double, z: Double, ignoreY: Boolean = false): Boolean =
+        preparationZones.isNotEmpty() && preparationZones.none { it.contains(dimension, x, y, z, ignoreY) }
+}
 
-enum class BoundaryViolation { OUTSIDE, FORBIDDEN }
+enum class BoundaryViolation { OUTSIDE, FORBIDDEN, PREPARATION }
 
 private fun canonicalTeam(id: String): String = when (id) {
     "svo_attack", "attack" -> "attack"

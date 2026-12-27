@@ -48,7 +48,8 @@ object BoundaryCatalog {
             val location = ResourceLocation.tryParse(spawn.dimension)
             if (location == null || server.getLevel(ResourceKey.create(Registries.DIMENSION, location)) == null)
                 return "Map ${map.mapId}: $side spawn uses unknown dimension ${spawn.dimension}"
-            val violation = map.violation(side, spawn.dimension, spawn.x + 0.5, spawn.y + 0.5, spawn.z + 0.5)
+            val violation = map.violation(side, spawn.dimension, spawn.x + 0.5, spawn.y + 0.5, spawn.z + 0.5,
+                ignoreY = false, preparing = true)
             if (violation != null) return "Map ${map.mapId}: $side spawn $spawn violates $violation"
         }
         return null

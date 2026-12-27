@@ -12,44 +12,23 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 
-import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeoutException;
 
-/** Load Fusion Connected Glass as a built-in client pack without rewriting options.txt. */
+/** Keep the existing local pack usable on profiles that installed it before manual setup. */
 final class ConnectedGlass {
-    private static final ClientAsset PACK = new ClientAsset("fusion-connected-glass-1.0.1.zip",
-            URI.create("https://cdn.modrinth.com/data/xuN3KzPl/versions/oYKivjVk/Fusion%20Connected%20Glass%20v1.0.1%20for%20Minecraft%201.20-1.21.8.zip"),
-            191578, "52eb4da683dffa4cf25d26b79e420d5488509128567ca6ec447859ae9e6bd855"
-                  + "ad0cc722b45731f151b0a919283514d2f449e655e273ac86e9ab937e048e889b");
-    private final CompletableFuture<Path> file;
-
     static void register(IEventBus modBus) {
-        if (ModList.get().isLoaded("fusion")) modBus.addListener(new ConnectedGlass()::addPack);
+        if (ModList.get().isLoaded("fusion")) modBus.addListener(ConnectedGlass::addPack);
     }
 
-    private ConnectedGlass() {
-        file = PACK.prepare(FMLPaths.GAMEDIR.get().resolve("svo-assets"));
-    }
-
-    private void addPack(AddPackFindersEvent event) {
+    private static void addPack(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
         event.addRepositorySource(consumer -> {
-            Path path;
-            try {
-                // A slow or unreachable CDN must not prevent login. A late download works on reload.
-                path = file.get(3500, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException stopped) {
-                Thread.currentThread().interrupt();
-                return;
-            } catch (TimeoutException | ExecutionException unavailable) {
-                return;
-            }
-            if (path == null) return;
+            Path folder = FMLPaths.GAMEDIR.get().resolve("svo-assets");
+            Path path = folder.resolve("fusion-connected-glass-1.0.1.zip");
+            if (Files.isSymbolicLink(folder) || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return;
             var location = new PackLocationInfo("svocraft:connected_glass",
                     Component.literal("Fusion Connected Glass · SuperMartijn642"), PackSource.BUILT_IN, Optional.empty());
             var pack = Pack.readMetaAndCreate(location, new FilePackResources.FileResourcesSupplier(path),

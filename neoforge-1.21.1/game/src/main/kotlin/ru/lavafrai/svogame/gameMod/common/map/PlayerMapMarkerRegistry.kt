@@ -1,5 +1,7 @@
 package ru.lavafrai.svogame.gameMod.common.map
 
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity
+
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.Util
@@ -110,22 +112,40 @@ class PlayerMapPins(
         val byTeam = mutableMapOf<String, MutableMap<UUID, MapMarkerDto>>()
         val overview = mutableMapOf<UUID, MapMarkerDto>()
         if (policy.showTeammates || observers.isNotEmpty()) {
+            val vehicles = linkedMapOf<VehicleEntity, MutableList<ServerPlayer>>()
             for (player in players) {
                 if (player.server !== server) continue
                 val side = sides[player.uuid] ?: continue
                 val vehicle = player.mapVehicle()
-                val marker = if (vehicle == null) {
-                    val id = UUID.nameUUIDFromBytes("svocraft:teammate:${player.uuid}".toByteArray())
-                    MapMarkerDto(CommonMapMarkerType.TEAMMATE, id, player.scoreboardName,
-                        player.x, player.y, player.z, true, player.uuid)
-                } else {
-                    MapMarkerDto(CommonMapMarkerType.VEHICLE, vehicle.uuid, vehicle.type.descriptionId,
-                        vehicle.x, vehicle.y, vehicle.z, true)
+                if (vehicle != null) {
+                    vehicles.getOrPut(vehicle) { mutableListOf() }.add(player)
+                    continue
                 }
-                // One symbol per vehicle, even with multiple crew members. Never expose a passenger list.
+                val id = UUID.nameUUIDFromBytes("svocraft:teammate:${player.uuid}".toByteArray())
+                val marker = MapMarkerDto(CommonMapMarkerType.TEAMMATE, id, player.scoreboardName,
+                    player.x, player.y, player.z, true, player.uuid)
                 if (policy.showTeammates) byTeam.getOrPut(side) { mutableMapOf() }[marker.id] = marker
-                if (observers.isNotEmpty() && (marker.id !in overview || vehicle?.firstPassenger === player)) {
-                    overview[marker.id] = marker.copy(side = observerSide(side))
+                if (observers.isNotEmpty()) overview[id] = marker.copy(side = observerSide(side))
+            }
+            for ((vehicle, passengers) in vehicles) {
+                // Filter on the server before serializing names. Neither occupied seat numbers
+                // nor the number of opposing passengers should leak through a mixed vehicle.
+                val ordered = passengers.sortedWith(compareBy<ServerPlayer> {
+                    vehicle.getSeatIndex(it).takeIf { seat -> seat >= 0 } ?: Int.MAX_VALUE
+                }.thenBy { it.scoreboardName })
+                fun unit(crew: List<ServerPlayer>) = MapMarkerDto(
+                    CommonMapMarkerType.VEHICLE, vehicle.uuid, vehicle.type.descriptionId,
+                    vehicle.x, vehicle.y, vehicle.z, true,
+                    crew = crew.take(MapMarkerDto.MAX_CREW).map { it.scoreboardName },
+                )
+                if (policy.showTeammates) {
+                    for ((side, members) in ordered.groupBy { sides.getValue(it.uuid)!! }) {
+                        byTeam.getOrPut(side) { mutableMapOf() }[vehicle.uuid] = unit(members)
+                    }
+                }
+                if (observers.isNotEmpty()) {
+                    val lead = ordered.firstOrNull { it === vehicle.firstPassenger } ?: ordered.first()
+                    overview[vehicle.uuid] = unit(ordered).copy(side = observerSide(sides.getValue(lead.uuid)!!))
                 }
             }
         }
@@ -161,6 +181,7 @@ class MapMarkerView internal constructor(
     private val overview: List<MapMarkerDto>,
 ) : MapMarkerProvider {
     fun observing(player: ServerPlayer) = player.uuid in observers
+    internal fun sideOf(player: ServerPlayer) = sides[player.uuid]
 
     override fun markersFor(player: ServerPlayer): List<MapMarkerDto> = if (observing(player)) overview else buildList {
         val side = sides[player.uuid]

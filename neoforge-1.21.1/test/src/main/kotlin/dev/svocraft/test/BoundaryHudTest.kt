@@ -162,7 +162,7 @@ object BoundaryHudTest {
         }
         private val protection = SafezoneListener(runtime)
         private val bounds = CtfBoundaryUseCase(server, ServerConfig(ctf = CtfSettings(outOfBoundsSeconds = 5)),
-            LogUtils.getLogger())
+            LogUtils.getLogger(), returnToSpawn = { error("Unexpected preparation return") })
         private var elapsed = 0
         private var allowedTicks = 0
         private var ticks = 0

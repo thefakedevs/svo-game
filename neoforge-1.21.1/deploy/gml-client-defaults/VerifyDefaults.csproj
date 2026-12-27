@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Gml.Client" HintPath="$(LauncherBin)/Gml.Client.dll" />
+    <Reference Include="Gml.Dto" HintPath="$(LauncherBin)/Gml.Dto.dll" />
+    <Reference Include="Gml.Domains" HintPath="$(LauncherBin)/Gml.Domains.dll" />
+    <Reference Include="Gml.Interfaces" HintPath="$(LauncherBin)/Gml.Interfaces.dll" />
+  </ItemGroup>
+</Project>

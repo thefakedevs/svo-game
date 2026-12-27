@@ -50,7 +50,7 @@ internal object MapTeleportServer {
     }
 
     // Explicit ops.json entry with vanilla /tp authority. Proxy roles, cheats and gamemodes don't count.
-    private fun operator(player: ServerPlayer) =
+    internal fun operator(player: ServerPlayer) =
         (player.server.playerList.ops.get(player.gameProfile)?.level ?: 0) >= 2
 
     fun sync(player: ServerPlayer, metadata: CommonMapMetadata, current: Long): Long {

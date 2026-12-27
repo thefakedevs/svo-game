@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="svoentry"
-version="1.1.4"
+version="1.1.5"
 displayName="SvoCraft Entry"
 authors="TheFakeDevs"
 description="SvoCraft multiplayer profile, notification settings Fusion Connected Glass by SuperMartijn642 and optional Complementary Reimagined by Complementary Development (complementary.dev)."

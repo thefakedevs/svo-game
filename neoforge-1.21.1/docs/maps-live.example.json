@@ -1,0 +1,398 @@
+{
+  "maps": [
+    {
+      "id": "svo_void",
+      "archivePath": "maps/svo_void.zip",
+      "extractPath": "svo_game",
+      "respawns": {
+        "defenseRespawn": {
+          "dimension": "minecraft:overworld",
+          "x": 272,
+          "y": 0,
+          "z": -10
+        },
+        "attackRespawn": {
+          "dimension": "minecraft:overworld",
+          "x": -194,
+          "y": -3,
+          "z": -571
+        }
+      },
+      "safezones": [
+        {
+          "dimension": "minecraft:overworld",
+          "x1": -199,
+          "y1": -4,
+          "z1": -579,
+          "x2": -190,
+          "y2": 1,
+          "z2": -564
+        },
+        {
+          "dimension": "minecraft:overworld",
+          "x1": 267,
+          "y1": 0,
+          "z1": -12,
+          "x2": 278,
+          "y2": 4,
+          "z2": -4
+        }
+      ],
+      "attackRespawnZone": {
+        "dimension": "minecraft:overworld",
+        "x1": -297,
+        "y1": -2,
+        "z1": -580,
+        "x2": -162,
+        "y2": 16,
+        "z2": -546
+      },
+      "bounds": {
+        "dimension": "minecraft:overworld",
+        "x1": -512,
+        "y1": -20,
+        "z1": -720,
+        "x2": 415,
+        "y2": 70,
+        "z2": 255
+      },
+      "trigger": {
+        "dimension": "minecraft:overworld",
+        "centerX": 24,
+        "centerZ": -278,
+        "areaSize": 200,
+        "triggerSize": 40,
+        "speed": 1,
+        "pauseSeconds": 300,
+        "travelSeconds": 120,
+        "spawns": {
+          "blue": {
+            "dimension": "minecraft:overworld",
+            "x": 272,
+            "y": 0,
+            "z": -10
+          },
+          "red": {
+            "dimension": "minecraft:overworld",
+            "x": -194,
+            "y": -3,
+            "z": -571
+          }
+        }
+      },
+      "team_zones": {
+        "blue": {
+          "forbidden_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -199,
+              "y1": -64,
+              "z1": -579,
+              "x2": -190,
+              "y2": 319,
+              "z2": -564
+            }
+          ],
+          "preparation_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 168,
+              "y1": -64,
+              "z1": -42,
+              "x2": 302,
+              "y2": 319,
+              "z2": 0
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 195,
+              "y1": -64,
+              "z1": 1,
+              "x2": 302,
+              "y2": 319,
+              "z2": 15
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 303,
+              "y1": -64,
+              "z1": -32,
+              "x2": 335,
+              "y2": 319,
+              "z2": 2
+            }
+          ]
+        },
+        "red": {
+          "forbidden_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 267,
+              "y1": -64,
+              "z1": -12,
+              "x2": 278,
+              "y2": 319,
+              "z2": -4
+            }
+          ],
+          "preparation_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -301,
+              "y1": -64,
+              "z1": -585,
+              "x2": -160,
+              "y2": 319,
+              "z2": -542
+            }
+          ]
+        },
+        "attack": {
+          "preparation_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -301,
+              "y1": -64,
+              "z1": -585,
+              "x2": -160,
+              "y2": 319,
+              "z2": -542
+            }
+          ]
+        },
+        "defense": {
+          "preparation_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 168,
+              "y1": -64,
+              "z1": -42,
+              "x2": 302,
+              "y2": 319,
+              "z2": 0
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 195,
+              "y1": -64,
+              "z1": 1,
+              "x2": 302,
+              "y2": 319,
+              "z2": 15
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 303,
+              "y1": -64,
+              "z1": -32,
+              "x2": 335,
+              "y2": 319,
+              "z2": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "trigger_training",
+      "archivePath": "maps/trigger_training.zip",
+      "extractPath": "svo_game",
+      "bounds": {
+        "dimension": "minecraft:overworld",
+        "x1": -500,
+        "y1": -64,
+        "z1": -500,
+        "x2": 500,
+        "y2": 319,
+        "z2": 500
+      },
+      "safezones": [
+        {
+          "dimension": "minecraft:overworld",
+          "x1": -330,
+          "y1": -64,
+          "z1": -20,
+          "x2": -290,
+          "y2": 319,
+          "z2": 20
+        },
+        {
+          "dimension": "minecraft:overworld",
+          "x1": 290,
+          "y1": -64,
+          "z1": -20,
+          "x2": 330,
+          "y2": 319,
+          "z2": 20
+        },
+        {
+          "dimension": "minecraft:overworld",
+          "x1": -20,
+          "y1": -64,
+          "z1": 290,
+          "x2": 20,
+          "y2": 319,
+          "z2": 330
+        }
+      ],
+      "team_zones": {
+        "blue": {
+          "forbidden_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 290,
+              "y1": -64,
+              "z1": -20,
+              "x2": 330,
+              "y2": 319,
+              "z2": 20
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -20,
+              "y1": -64,
+              "z1": 290,
+              "x2": 20,
+              "y2": 319,
+              "z2": 330
+            }
+          ],
+          "preparation_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -330,
+              "y1": -64,
+              "z1": -20,
+              "x2": -290,
+              "y2": 319,
+              "z2": 20
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -318,
+              "y1": -64,
+              "z1": -27,
+              "x2": -302,
+              "y2": 319,
+              "z2": -21
+            }
+          ]
+        },
+        "red": {
+          "forbidden_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -330,
+              "y1": -64,
+              "z1": -20,
+              "x2": -290,
+              "y2": 319,
+              "z2": 20
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -20,
+              "y1": -64,
+              "z1": 290,
+              "x2": 20,
+              "y2": 319,
+              "z2": 330
+            }
+          ],
+          "preparation_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 290,
+              "y1": -64,
+              "z1": -20,
+              "x2": 330,
+              "y2": 319,
+              "z2": 20
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 302,
+              "y1": -64,
+              "z1": -27,
+              "x2": 318,
+              "y2": 319,
+              "z2": -21
+            }
+          ]
+        },
+        "green": {
+          "forbidden_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -330,
+              "y1": -64,
+              "z1": -20,
+              "x2": -290,
+              "y2": 319,
+              "z2": 20
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": 290,
+              "y1": -64,
+              "z1": -20,
+              "x2": 330,
+              "y2": 319,
+              "z2": 20
+            }
+          ],
+          "preparation_zones": [
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -20,
+              "y1": -64,
+              "z1": 290,
+              "x2": 20,
+              "y2": 319,
+              "z2": 330
+            },
+            {
+              "dimension": "minecraft:overworld",
+              "x1": -8,
+              "y1": -64,
+              "z1": 283,
+              "x2": 8,
+              "y2": 319,
+              "z2": 289
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "dimension": "minecraft:overworld",
+        "centerX": 0,
+        "centerZ": 0,
+        "areaSize": 200,
+        "triggerSize": 40,
+        "speed": 1,
+        "pauseSeconds": 300,
+        "travelSeconds": 120,
+        "spawns": {
+          "blue": {
+            "dimension": "minecraft:overworld",
+            "x": -310,
+            "y": 64,
+            "z": 0
+          },
+          "red": {
+            "dimension": "minecraft:overworld",
+            "x": 310,
+            "y": 64,
+            "z": 0
+          },
+          "green": {
+            "dimension": "minecraft:overworld",
+            "x": 0,
+            "y": 64,
+            "z": 310
+          }
+        }
+      }
+    }
+  ]
+}

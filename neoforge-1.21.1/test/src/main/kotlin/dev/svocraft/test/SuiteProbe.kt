@@ -64,6 +64,7 @@ class SuiteProbe {
         else if (java.lang.Boolean.getBoolean("svo.suite.mapTeleport")) MapTeleportAcceptance()
         else if (java.lang.Boolean.getBoolean("svo.suite.mapTablet")) MapTabletAcceptance()
         else if (java.lang.Boolean.getBoolean("svo.suite.mapVehicle")) MapVehicleAcceptance()
+        else if (java.lang.Boolean.getBoolean("svo.suite.mapBoundary")) MapBoundaryAcceptance()
         else registerSuite()
     }
 

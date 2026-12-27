@@ -33,16 +33,15 @@ class CtfSpawnUseCase(
     }
 
     fun teleportAttackPlayersIfTooFar(game: OngoingGame) {
+        // Maps with explicit preparation areas use the common per-side return instead.
+        if (!game.mapInfo.zonesFor("attack")?.preparationZones.isNullOrEmpty()) return
         val attackRespawnZone = game.mapInfo.attackRespawnZone
         val maxDistance = ATTACK_RESPAWN_MAX_DISTANCE
 
         for (playerId in game.players) {
             val player = server.playerList.getPlayer(playerId.uuid) ?: continue
             if (!player.isAlive || player.isSpectator || teams.getPlayerTeam(player) != SvoTeam.Attack) continue
-            if (!attackRespawnZone.sameDimension(player.serverLevel().dimension().location().toString())) {
-                teleportPlayerToSpawn(player, game)
-                continue
-            }
+            if (ru.lavafrai.svogame.gameMod.shared.api.SvoTeamResolver.hasObserverAccess(player)) continue
 
             val closestX = player.x.coerceIn(attackRespawnZone.minX.toDouble(), attackRespawnZone.maxX + 1.0)
             val closestY = player.y.coerceIn(attackRespawnZone.minY.toDouble(), attackRespawnZone.maxY + 1.0)
@@ -51,7 +50,10 @@ class CtfSpawnUseCase(
                 (player.y - closestY) * (player.y - closestY) +
                 (player.z - closestZ) * (player.z - closestZ)
 
-            if (distanceSquared > maxDistance * maxDistance) {
+            if (!attackRespawnZone.sameDimension(player.serverLevel().dimension().location().toString()) ||
+                distanceSquared > maxDistance * maxDistance) {
+                if (player.isPassenger) player.stopRiding()
+                if (player.isPassenger) continue
                 logger.info("Attack player ${player.name.string} is too far from attackRespawnZone (distance=${sqrt(distanceSquared)}). Teleporting to spawn.")
                 teleportPlayerToSpawn(player, game)
             }

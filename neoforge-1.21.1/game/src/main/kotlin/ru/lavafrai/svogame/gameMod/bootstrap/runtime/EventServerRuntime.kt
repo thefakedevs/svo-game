@@ -67,6 +67,7 @@ import net.minecraft.network.chat.Component
 import net.neoforged.neoforge.event.entity.player.PlayerEvent
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent
 import ru.lavafrai.svogame.gameMod.common.bounds.MatchBoundary
+import ru.lavafrai.svogame.gameMod.common.bounds.preparing
 import ru.lavafrai.svogame.gameMod.trigger.TriggerMatch
 import ru.lavafrai.svogame.shared.models.match.MatchResult
 import ru.lavafrai.svogame.shared.models.match.TriggerSides
@@ -94,7 +95,7 @@ class EventServerRuntime(
     val teams by inject<TeamManager>()
     val notification by inject<ServerNotificationGateway>()
 
-    private val boundary by lazy { MatchBoundary(server, config, logger) }
+    private val boundary by lazy { MatchBoundary(server, config, logger, returnToSpawn = ::teleportPlayerToSpawn) }
     private var trigger: TriggerMatch? = null
     private var preparedTrigger: ru.lavafrai.svogame.shared.models.match.MatchBootSpec? = null
     val currentTrigger: TriggerMatch? get() = trigger
@@ -427,7 +428,12 @@ class EventServerRuntime(
     }
 
     private fun turnState(nextState: GameServerState) {
+        val previous = if (isStateInitialized()) this.state as? GameServerState.InGame else null
         val state = lifecycle.transition(nextState) { it }
+        if (state is GameServerState.InGame && previous != null && previous.game.gameId == state.game.gameId &&
+            state.game.result == null && previous.preparing() && !state.preparing()) {
+            boundary.endPreparation(state)
+        }
 
         if (state is GameServerState.Idle) {
             trigger?.close()

@@ -18,6 +18,9 @@ KEY_HISTORY = Path("config/svocraft/applied-keys.properties")
 KEY_PRESET_SOURCE = ROOT.parents[1] / "pack/ports/velocity4/client-config" / KEY_PRESET
 SHADER_PACK = Path("shaderpacks/ComplementaryReimagined_r5.10.1.zip")
 SHADER_SHA256 = "f40440916515ce17ce51f86a974b3fcbf40b29a776138ab2d31d3a2a6cc5a928"
+LEGACY_GLASS_PACK = Path("svo-assets/fusion-connected-glass-1.0.1.zip")
+MANUAL_GLASS_PACK = Path("resourcepacks/Fusion Connected Glass v1.0.1 for Minecraft 1.20-1.21.8.zip")
+GLASS_SHA256 = "4abf82c1c0f10cd55942312f9a0ada0955afa2d3a94b98ce0ddcb7f4e4e87781"
 with (ROOT / "src/main/resources/META-INF/neoforge.mods.toml").open("rb") as file:
     ENTRY = f"svoentry-{tomllib.load(file)['mods'][0]['version']}-1.21.1-neoforge.jar"
 
@@ -70,10 +73,14 @@ def check_layout(work, existing):
 
 
 def run(profile, quick, scale, lang, skin_profiles=None, authlib_injector=None, extras=False, panorama=None,
-        check_shader=False, check_glass=False, existing_layout=False, local_shader=None):
+        check_shader=False, check_glass=False, existing_layout=False, local_shader=None, legacy_glass=None):
     work = Path(tempfile.mkdtemp(prefix="entry-", dir=BUILD))
     print("Work", work, flush=True)
+    glass_test = check_glass or legacy_glass is not None
     with ZipFile(profile) as z:
+        if glass_test:
+            for path in (LEGACY_GLASS_PACK, MANUAL_GLASS_PACK):
+                assert path.as_posix() not in z.namelist(), f"The clean profile includes {path}"
         for name in z.namelist():
             if name.startswith(("mods/", "config/", "kubejs/", "shaderpacks/", "svo-profile/")) and not name.startswith(("mods/svoentry-", "mods/svoshop-")):
                 assert (work / name).resolve().is_relative_to(work)
@@ -86,6 +93,11 @@ def run(profile, quick, scale, lang, skin_profiles=None, authlib_injector=None, 
         shader.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(local_shader, shader)
         assert hashlib.sha256(shader.read_bytes()).hexdigest() == SHADER_SHA256, "Expected the original Complementary ZIP"
+    glass = work / LEGACY_GLASS_PACK
+    if legacy_glass is not None:
+        glass.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(legacy_glass, glass)
+        assert hashlib.sha256(glass.read_bytes()).hexdigest() == GLASS_SHA256, "Expected the original Fusion Connected Glass ZIP"
     if not (work / KEY_PRESET).is_file():
         (work / KEY_PRESET).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(KEY_PRESET_SOURCE, work / KEY_PRESET)
@@ -202,13 +214,19 @@ tacz.HoldToCrawl=false
         else:
             assert hashlib.sha256(shader.read_bytes()).hexdigest() == SHADER_SHA256
             print("ENTRY PASS manually installed Complementary ZIP preserved")
-    if check_glass:
-        glass = work / "svo-assets/fusion-connected-glass-1.0.1.zip"
-        assert hashlib.sha256(glass.read_bytes()).hexdigest() == "4abf82c1c0f10cd55942312f9a0ada0955afa2d3a94b98ce0ddcb7f4e4e87781"
-        assert not list(glass.parent.glob("svo-graphics-*.part"))
-        assert any("Reloading ResourceManager:" in line and "svocraft:connected_glass" in line
-                   for line in data.splitlines())
-        print("ENTRY PASS Fusion Connected Glass installed and loaded")
+    if glass_test:
+        assert re.search(r"(?m)^\s+Fusion [^\n]+ \(fusion\)$", data), "The test profile must load Fusion"
+        glass_loaded = any("Reloading ResourceManager:" in line and "svocraft:connected_glass" in line
+                           for line in data.splitlines())
+        if legacy_glass is None:
+            assert not glass_loaded, "The clean profile loaded the old Fusion Connected Glass pack"
+            assert not glass.exists(), "Minecraft installed Fusion Connected Glass in a clean profile"
+            assert not (work / MANUAL_GLASS_PACK).exists()
+            print("ENTRY PASS clean profile runs without Fusion Connected Glass")
+        else:
+            assert glass_loaded, "Minecraft did not load the legacy Fusion Connected Glass ZIP"
+            assert hashlib.sha256(glass.read_bytes()).hexdigest() == GLASS_SHA256
+            print("ENTRY PASS legacy Fusion Connected Glass ZIP loaded and preserved")
     if not panorama:
         with ZipFile(work / "mods" / ENTRY) as jar:
             faces = [jar.read(f"assets/minecraft/textures/gui/title/background/panorama_{i}.png") for i in range(6)]
@@ -232,7 +250,9 @@ if __name__ == "__main__":
     parser.add_argument("--extras", action="store_true", help="Test SvoVoice controls and borderless fullscreen")
     parser.add_argument("--existing-layout", action="store_true", help="Preserve remapped keys and personal music volume")
     parser.add_argument("--panorama", type=Path, help="Preview a directory with six Minecraft panorama faces in this test only")
-    parser.add_argument("--check-glass", action="store_true", help="Require a verified glass pack on the first resource load")
+    glass_test = parser.add_mutually_exclusive_group()
+    glass_test.add_argument("--check-glass", action="store_true", help="Check that a clean profile starts without Fusion Connected Glass")
+    glass_test.add_argument("--legacy-glass", type=Path, help="Check loading and preservation of a local Fusion Connected Glass ZIP")
     shader_test = parser.add_mutually_exclusive_group()
     shader_test.add_argument("--check-shader", action="store_true", help="Check that a clean profile starts without Complementary")
     shader_test.add_argument("--local-shader", type=Path, help="Check preservation of a local Complementary ZIP")
@@ -242,4 +262,4 @@ if __name__ == "__main__":
     if bool(a.skin_profiles) != bool(a.authlib_injector):
         parser.error("--skin-profiles and --authlib-injector must be supplied together")
     run(a.profile.resolve(), a.quick, a.scale, a.lang, a.skin_profiles, a.authlib_injector, a.extras,
-        a.panorama, a.check_shader, a.check_glass, a.existing_layout, a.local_shader)
+        a.panorama, a.check_shader, a.check_glass, a.existing_layout, a.local_shader, a.legacy_glass)

@@ -10,6 +10,7 @@ import ru.lavafrai.svogame.gameMod.common.map.EventMapBounds
 import ru.lavafrai.svogame.gameMod.common.map.MapPinLifetime
 import ru.lavafrai.svogame.gameMod.common.map.network.MapDefinitionS2CPacket
 import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkerDto
+import ru.lavafrai.svogame.gameMod.common.map.network.MapLimitsPacket
 import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkersS2CPacket
 import ru.lavafrai.svogame.gameMod.shared.api.MapZone
 import java.util.UUID
@@ -19,6 +20,10 @@ object CommonMapClientState {
     // Keep only the geometry of the last map in this client world, never a screen or its input state.
     // The advertised identity survives GPU texture eviction and asynchronous cache reads.
     internal val viewport = MapViewport()
+    internal val boundaries = BoundaryLayer()
+    val mapLimits get() = boundaries.rules
+    val limitSelection get() = boundaries.selection
+    val limitsVisible get() = boundaries.visible
     private var definition: MapDefinitionS2CPacket? = null
 
     var bounds: EventMapBounds = EventMapBounds.fallback()
@@ -49,6 +54,7 @@ object CommonMapClientState {
         definition = null
         viewport.reset()
         clearOverlays()
+        boundaries.visible = true
         visibleTypes.addAll(CommonMapMarkerType.entries)
         bounds = EventMapBounds.fallback()
         mapId = "event"
@@ -57,6 +63,7 @@ object CommonMapClientState {
     }
 
     private fun clearOverlays() {
+        boundaries.update(null)
         showTeammates = false
         allowMarkers = false
         syncTeamMarkers = false
@@ -86,6 +93,8 @@ object CommonMapClientState {
         mapImageHash = packet.imageHash
         CommonMapImageClient.loadCached(packet.mapId, packet.mode, packet.imageHash)
     }
+
+    fun applyLimits(packet: MapLimitsPacket) = boundaries.update(packet.limits)
 
     fun applyMarkers(packet: MapMarkersS2CPacket) {
         observing = packet.observing
@@ -140,6 +149,6 @@ object CommonMapClientState {
         val label = if (type == CommonMapMarkerType.VEHICLE) {
             Component.translatableWithFallback(name, name.substringAfterLast('.').replace('_', ' ').uppercase()).string
         } else name
-        return CommonMapMarker(id, type, x, z, label, active, ownerUuid, timing, side)
+        return CommonMapMarker(id, type, x, z, label, active, ownerUuid, timing, side, crew)
     }
 }

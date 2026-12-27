@@ -28,7 +28,7 @@ object SvoGameNetwork {
 
     fun register(modBus: IEventBus) {
         modBus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("6")
+            val registrar = event.registrar("7")
             registrations.forEach { it(registrar) }
         }
     }

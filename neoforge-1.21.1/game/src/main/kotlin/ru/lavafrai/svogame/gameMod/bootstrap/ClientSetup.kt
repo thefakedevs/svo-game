@@ -108,6 +108,7 @@ object ClientSetup {
                 open = CommonMapClient::open,
                 definition = CommonMapClientState::applyDefinition,
                 markers = CommonMapClientState::applyMarkers,
+                limits = CommonMapClientState::applyLimits,
                 imageBegin = CommonMapImageClient::begin,
                 imageChunk = CommonMapImageClient::chunk,
                 imageEnd = CommonMapImageClient::end,

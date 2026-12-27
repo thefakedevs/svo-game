@@ -1,4 +1,4 @@
-# SvoCraft Entry 1.1.4
+# SvoCraft Entry 1.1.5
 
 Клиентский мод для официального профиля SVO-Trigger, Minecraft 1.21.1 и NeoForge 21.1.268. На прокси и выделенные серверы его не устанавливают. Обычная установка Prism для разработки остаётся отдельной.
 
@@ -20,7 +20,7 @@
 
 ## Управление
 
-Раскладка профиля приходит с лаунчера в `svo-profile/keys.properties`. **M** открывает карту, **J** переключает микрофон, **V** открывает меню Simple Voice Chat с настройками устройств и кнопкой регулировки громкости каналов. **Caps Lock** передаёт речь в режиме Push-to-Talk. **Tab** открывает список игроков и запускает моторы дрона. В TaCZ **C** переключает положение лёжа.
+[Раскладка профиля](../../distribution/client-config/svo-profile/keys.properties) приходит с лаунчера в `svo-profile/keys.properties`. **M** открывает карту, **J** переключает микрофон, **V** открывает меню Simple Voice Chat с настройками устройств и кнопкой регулировки громкости каналов. **Caps Lock** передаёт речь в режиме Push-to-Talk. **Tab** открывает список игроков и запускает моторы дрона. В TaCZ **C** переключает положение лёжа.
 
 | Действие | Клавиша |
 |---|---|
@@ -52,9 +52,9 @@
 
 ## Стеклянные панели
 
-В профиле SVO-Trigger используется [Fusion 1.3.18.1 для NeoForge](https://modrinth.com/mod/fusion-connected-textures). При его наличии SvoEntry подключает [Fusion Connected Glass 1.0.1](https://modrinth.com/resourcepack/fusion-connected-glass) как клиентский пакет. Швы между соседними панелями одного вида исчезают, снаружи сохраняется рамка. Отдельная установка на сервер и изменения мира не нужны.
+В профиле SVO-Trigger установлена библиотека [Fusion 1.3.18.1 для NeoForge](https://modrinth.com/mod/fusion-connected-textures). Чтобы убрать швы между соседними панелями одного вида, скачайте [Fusion Connected Glass 1.0.1](https://modrinth.com/resourcepack/fusion-connected-glass/version/oYKivjVk). В меню Minecraft откройте «Наборы ресурсов», положите ZIP без распаковки в папку `resourcepacks` и включите пакет в списке. Игра запускается и без ресурспака.
 
-Оригинальный ZIP загружается с Modrinth в `svo-assets/` с проверкой размера и SHA-512. Архив не включён в распространяемые JAR. Настройки игрока и чужой файл с таким же именем не перезаписываются. Если загрузка заняла больше 3,5 секунды при поиске пакетов, вход продолжается. После окончания загрузки перезапустите клиент. При отсутствии сети без сохранённого пакета остаются обычные текстуры.
+Если предыдущая версия уже сохранила архив в `svo-assets/fusion-connected-glass-1.0.1.zip`, SvoEntry продолжит подключать его из этой папки.
 
 ## Шейдеры
 
@@ -76,6 +76,7 @@ python ports/svo-entry/test_entry.py $profileZip --quick multi --lang en_us --sc
 python ports/svo-entry/test_entry.py $profileZip --check-shader
 python ports/svo-entry/test_entry.py $profileZip --local-shader $shaderZip
 python ports/svo-entry/test_entry.py $profileZip --check-glass
+python ports/svo-entry/test_entry.py $profileZip --legacy-glass $glassZip
 python ports/svo-entry/test_entry.py $profileZip --extras --quick multi --skin-profiles $uuidFile --authlib-injector $injector
 ```
 
@@ -83,6 +84,8 @@ python ports/svo-entry/test_entry.py $profileZip --extras --quick multi --skin-p
 
 `--check-shader` проверяет, что в чистом профиле Complementary отсутствует и после запуска. Для `--local-shader` передайте путь к уже скачанному оригинальному ZIP. Тест скопирует его в отдельный тестовый профиль и проверит, что игра сохранила файл. Оба сценария проверяют старт без активного шейдера.
 
-Тесты сравнивают значения действий профиля после первой установки. Вариант `--existing-layout` проверяет обновление пресета, сохранение прежнего бинда Javelin, переназначений, громкости и режима ползания. Результаты и снимки экранов находятся в `build/entry-*/`. Для публикации брать только `build/svoentry-1.1.4-1.21.1-neoforge.jar`, без `entry-probe.jar`. После обновления профиля проверить состав модов, подключение в лобби и оба перевода через прокси по инструкции.
+`--check-glass` проверяет, что чистый профиль запускается без Fusion Connected Glass. Для `--legacy-glass` передайте путь к уже скачанному оригинальному ZIP. Тест положит его в `svo-assets/` отдельного профиля и проверит подключение и сохранность файла.
+
+Тесты сравнивают значения действий профиля после первой установки. Вариант `--existing-layout` проверяет обновление пресета, сохранение прежнего бинда Javelin, переназначений, громкости и режима ползания. Результаты и снимки экранов находятся в `build/entry-*/`. Для публикации брать только `build/svoentry-1.1.5-1.21.1-neoforge.jar`, без `entry-probe.jar`. После обновления профиля проверить состав модов, подключение в лобби и оба перевода через прокси по инструкции.
 
 Если Iris есть только в профиле SvoLauncher, передайте путь к JAR через `-IrisJar`. Для проверки повторного подключения запустите игровой матч, несколько раз переведите одного и того же игрока через Velocity из лобби в игру и обратно. Дождитесь загрузки мира после каждого перехода. Игрок должен возвращаться на свою сторону. В клиентском журнале не должно быть `Pipeline has no outbound protocol configured` при отправке `ModdedNetworkQueryPayload`.

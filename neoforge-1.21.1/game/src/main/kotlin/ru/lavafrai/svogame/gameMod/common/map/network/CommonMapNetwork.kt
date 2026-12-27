@@ -10,6 +10,7 @@ object CommonMapNetwork {
     private var openHandler: ((Boolean) -> Unit)? = null
     private var definitionHandler: ((MapDefinitionS2CPacket) -> Unit)? = null
     private var markersHandler: ((MapMarkersS2CPacket) -> Unit)? = null
+    private var limitsHandler: ((MapLimitsPacket) -> Unit)? = null
     private var imageBeginHandler: ((MapImageBeginS2CPacket) -> Unit)? = null
     private var imageChunkHandler: ((MapImageChunkS2CPacket) -> Unit)? = null
     private var imageEndHandler: ((MapImageEndS2CPacket) -> Unit)? = null
@@ -29,6 +30,12 @@ object CommonMapNetwork {
             encode = { message, buffer -> message.encode(buffer) },
             decode = MapMarkersS2CPacket::decode,
             handleClient = { packet -> markersHandler?.invoke(packet) },
+        )
+        SvoGameNetwork.registerClientbound(
+            type = MapLimitsPacket::class.java,
+            encode = { message, buffer -> message.encode(buffer) },
+            decode = MapLimitsPacket::decode,
+            handleClient = { packet -> limitsHandler?.invoke(packet) },
         )
         SvoGameNetwork.registerClientbound(
             type = MapImageBeginS2CPacket::class.java,
@@ -94,6 +101,7 @@ object CommonMapNetwork {
         open: (Boolean) -> Unit,
         definition: (MapDefinitionS2CPacket) -> Unit,
         markers: (MapMarkersS2CPacket) -> Unit,
+        limits: (MapLimitsPacket) -> Unit,
         imageBegin: (MapImageBeginS2CPacket) -> Unit,
         imageChunk: (MapImageChunkS2CPacket) -> Unit,
         imageEnd: (MapImageEndS2CPacket) -> Unit,
@@ -101,6 +109,7 @@ object CommonMapNetwork {
         openHandler = open
         definitionHandler = definition
         markersHandler = markers
+        limitsHandler = limits
         imageBeginHandler = imageBegin
         imageChunkHandler = imageChunk
         imageEndHandler = imageEnd
@@ -115,6 +124,10 @@ object CommonMapNetwork {
     }
 
     fun sendMarkers(player: ServerPlayer, packet: MapMarkersS2CPacket) {
+        SvoGameNetwork.sendToPlayer(player, packet)
+    }
+
+    fun sendLimits(player: ServerPlayer, packet: MapLimitsPacket) {
         SvoGameNetwork.sendToPlayer(player, packet)
     }
 

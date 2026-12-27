@@ -8,10 +8,16 @@ data class CtfBoundaryStatePacket(
     val totalMillis: Long,
     val outsideElapsedMillis: Long,
     val forbidden: Boolean = false,
+    val preparation: Boolean = false,
 ) {
     fun encode(buffer: FriendlyByteBuf) {
-        // The original boolean occupied one byte. Older clients treat both active states as true.
-        buffer.writeByte(if (!active) 0 else if (forbidden) 3 else 1)
+        // Preserve the single flags byte and the old active/forbidden bits.
+        buffer.writeByte(when {
+            !active -> 0
+            forbidden -> 3
+            preparation -> 5
+            else -> 1
+        })
         buffer.writeLong(remainingMillis)
         buffer.writeLong(totalMillis)
         buffer.writeLong(outsideElapsedMillis)
@@ -26,6 +32,7 @@ data class CtfBoundaryStatePacket(
                 totalMillis = buffer.readLong(),
                 outsideElapsedMillis = buffer.readLong(),
                 forbidden = flags and 2 != 0,
+                preparation = flags and 4 != 0,
             )
         }
     }

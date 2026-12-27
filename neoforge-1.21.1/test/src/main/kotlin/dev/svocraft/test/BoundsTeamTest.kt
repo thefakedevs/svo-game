@@ -1,5 +1,9 @@
 package dev.svocraft.test
 
+import ru.lavafrai.svogame.gameMod.ctf.model.CtfMatchState
+import ru.lavafrai.svogame.gameMod.ctf.model.GamePhase
+import ru.lavafrai.svogame.gameMod.ctf.model.withCtfState
+
 import com.mojang.authlib.GameProfile
 import com.mojang.logging.LogUtils
 import io.netty.buffer.Unpooled
@@ -224,6 +228,7 @@ object BoundsTeamTest {
         var match = GameServerState.InGame(MatchState(game, game.modeId))
         val hud = mutableMapOf<UUID, CtfBoundaryStatePacket>()
         val expired = mutableListOf<UUID>()
+        val returned = mutableListOf<UUID>()
         var denyOnce = true
         val bounds = CtfBoundaryUseCase(server, ServerConfig(ctf = CtfSettings(outOfBoundsSeconds = 1)),
             LogUtils.getLogger(), findPlayer = { online[it] },
@@ -236,6 +241,10 @@ object BoundsTeamTest {
                     denyOnce = false
                     false
                 } else expired.add(it.uuid)
+            }, returnToSpawn = {
+                check(!it.isPassenger)
+                returned += it.uuid
+                (it as Participant).move(.5)
             })
         fun tick(count: Int = 1) = repeat(count) { bounds.tick(match) }
         fun fresh(player: ServerPlayer, forbidden: Boolean = false) {
@@ -257,6 +266,57 @@ object BoundsTeamTest {
             checkSides(server, match, a, b, c)
             compatibility(map)
             geometry(map, level, match)
+
+            val normal = match
+            val bases = map.copy(teamZones = mapOf(
+                "attack" to TeamZones(preparationZones = listOf(box(-1, 0), box(0, 1))),
+                "defence" to TeamZones(preparationZones = listOf(box(0, 3))),
+            ))
+            match = GameServerState.InGame(MatchState(game.copy(mapInfo = bases), game.modeId))
+            val encoded = Json.encodeToString(MapInfoResult.Success.serializer(), bases)
+            check("preparation_zones" in encoded)
+            check(Json.decodeFromString(MapInfoResult.Success.serializer(),
+                encoded.replace("preparation_zones", "preparationZones")) == bases)
+            check(bases.violation(ATTACK, DIM, -3.75, 64.5, .5, false, false) == null)
+            check(bases.violation(ATTACK, DIM, -3.75, 64.5, .5, false, true) == BoundaryViolation.PREPARATION)
+            check(bases.violation(DEFENSE, DIM, 2.5, 64.5, .5, false, true) == BoundaryViolation.FORBIDDEN)
+            a.move(1.999)
+            b.move(3.9)
+            tick()
+            inactive(a)
+            inactive(b)
+            a.move(-3.75) // Safezone applies to damage, never the deadline.
+            tick(19)
+            check(hud.getValue(a.uuid).preparation && !hud.getValue(a.uuid).forbidden && expired.isEmpty())
+            a.move(-1.0)
+            tick()
+            inactive(a)
+            a.move(-3.75)
+            denyOnce = false
+            tick(20)
+            check(expired.isEmpty() && hud.getValue(a.uuid).preparation)
+            tick()
+            check(expired == listOf(a.uuid))
+            inactive(a)
+            expired.clear()
+            denyOnce = true
+            a.move(.5)
+            tick()
+            a.move(-3.75)
+            tick(19)
+            check(hud.getValue(a.uuid).preparation && expired.isEmpty())
+            b.move(4.0) // Same tick departure has no warning yet.
+            match = match.withCtfState(CtfMatchState(GamePhase.Game))
+            bounds.endPreparation(match)
+            check(returned.toSet() == setOf(a.uuid, b.uuid) && returned.size == 2)
+            inactive(a)
+            inactive(b)
+            a.move(-3.75)
+            tick(21)
+            check(expired.isEmpty() && !bounds.hasWarnings())
+            match = normal
+            bounds.clear()
+            println("SUITE PASS CTF preparation union, both sides, return on phase change and no leaked deadline")
 
             a.move(4.25)
             b.move(4.25)

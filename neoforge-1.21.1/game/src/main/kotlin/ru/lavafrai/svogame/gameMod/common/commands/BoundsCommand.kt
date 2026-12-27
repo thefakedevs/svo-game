@@ -9,6 +9,7 @@ import net.minecraft.commands.arguments.coordinates.Vec3Argument
 import net.minecraft.network.chat.Component
 import net.minecraft.world.phys.Vec3
 import ru.lavafrai.svogame.gameMod.common.config.loadConfig
+import ru.lavafrai.svogame.gameMod.common.bounds.preparing
 import ru.lavafrai.svogame.gameMod.common.startup.BoundaryCatalog
 import ru.lavafrai.svogame.gameMod.common.startup.StartupConnector
 import ru.lavafrai.svogame.gameMod.shared.api.SvoTeamResolver
@@ -31,7 +32,8 @@ internal object BoundsCommand {
             source.sendFailure(Component.literal(message))
             return 0
         }
-        val game = SvoTeamResolver.activeMatch(source.server)?.game
+        val match = SvoTeamResolver.activeMatch(source.server)
+        val game = match?.game
         val trigger = game?.modeId == GameModeIds.TRIGGER
         if (game != null && game.modeId != GameModeIds.CTF && !trigger) return fail("В текущем режиме границы отключены.")
         val map = game?.mapInfo ?: run {
@@ -45,7 +47,7 @@ internal object BoundsCommand {
         if (requested != null && requested !in setOf("attack", "defense", "defence", "svo_attack", "svo_defence", "svo_defense")
             && requested !in map.teamZones && map.trigger?.spawns?.containsKey(requested) != true) return fail("Неизвестная команда $requested")
         val dim = source.level.dimension().location().toString()
-        val verdict = map.violation(team, dim, pos.x, pos.y, pos.z)?.name ?: "ALLOWED"
+        val verdict = map.violation(team, dim, pos.x, pos.y, pos.z, false, match?.preparing() == true)?.name ?: "ALLOWED"
         val protected = map.safezones.any { it.contains(dim, pos.x, pos.y, pos.z) }
         val mode = if (game == null) "preview" else "match"
         source.sendSuccess({ Component.literal(

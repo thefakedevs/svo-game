@@ -60,6 +60,7 @@ data class MapMarkerDto(
     val ownerUuid: UUID? = null,
     val lifetime: MapPinLifetime? = null,
     val side: MapUnitSide = MapUnitSide.FRIENDLY,
+    val crew: List<String> = emptyList(),
 ) {
     fun encode(buffer: FriendlyByteBuf, now: Long = Util.getMillis()) {
         buffer.writeEnum(type)
@@ -72,6 +73,11 @@ data class MapMarkerDto(
         buffer.writeBoolean(ownerUuid != null)
         ownerUuid?.let(buffer::writeUUID)
         if (type == CommonMapMarkerType.TEAMMATE || type == CommonMapMarkerType.VEHICLE) buffer.writeEnum(side)
+        if (type == CommonMapMarkerType.VEHICLE) {
+            require(crew.size <= MAX_CREW)
+            buffer.writeVarInt(crew.size)
+            crew.forEach { buffer.writeUtf(it, 64) }
+        }
         if (type == CommonMapMarkerType.PLAYER_MARKER) {
             buffer.writeVarLong(lifetime?.fadeMillis ?: 0L)
             lifetime?.let { buffer.writeVarLong((it.expiresAtMillis - now).coerceAtLeast(0L)) }
@@ -90,6 +96,11 @@ data class MapMarkerDto(
             val ownerUuid = if (buffer.readBoolean()) buffer.readUUID() else null
             val side = if (type == CommonMapMarkerType.TEAMMATE || type == CommonMapMarkerType.VEHICLE)
                 buffer.readEnum(MapUnitSide::class.java) else MapUnitSide.FRIENDLY
+            val crew = if (type == CommonMapMarkerType.VEHICLE) {
+                val count = buffer.readVarInt()
+                require(count in 0..MAX_CREW)
+                List(count) { buffer.readUtf(64) }
+            } else emptyList()
             val fade = if (type == CommonMapMarkerType.PLAYER_MARKER) buffer.readVarLong() else 0L
             require(fade in 0L..MAX_MILLIS)
             val lifetime = if (fade == 0L) null else {
@@ -97,10 +108,11 @@ data class MapMarkerDto(
                 require(remaining in 0L..MAX_MILLIS)
                 MapPinLifetime(now + remaining, fade)
             }
-            return MapMarkerDto(type, id, name, x, y, z, active, ownerUuid, lifetime, side)
+            return MapMarkerDto(type, id, name, x, y, z, active, ownerUuid, lifetime, side, crew)
         }
 
         private const val MAX_MILLIS = Int.MAX_VALUE * 1000L
+        const val MAX_CREW = 128
     }
 }
 

@@ -68,6 +68,7 @@ data class CommonMapMarker(
     val ownerUuid: UUID? = null,
     val lifetime: MapPinLifetime? = null,
     val side: MapUnitSide = MapUnitSide.FRIENDLY,
+    val crew: List<String> = emptyList(),
 )
 
 /** Each endpoint uses its own monotonic clock. Only remaining durations cross the network. */

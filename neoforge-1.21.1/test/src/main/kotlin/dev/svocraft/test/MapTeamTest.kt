@@ -103,6 +103,12 @@ object MapTeamTest {
             val vehicle = occupied.markersFor(b).single { it.type == CommonMapMarkerType.VEHICLE }
             check(vehicle.id == truck.uuid && vehicle.ownerUuid == null && vehicle.name == truck.type.descriptionId)
             check(vehicle.x == truck.x && vehicle.z == truck.z && vehicle.side == MapUnitSide.FRIENDLY)
+            check(vehicle.crew == listOf(a.scoreboardName, b.scoreboardName))
+            c.seat = truck
+            val mixed = snapshot()
+            check(mixed.markersFor(b).single { it.id == truck.uuid }.crew == vehicle.crew)
+            check(mixed.markersFor(c).single { it.id == truck.uuid }.crew == listOf(c.scoreboardName))
+            c.seat = null
             check(occupied.markersFor(a).none { it.type == CommonMapMarkerType.TEAMMATE })
             check(occupied.markersFor(c).none { it.id == truck.uuid })
             check(snapshot(all.copy(showTeammates = false)).markersFor(b).none { it.id == truck.uuid })
@@ -120,7 +126,7 @@ object MapTeamTest {
             }
             b.seat = null
             val oneRider = snapshot()
-            check(oneRider.markersFor(b).contains(vehicle))
+            check(oneRider.markersFor(b).contains(vehicle.copy(crew = listOf(a.scoreboardName))))
             check(oneRider.markersFor(a).single { it.type == CommonMapMarkerType.TEAMMATE }.ownerUuid == b.uuid)
             a.seat = null
             check(snapshot().markersFor(b) == forB)
@@ -255,6 +261,17 @@ object MapTeamTest {
             check(view.observing(judge) && view.markersFor(judge).associate { it.ownerUuid to it.side } ==
                 mapOf(red.uuid to MapUnitSide.RED, blue.uuid to MapUnitSide.BLUE))
             check(view.markersFor(judge).size == 2 && view.markersFor(blue).isEmpty())
+            for (id in listOf("superbwarfare:truck", "mcsp:m1a2")) {
+                val unit = checkNotNull(BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(id)).create(level))
+                red.seat = unit
+                blue.seat = unit
+                val mixed = store.snapshot(server, players, map, policy)
+                check(mixed.markersFor(judge).single().crew.toSet() == setOf(red.scoreboardName, blue.scoreboardName))
+                check(mixed.markersFor(red).single { it.id == unit.uuid }.crew == listOf(red.scoreboardName))
+                check(mixed.markersFor(blue).single().crew == listOf(blue.scoreboardName))
+                red.seat = null
+                blue.seat = null
+            }
             for (p in listOf(guest, camera)) check(!view.observing(p) && view.markersFor(p).isEmpty())
             board.removePlayerFromTeam(judge.scoreboardName)
             val revoked = store.snapshot(server, players, map, policy)
