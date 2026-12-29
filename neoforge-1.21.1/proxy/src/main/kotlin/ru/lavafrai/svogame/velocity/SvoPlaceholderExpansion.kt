@@ -18,9 +18,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 class SvoPlaceholderExpansion(
-    private val teamManager: TeamManager,
     private val squadMembershipCache: SquadMembershipCache,
-    private val trigger: TriggerLobby,
+    private val roster: () -> ru.lavafrai.svogame.shared.models.match.MatchRoster?,
 ) {
     private val squadColorAllocator = SquadColorAllocator()
 
@@ -56,7 +55,7 @@ class SvoPlaceholderExpansion(
     }
 
     private fun label(player: Player) =
-        TeamLabel.resolve(player.uniqueId.toPlayerId(), trigger.roster(), teamManager)
+        TeamLabel.resolve(player.uniqueId.toPlayerId(), roster())
 
     private class SquadColorAllocator {
         private val squadIndexes = ConcurrentHashMap<String, Int>()

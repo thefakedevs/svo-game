@@ -10,12 +10,14 @@ import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
 interface NetworkConnector {
     val events: Channel<EventServerCommand>
     fun publishCapabilities(capabilities: EventServerCapabilities)
-    fun respondWipe(success: Boolean, message: String?)
-    fun respondWipeCompleted()
-    fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?)
+    fun respondWipe(success: Boolean, message: String?, matchId: String? = null)
+    fun respondWipeCompleted(matchId: String? = null)
+    fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?, matchId: String? = null)
     fun respondAddPlayer(success: Boolean, message: String?, requestId: String? = null)
     fun respondCancelTrigger(requestId: String, success: Boolean, message: String?)
     fun respondEditStopped(success: Boolean, message: String?)
+    fun respondEdit(response: ru.lavafrai.svogame.shared.models.responses.EditStopResponse, durable: Boolean = true) =
+        respondEditStopped(response.success, response.message)
     fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame)
     /** A roster edit changes the current round, never its lifecycle. Only proxy edits need an acknowledgement. */
     fun saveRoster(state: GameServerState.InGame, request: AddPlayerRequest?) {

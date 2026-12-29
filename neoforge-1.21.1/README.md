@@ -2,6 +2,12 @@
 
 В этой папке собраны исходники для NeoForge 21.1.268 и Velocity 4. Проект в корне репозитория сохраняет прежнюю версию.
 
+## Матчи 1.3.0-test.3
+
+[Команды и порядок обновления](docs/matches/README.md) · [Настройки](docs/matches/SETTINGS.md) · [Баланс команд](docs/matches/BALANCE.md) · [API лобби](docs/matches/LOBBY.md)
+
+Прокси поддерживает ручной запуск и публичный набор по расписанию. Пять примеров в [каталоге пресетов](docs/matches/presets) связывают карту, режим, число сторон и правила. Для публичной игры подключите интерфейс лобби к API. Для ручных итогов Trigger нужен [обработчик статистики](https://github.com/thefakedevs/svogame-auth/blob/master/docs/metrics.md) с поддержкой `reason=manual`.
+
 ## Обновление зон и экипажа
 
 Протокол SVO 7 требует одновременно обновить клиент, оба сервера и плагин Velocity. Порядок настройки баз описан в [руководстве по зонам](ZONES.md). В [примере двух карт](docs/maps-live.example.json) показаны дополнительные поля подготовки. При переносе в существующий каталог сохраните остальные карты и настройки. [Настройки клиента](deploy/gml-client-defaults/README.md) сохраняют выбор игрока.
@@ -42,6 +48,8 @@ gradle prepareDeps
 ```powershell
 python proxy/build.py --velocity4
 python proxy/build.py --velocity4 --startup
+python proxy/build.py --velocity4 --test
+python proxy/package_matches.py
 ```
 
 Для серверов есть [примеры конфигураций](docs). Рабочие учётные данные, миры, логи и сторонние бинарные файлы в исходники не входят.

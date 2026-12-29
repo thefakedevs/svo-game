@@ -3,7 +3,9 @@ package ru.lavafrai.svogame.gameMod.ctf.usecases
 import kotlinx.datetime.Instant
 import ru.lavafrai.svogame.gameMod.ctf.model.CtfMatchState
 import ru.lavafrai.svogame.gameMod.ctf.model.CtfMatchStateCodec
-import ru.lavafrai.svogame.gameMod.ctf.model.GameConstants
+import ru.lavafrai.svogame.gameMod.shared.modes.forMatch
+import ru.lavafrai.svogame.gameMod.common.config.CtfSettings
+import kotlin.time.Duration.Companion.seconds
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.data.MatchState
 import ru.lavafrai.svogame.shared.models.MapInfoResult
@@ -19,6 +21,7 @@ data class PreparedCtfMatch(
 /** Builds initial CTF match state from a prepare request. */
 class CtfMatchPreparationUseCase {
     fun prepare(request: PrepareGameRequest, now: Instant, mapInfo: MapInfoResult.Success): PreparedCtfMatch {
+        val rules = CtfSettings().forMatch(request.matchBootSpec)
         val game = OngoingGame(
             gameId = request.gameId,
             modeId = request.modeId,
@@ -27,8 +30,8 @@ class CtfMatchPreparationUseCase {
             attackTeam = request.attackTeam,
             defenseTeam = request.defenseTeam,
             spectatorTeam = request.spectatorTeam,
-            expectedEnd = now + GameConstants.TOTAL_GAME_DURATION,
-            expectedPreparationsEnd = now + GameConstants.PREPARATIONS_PHASE_DURATION,
+            expectedEnd = now + (rules.preparationSeconds + rules.timeoutSeconds).seconds,
+            expectedPreparationsEnd = now + rules.preparationSeconds.seconds,
             mapInfo = mapInfo,
             matchBootSpec = request.matchBootSpec,
         )

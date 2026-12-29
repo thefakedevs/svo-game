@@ -17,8 +17,14 @@ data class TriggerRules(
     val scoreLimit: Int = 600,
     val pointSeconds: Int = 2,
     val payoutSeconds: Int = 20,
+    val timerSeconds: Int = BATTLE_TIMER_SECONDS,
+    val warningSeconds: Int = 300,
+    val hudIntervalTicks: Int = 5,
+    val checkpointTicks: Int = 600,
 ) {
     fun validate() {
+        require(checkpointTicks in 1..86400)
+        require(timerSeconds in 1..86400 && warningSeconds in 0..86400 && hudIntervalTicks in 1..1200)
         require(preparationSeconds in 0..86400) { "Invalid trigger.preparationSeconds" }
         require(timeoutSeconds in 1..86400) { "Invalid trigger.timeoutSeconds" }
         require(scoreLimit in 1..1_000_000) { "Invalid trigger.scoreLimit" }
@@ -38,7 +44,7 @@ data class TriggerRound(
     val presence: MutableMap<String, TriggerPresence> = mutableMapOf(),
 ) {
     val preparing: Boolean get() = preparationLeft > 0
-    val timerVisible: Boolean get() = preparing || remaining <= BATTLE_TIMER_SECONDS * SECOND
+    val timerVisible: Boolean get() = preparing || remaining <= rules.timerSeconds * SECOND
     val phase: String get() = if (preparing) "Preparation" else "Game"
     val remaining: Int get() = if (preparing) preparationLeft else rules.timeoutSeconds * SECOND - ticks
 

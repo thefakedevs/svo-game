@@ -40,13 +40,14 @@ class RedisConnector(
     val logger: Logger,
     private val channel: MessageChannel = RedisMessageChannel(
         redisUrl = config.redisUrl,
+        config = config,
         scope = scope,
         logger = logger,
         subscribedTopics = listOf(
             PREGAME_WIPE_REQUEST_CHANNEL,
             PREPARE_GAME_REQUEST_CHANNEL,
             ADD_PLAYER_REQUEST_CHANNEL,
-            RedisPaths.CANCEL_TRIGGER_REQUEST,
+            RedisPaths.CANCEL_TRIGGER_REQUEST, RedisPaths.MATCH_CONTROL, RedisPaths.EDIT_REQUEST,
             EDIT_STOP_REQUEST_CHANNEL,
         ),
     ),
@@ -79,7 +80,7 @@ class RedisConnector(
                             val request = json.decodeFromString<PrepareGameRequest>(message.payload)
                             events.send(EventServerCommand.PrepareGame(request))
                         }
-                        RedisPaths.CANCEL_TRIGGER_REQUEST -> {
+                        RedisPaths.CANCEL_TRIGGER_REQUEST, RedisPaths.MATCH_CONTROL -> {
                             val request = json.decodeFromString<CancelTriggerRequest>(message.payload)
                             events.send(EventServerCommand.CancelTrigger(request))
                         }
@@ -87,7 +88,7 @@ class RedisConnector(
                             val request = json.decodeFromString<AddPlayerRequest>(message.payload)
                             events.send(EventServerCommand.AddPlayer(request))
                         }
-                        EDIT_STOP_REQUEST_CHANNEL -> {
+                        EDIT_STOP_REQUEST_CHANNEL, RedisPaths.EDIT_REQUEST -> {
                             val request = json.decodeFromString<EditStopRequest>(message.payload)
                             events.send(EventServerCommand.EditStop(request))
                         }
@@ -106,22 +107,24 @@ class RedisConnector(
             .onFailure { logger.warn("Could not publish server status ({})", it.javaClass.simpleName) }
     }
 
-    override fun respondWipe(success: Boolean, message: String?) {
+    override fun respondWipe(success: Boolean, message: String?, matchId: String?) {
         val response = PregameWipeResponse(
             success = success,
             message = message,
         )
         val responseText = json.encodeToString(response)
+        if (matchId != null) channel.publish(RedisPaths.reply(PREGAME_WIPE_RESPONSE_CHANNEL, matchId), responseText)
         channel.publish(PREGAME_WIPE_RESPONSE_CHANNEL, responseText)
     }
 
-    override fun respondWipeCompleted() {
-        respondWipe(success = true, message = null)
+    override fun respondWipeCompleted(matchId: String?) {
+        respondWipe(success = true, message = null, matchId = matchId)
     }
 
-    override fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?) {
+    override fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?, matchId: String?) {
         val response = PrepareGameResponse(success = success, message = message, game = ongoingGame)
         val responseText = json.encodeToString(response)
+        if (matchId != null) channel.publish(RedisPaths.reply(PREPARE_GAME_RESPONSE_CHANNEL, matchId), responseText)
         channel.publish(PREPARE_GAME_RESPONSE_CHANNEL, responseText)
     }
 
@@ -143,6 +146,12 @@ class RedisConnector(
         val response = EditStopResponse(success = success, message = message)
         val responseText = json.encodeToString(response)
         channel.publish(EDIT_STOP_RESPONSE_CHANNEL, responseText)
+    }
+
+    override fun respondEdit(response: EditStopResponse, durable: Boolean) {
+        val payload = json.encodeToString(response)
+        if (durable) channel.set(RedisPaths.LAST_EDIT, payload)
+        channel.publish(RedisPaths.reply(RedisPaths.EDIT_RESPONSE, response.requestId), payload)
     }
 
     override fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame) {
@@ -185,7 +194,7 @@ class RedisConnector(
     override fun clearState(previous: GameServerState.InGame?) {
         val game = previous?.game?.takeIf { it.result != null }
         val completed = game?.let {
-            json.encodeToString(GameFinishedResponse(null, it, System.currentTimeMillis() + 10_000))
+            json.encodeToString(GameFinishedResponse(null, it, System.currentTimeMillis() + config.resultDelaySeconds * 1000L))
         }
         val number = revision.incrementAndGet()
         if (completed == null) {
@@ -207,7 +216,7 @@ class RedisConnector(
         logger.warn("Retrying trigger state {} ({})", number, result.exceptionOrNull()?.javaClass?.simpleName)
         scope.launch {
             while (isActive && revision.get() == number) {
-                delay(2000)
+                delay(config.stateRetryMs)
                 if (attempt().isSuccess) return@launch
             }
         }
@@ -231,7 +240,7 @@ class RedisConnector(
     // A successful subscription does not guarantee that the first pooled GET will work.
     // Never resume as Idle on a transport error or retry a state-changing operation here.
     private fun readStartupState(): String? {
-        for (delayMillis in longArrayOf(250, 500, 1000, 2000)) {
+        for (delayMillis in config.stateStartupRetryMs) {
             try {
                 return channel.get(SERVER_STATE_PATH)
             } catch (_: JedisConnectionException) {

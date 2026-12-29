@@ -21,7 +21,7 @@ internal fun serveEventServer(root: Path, prepare: () -> Unit) {
         }
         if (running?.isAlive == true) {
             running.destroy()
-            running.waitFor(60, TimeUnit.SECONDS)
+            running.waitFor(archiveSettings().stopTimeoutSeconds.toLong(), TimeUnit.SECONDS)
         }
     }, "svo-server-stop"))
     do {
@@ -38,5 +38,5 @@ internal fun serveEventServer(root: Path, prepare: () -> Unit) {
         }
         // A crash must remain visible to the hosting panel. A manual stop must stay stopped.
         if (result != 0) exitProcess(result)
-    } while (pendingWipe() != null)
+    } while (pendingWipe() != null || pendingEdit())
 }

@@ -1,5 +1,6 @@
 package ru.lavafrai.svogame.gameMod.ctf.entity
 
+import ru.lavafrai.svogame.gameMod.shared.modes.ctfRules
 import com.mojang.logging.LogUtils
 import net.minecraft.ChatFormatting
 import net.minecraft.core.registries.Registries
@@ -26,7 +27,6 @@ import ru.lavafrai.svogame.gameMod.ctf.entity.FlagDeliveredEvent
 import ru.lavafrai.svogame.gameMod.ctf.entity.FlagDroppedEvent
 import ru.lavafrai.svogame.gameMod.ctf.entity.FlagPickedUpEvent
 import ru.lavafrai.svogame.gameMod.ctf.model.GamePhase
-import ru.lavafrai.svogame.gameMod.ctf.model.ctfState
 import ru.lavafrai.svogame.gameMod.ctf.model.*
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.modes.ActiveModeGuard
@@ -145,7 +145,7 @@ class FlagListener(
 
         val game = controller.state as? GameServerState.InGame ?: return
         val attackSpawnDistance = player.position().distanceTo(game.game.mapInfo.attackRespawn.toVec3())
-        if (attackSpawnDistance < FlagUtils.FLAG_CAPTURE_RADIUS) {
+        if (attackSpawnDistance < game.game.ctfRules.flagCaptureRadius) {
             val team = controller.teams.getPlayerTeam(player)
             if (team == SvoTeam.Attack) {
                 val dimension = player.level().dimension().location().toString()

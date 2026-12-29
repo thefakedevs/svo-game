@@ -1,6 +1,13 @@
 package ru.lavafrai.svogame.shared.redis
 
 object RedisPaths {
+    const val LOBBY_REQUEST = "svo:lobby:v1:request"
+    const val LOBBY_RESPONSE = "svo:lobby:v1:response"
+    const val PROXY_SESSION = "svo:proxy:v1:session"
+    const val MATCH_CONTROL = "svo:match:v1:control"
+    const val EDIT_REQUEST = "svo:map:v1:edit"
+    const val LAST_EDIT = "svo:map:v1:last_result"
+    const val EDIT_RESPONSE = "svo:map:v1:result"
     /** JSON [ru.lavafrai.svogame.shared.models.duel.DuelPitRegionConfig], пишет прокси, читает лобби-мод. */
     const val DUEL_PIT_REGION_KEY = "svo:duel:pit:region"
     /** JSON [ru.lavafrai.svogame.shared.models.duel.DuelLeaderboardWorldConfig] — позиция и вкл/выкл голограммы. */

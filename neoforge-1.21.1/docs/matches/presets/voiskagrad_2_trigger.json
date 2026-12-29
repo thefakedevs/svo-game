@@ -1,0 +1,7 @@
+{
+  "name": "Войскаград · Trigger · 2 стороны",
+  "map": "voiskagrad_2",
+  "mode": "trigger",
+  "teams": 2,
+  "rules": {}
+}

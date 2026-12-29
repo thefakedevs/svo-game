@@ -68,7 +68,8 @@ fun OngoingGame.applyTriggerChange(request: AddPlayerRequest): OngoingGame {
         if (existing) "Игрок уже в матче, используйте смену стороны" else "Участник не найден, используйте добавление"
     }
     val side = requireNotNull(request.sideId) { "Не указана сторона" }
-    val roster = TriggerSides.assign(spec.roster, request.player, side, request.squadId)
+    val roster = if (request.remove) spec.roster.without(request.player).also(TriggerSides::validate)
+        else TriggerSides.assign(spec.roster, request.player, side, request.squadId)
     return copy(players = roster.participants(), spectatorTeam = roster.spectators, matchBootSpec = spec.copy(roster = roster))
 }
 

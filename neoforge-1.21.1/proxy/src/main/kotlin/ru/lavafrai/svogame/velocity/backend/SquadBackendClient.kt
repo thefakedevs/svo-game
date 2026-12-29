@@ -17,11 +17,7 @@ class SquadBackendClient(
     private val configHolder: VelocityConfigHolder,
     private val json: Json,
 ) {
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
-        .build()
+    private val base = OkHttpClient()
 
     fun getSquadsByUsers(userIds: List<UUID>): List<SquadByUsersResponse> {
         if (userIds.isEmpty()) return emptyList()
@@ -36,6 +32,12 @@ class SquadBackendClient(
             .post(body.toRequestBody(JSON))
             .build()
 
+        val limits = config.timeouts
+        val http = base.newBuilder()
+            .connectTimeout(limits.backendConnectSeconds.toLong(), TimeUnit.SECONDS)
+            .readTimeout(limits.backendReadSeconds.toLong(), TimeUnit.SECONDS)
+            .writeTimeout(limits.backendWriteSeconds.toLong(), TimeUnit.SECONDS)
+            .build()
         http.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {

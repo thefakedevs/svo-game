@@ -5,18 +5,17 @@ import com.velocitypowered.api.command.CommandSource
 import com.velocitypowered.api.proxy.*
 import com.velocitypowered.api.proxy.server.RegisteredServer
 import com.velocitypowered.api.proxy.server.ServerInfo
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
+import kotlinx.serialization.encodeToString
+import ru.lavafrai.svogame.shared.redis.readRedisSubscription
 import kotlinx.serialization.json.*
 import org.slf4j.LoggerFactory
 import redis.clients.jedis.JedisPooled
 import ru.lavafrai.svogame.shared.models.*
-import ru.lavafrai.svogame.shared.models.game.status.SvoGameStatus
 import ru.lavafrai.svogame.shared.models.match.*
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.redis.RedisPaths
 import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
-import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import java.lang.reflect.Proxy
 import java.net.InetSocketAddress
 import java.util.Optional
@@ -49,7 +48,10 @@ fun main(args: Array<String>) {
     val twoSideMap = args.getOrNull(1) ?: "trigger_training"
     val players = (1..10).associate { UUID(0, it.toLong()) to "Pilot$it" }
     val routes = ConcurrentHashMap<UUID, RegisteredServer>()
-    val online = mutableListOf<Player>()
+    val notices = java.util.concurrent.CopyOnWriteArrayList<Pair<UUID, String>>()
+    val simulateFailedTransfer = java.util.concurrent.atomic.AtomicBoolean(true)
+    val tolerantJson = Json { ignoreUnknownKeys = true }
+    val online = java.util.concurrent.CopyOnWriteArrayList<Player>()
     fun server(name: String, port: Int): RegisteredServer = mock { fn, _ ->
         when (fn) {
             "getServerInfo" -> ServerInfo(name, InetSocketAddress("127.0.0.1", port))
@@ -65,6 +67,11 @@ fun main(args: Array<String>) {
             when (fn) {
                 "getUniqueId" -> id
                 "getUsername" -> name
+                "sendMessage" -> {
+                    val message = (params.firstOrNull() as? net.kyori.adventure.text.TextComponent)?.content()
+                    if (message?.startsWith("Ваша сторона — ") == true) notices.add(id to message)
+                    null
+                }
                 "isActive" -> true
                 "hasPermission" -> when (name) {
                     "Pilot5" -> params[0] == "svogame.admin"
@@ -78,7 +85,11 @@ fun main(args: Array<String>) {
                         else -> null
                     }
                 })
-                "createConnectionRequest" -> mock<ConnectionRequestBuilder> { method, _ ->
+                "createConnectionRequest" -> mock<ConnectionRequestBuilder> connection@{ method, _ ->
+                    if (method == "connect" && name == "Pilot10" && params[0] === game &&
+                        simulateFailedTransfer.compareAndSet(true, false)) {
+                        return@connection CompletableFuture.failedFuture<Any>(IllegalStateException("Test connection refused"))
+                    }
                     if (method == "connect" || method == "fireAndForget") routes[id] = params[0] as RegisteredServer
                     if (method == "connect") CompletableFuture.completedFuture(null) else null
                 }
@@ -101,191 +112,478 @@ fun main(args: Array<String>) {
             else -> null
         }
     }
-    val plugin = SvoVelocityPlugin(proxy, LoggerFactory.getLogger("TriggerDriver"))
-    plugin.lobbyServer = lobby
-    plugin.gameServer = game
-    plugin.startTriggerRecovery()
-    // Deliberately leave the first finish unread until Redis recovery has returned players.
-    val redis = JedisPooled("redis://127.0.0.1:" + args[0].toInt())
+    val logger = LoggerFactory.getLogger("TriggerDriver")
+    val redisUrl = "redis://127.0.0.1:" + args[0].toInt()
+    val redis = JedisPooled(redisUrl)
     val dispatcher = CommandDispatcher<CommandSource>()
+    fun makePlugin(listen: Boolean): SvoVelocityPlugin {
+        val p = SvoVelocityPlugin(proxy, logger)
+        p.lobbyServer = lobby
+        p.gameServer = game
+        p.squads.start()
+        p.matches.start(listen)
+        await("sync with game and squad backend") {
+            p.matches.view.synced && p.matches.catalog.maps.isNotEmpty() && p.squads.rows.isNotEmpty()
+        }
+        return p
+    }
+    var plugin = makePlugin(false)
     dispatcher.root.addChild(plugin.commands.buildCommand().node)
-    fun cmd(s: String) = dispatcher.execute("svo $s", console)
+    fun closePlugin() {
+        plugin.pluginScope.cancel()
+        plugin.jedisHolder.pooled().close()
+        org.koin.core.context.stopKoin()
+    }
+    fun restart(listen: Boolean = false) {
+        closePlugin()
+        plugin = makePlugin(listen)
+    }
     val admin = online[4]
-    fun playerCmd(s: String, source: Player = admin) = dispatcher.execute("svo $s", source)
-    fun suggestions(s: String) = dispatcher.getCompletionSuggestions(dispatcher.parse("svo $s", admin))
+    fun cmd(s: String, ok: Boolean = true, source: CommandSource = console) {
+        println("FLOW cmd $s")
+        check(runBlocking { plugin.commands.execute(source, s) } == ok) { "Unexpected command result: $s" }
+    }
+    fun edit(action: String) = cmd("team $action", source = admin)
+    fun suggestions(s: String, source: Player = admin) = dispatcher.getCompletionSuggestions(dispatcher.parse("svo $s", source))
         .join().list.map { it.text }.toSet()
-    fun active() = (plugin.getStatus() as? SvoGameStatus.InGame)?.ongoingGame
-    fun id(index: Int) = UUID(0, index.toLong())
-    fun side(index: Int) = plugin.triggerLobby.side(id(index))
+    fun active() = plugin.matches.view.game?.takeIf { plugin.matches.view.phase == ServerPhase.IN_GAME }
+    fun id(index: Int) = UUID(0,index.toLong())
+    fun side(index: Int): String? {
+        val roster = plugin.matches.view.draft?.roster ?: return null
+        return roster.sideOf(id(index)) ?: TriggerSides.OBSERVER.takeIf { id(index).toPlayerId() in roster.spectators }
+    }
     fun stored(): JsonObject? = redis.get(RedisPaths.SERVER_STATE_PATH)?.let { Json.parseToJsonElement(it).jsonObject }
+    fun request(index: Int, action: LobbyAction = LobbyAction.STATUS, ready: Boolean? = null,
+                vote: String? = null, preset: String? = null, match: String? = null) =
+        LobbyRequest(UUID.randomUUID().toString(), id(index).toString(), action, System.currentTimeMillis(),
+            ready, vote, preset, match)
+    fun api(req: LobbyRequest, ok: Boolean = true): LobbyState? = runBlocking {
+        val ready = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<String>()
+        val reader = launch(Dispatchers.IO) {
+            try {
+                readRedisSubscription(redisUrl, listOf(RedisPaths.reply(RedisPaths.LOBBY_RESPONSE,req.requestId)),
+                    onReady = { ready.complete(Unit) }) { _, text -> answer.complete(text) }
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                throw e
+            }
+        }
+        try {
+            withTimeout(12_000) {
+                ready.await()
+                check(redis.publish(RedisPaths.LOBBY_REQUEST, Json.encodeToString(req)) == 1L)
+                val response = Json.decodeFromString<LobbyResponse>(answer.await())
+                check(response.requestId == req.requestId && response.success == ok) { "$req -> $response" }
+                response.state
+            }
+        } finally { reader.cancelAndJoin() }
+    }
+    val configPath = java.nio.file.Path.of("svo-velocity-config.json")
+    val original = java.nio.file.Files.readString(configPath)
     try {
-        check(runCatching { dispatcher.execute("svo mm trigger 3", online.first()) }.isFailure)
-        check(runCatching { dispatcher.execute("svo mm ctf", online.first()) }.isFailure)
-        check(suggestions("mm ") == setOf("trigger", "ctf"))
-        check(suggestions("mm trigger ") == setOf("2", "3"))
-        check(cmd("mm") == 1 && cmd("mm trigger") == 1 && !plugin.triggerLobby.pending)
-        check(runCatching { playerCmd("team mm") }.isFailure)
-        check("mm" !in suggestions("team "))
-        println("FLOW PASS single /svo mm entry, mode and side suggestions, no accidental matchmaking")
-        check(runCatching { dispatcher.execute("svo start trigger trigger_training", online.first()) }.isFailure)
-        check(runCatching { cmd("mm trigger 4") }.isFailure)
-        check(cmd("start trigger trigger_training") == 0)
-        check(plugin.isIdle())
-        println("FLOW PASS permissions, missing roster and invalid side count")
-        val late = online.removeLast()
-        plugin.teamManager.addToSpectators(id(9).toPlayerId())
-        check(cmd("trigger pin Pilot1 red") == 1)
-        check(cmd("mm trigger 2") == 1)
-        await("2 sides") { !plugin.triggerLobby.pending && plugin.triggerLobby.roster()?.sides?.size == 2 }
+        if (args.getOrNull(2) == "extended") {
+            plugin.matches.subscribeEvents()
+            cmd("public close")
+            cmd("reload catalog")
+            cmd("setup trio")
+            edit("add Pilot1 red")
+            cmd("start")
+            val cancelled = checkNotNull(plugin.matches.view.matchId).toString()
+            await("accepted launch before cancellation") { stored()?.get("matchId")?.jsonPrimitive?.content == cancelled }
+            cmd("cancel")
+            check(plugin.matches.view.phase == ServerPhase.LOBBY && api(request(1))?.committed == false)
+            await("cancelled boot cannot start a game",175) { plugin.matches.catalog.preparedMatchId == cancelled }
+            check(active() == null && plugin.matches.view.phase == ServerPhase.LOBBY)
+            cmd("setup extraction trigger_training")
+            edit("add Pilot10 spectators")
+            cmd("start")
+            await("Extraction manual",175) { active()?.modeId == GameModeIds.EXTRACTION }
+            check(active()!!.spectatorTeam == listOf(id(10).toPlayerId()))
+            check(active()!!.matchBootSpec!!.roster.participants().size == 10)
+            cmd("cancel")
+            await("Extraction finished",40) { plugin.matches.view.phase == ServerPhase.LOBBY }
+            cmd("edit start trigger_training extraction")
+            fun editing(map: String) = plugin.matches.view.editor?.let {
+                it.map == map && it.pending == null && !it.loading
+            } == true
+            await("editor open",175) { editing("trigger_training") }
+            check(suggestions("edit switch ") == setOf("alternate"))
+            cmd("edit switch alternate")
+            await("editor switched") { editing("alternate") }
+            cmd("edit save confirm",false)
+            cmd("edit save")
+            cmd("edit save confirm")
+            await("editor saved",240) { editing("alternate") && plugin.matches.catalog.backups.size == 1 }
+            val backup = plugin.matches.catalog.backups.single()
+            cmd("edit saveas forked")
+            await("editor forked",240) { editing("alternate") && plugin.matches.catalog.backups.size == 2 }
+            check(plugin.matches.catalog.maps.single { it.id == "alternate" }.archivePath == "maps/forked.zip")
+            check(plugin.matches.catalog.maps.single { it.id == "trigger_training" }.archivePath == "maps/trigger_training.zip")
+            check(suggestions("edit switch ").isEmpty())
+            cmd("edit stop")
+            await("editor stopped") { plugin.matches.view.phase == ServerPhase.LOBBY }
+            cmd("map restore trigger_training $backup")
+            cmd("map restore trigger_training $backup confirm")
+            await("archive restored",240) {
+                plugin.matches.view.phase == ServerPhase.LOBBY && plugin.matches.catalog.backups.size == 3
+            }
+            cmd("setup flag")
+            check(suggestions("setup rule flagStandSupply ") == setOf("PUBLIC", "ALWAYS", "MANUAL", "reset"))
+            cmd("setup rule flagStandSupply BAD",false)
+            cmd("setup rule flagStandSupply MANUAL")
+            cmd("setup rule flagStandSupply reset")
+            edit("add Pilot1 attack")
+            edit("add Pilot2 defense")
+            cmd("team swap")
+            cmd("setup public true")
+            cmd("mm undo")
+            check(plugin.matches.view.draft!!.public)
+            cmd("setup public false")
+            cmd("setup rule preparationSeconds 5m")
+            cmd("setup rule timeoutSeconds 3m")
+            cmd("setup rule flagCaptureRadius 2.5")
+            cmd("start")
+            await("manual CTF",175) { active()?.modeId == GameModeIds.CTF }
+            val flag = checkNotNull(active())
+            check((flag.expectedEnd - flag.expectedPreparationsEnd).inWholeSeconds == 180L)
+            check(flag.matchBootSpec!!.ruleOverrides().getValue("flagCaptureRadius").jsonPrimitive.double == 2.5)
+            cmd("match finish defense")
+            await("manual CTF return",45) { plugin.matches.view.phase == ServerPhase.LOBBY && lobby.playersConnected.size == 10 }
+            cmd("public open")
+            cmd("balance shuffle true")
+            for (i in 1..6) api(request(i,LobbyAction.READY,true))
+            val ballot = api(request(1))!!
+            check(ballot.phase == ServerPhase.VOTING)
+            api(request(1,LobbyAction.VOTE,vote=ballot.votingId,preset="trio"))
+            api(request(6,LobbyAction.READY,false))
+            await("natural vote and public Trigger",200) { active()?.modeId == GameModeIds.TRIGGER }
+            await("only five volunteers") { game.playersConnected.size == 5 && lobby.playersConnected.size == 5 }
+            val publicRoster = checkNotNull(active()!!.matchBootSpec).roster
+            check(publicRoster.sides.map { it.players.size }.sorted() == listOf(1, 2, 2))
+            check(side(1) == side(2) && side(3) == side(4) && side(1) != side(3))
+            val choices = api(request(6))!!.joinableTeams
+            check(choices == listOf(side(5)))
+            api(request(6,LobbyAction.JOIN,match=active()!!.gameId.toString()).copy(team=choices.single()))
+            await("public Trigger balances new arrival") { game.playersConnected.size == 6 }
+            check(api(request(7))!!.joinableTeams.size == 3)
+            cmd("match finish blue")
+            await("public Trigger return",40) { plugin.matches.view.phase == ServerPhase.LOBBY && lobby.playersConnected.size == 10 }
+            check(api(request(1))?.readyCount == 0)
+            println("FLOW EXTENDED DONE")
+            return
+        }
+        for (u in listOf(online.first(), online[5])) {
+            for (s in listOf("help","status","balance shuffle true","ready add Pilot1","team join red","mm all","start","public open")) {
+                check(runCatching { dispatcher.execute("svo $s", u) }.isFailure)
+            }
+            check(suggestions("team ",u).isEmpty())
+            cmd("status", false, u)
+        }
+        check(suggestions("setup ").containsAll(setOf("ctf","trigger","trio","flag")))
+        check(suggestions("setup trigger trigger_training ") == setOf("2","3"))
+        check("team" !in suggestions(""))
+        check(suggestions("balance shuffle ") == setOf("true","false","reset"))
+        cmd("balance shuffle true")
+        check(plugin.matches.flow.shuffle)
+        cmd("balance shuffle reset")
+        check(!plugin.matches.flow.shuffle)
+        cmd("balance shuffle on", false)
+        cmd("start", false)
+        cmd("setup trigger trigger_training 4", false)
+        cmd("public close")
+        api(request(1,LobbyAction.READY,true), false)
+        cmd("public open")
+        val first = request(1,LobbyAction.READY,true)
+        check(api(first) == api(first))
+        api(first.copy(ready=false), false)
+        api(request(1,LobbyAction.READY,true).copy(issuedAtMs=0), false)
+        for (i in 2..9) check(api(request(i,LobbyAction.READY,true))?.phase == ServerPhase.LOBBY)
+        val voting = api(request(10,LobbyAction.READY,true))!!
+        check(voting.readyCount == 10 && voting.options.map { it.id } == listOf("trio","flag"))
+        check(voting.phase == ServerPhase.VOTING)
+        api(request(1,LobbyAction.VOTE,vote=voting.votingId,preset="trio"))
+        check(api(request(1,LobbyAction.VOTE,vote=voting.votingId,preset="flag"))?.selected == "flag")
+        api(request(1,LobbyAction.VOTE,vote="obsolete",preset="flag"), false)
+        val config = Json.parseToJsonElement(original).jsonObject
+        val changed = JsonObject(config + ("voting" to buildJsonObject {
+            put("presets", buildJsonArray { add("flag"); add("trio") })
+            put("durationSeconds",17)
+        }))
+        java.nio.file.Files.writeString(configPath, changed.toString())
+        cmd("reload")
+        check(api(request(1))?.options == voting.options)
+        java.nio.file.Files.writeString(configPath, changed.toString().replace("\"flag\"","\"missing\""))
+        cmd("reload",false)
+        check(plugin.matches.config.voting.presets == listOf("flag","trio"))
+        cmd("public close")
+        check(api(request(1))?.phase == ServerPhase.LOBBY)
+        java.nio.file.Files.writeString(configPath, original)
+        cmd("reload")
+        println("FLOW PASS permissions, ordered lobby vote, duplicate API, stale vote, atomic config reload")
+        val late = online.removeAt(online.lastIndex)
+        cmd("setup trigger trigger_training 2")
+        cmd("start", false)
+        val squadId = plugin.squads.getSquadId(id(1))!!
+        cmd("squad add $squadId auto")
+        check(side(1) != null && side(1) == side(2))
+        edit("clear")
+        notices.clear()
+        edit("join spectators")
+        cmd("mm preview")
+        check(notices.toList() == listOf(id(5) to "Ваша сторона — Наблюдатели"))
+        cmd("mm all")
+        check(side(5) == TriggerSides.OBSERVER && notices.size == online.size)
+        check(notices.map { it.first }.toSet() == online.map { it.uniqueId }.toSet())
+        cmd("mm all")
+        cmd("team list")
+        check(notices.size == online.size)
+        edit("clear")
+        cmd("mm all")
+        check(side(5) in setOf("blue", "red"))
+        edit("join spectators")
+        check(side(5) == TriggerSides.OBSERVER && notices.last() == (id(5) to "Ваша сторона — Наблюдатели"))
+        cmd("mm reroll")
+        check(side(5) == TriggerSides.OBSERVER)
+        println("FLOW PASS personal assignment notices, no preview duplicates, spectators before and after MM")
+        edit("clear")
+        edit("add Pilot9 spectators")
+        edit("pin Pilot1 red")
+        cmd("mm all")
         check(side(1) == "red" && side(1) == side(2) && side(9) == TriggerSides.OBSERVER)
-        fun edit(s: String) {
-            check(playerCmd("team $s") == 1) { s }
-            await("team $s") { !plugin.triggerLobby.pending }
-        }
-        fun repeatMM() {
-            check(playerCmd("mm trigger 2") == 1)
-            await("repeat MM") { !plugin.triggerLobby.pending }
-        }
-        val subcommands = setOf("join", "leave", "add", "remove", "wipe", "swap", "list", "shuffle")
-        check(suggestions("team ").containsAll(subcommands))
+        check(suggestions("team ").containsAll(setOf("join","leave","add","remove","clear","swap","list")))
         edit("add Pilot2 blue")
+        cmd("mm")
         check(side(1) == "red" && side(2) == "blue")
-        repeatMM()
-        check(side(1) == "red" && side(2) == "blue")
-        check(plugin.triggerLobby.roster()!!.sides.none { s -> s.squads.values.flatten().any { it.uuid == id(1) } })
+        check(plugin.matches.view.draft!!.roster.sides.none { s -> s.squads.values.flatten().any { it.uuid == id(1) } })
         edit("swap")
+        cmd("mm")
         check(side(1) == "blue" && side(2) == "red" && side(9) == TriggerSides.OBSERVER)
-        repeatMM()
-        check(side(1) == "blue" && side(2) == "red")
         edit("leave")
-        check(side(5) == null)
-        edit("shuffle")
-        check(side(5) != null && side(1) == "blue" && side(2) == "red")
+        cmd("mm random")
+        check(side(5) == null && side(1) == "blue")
         edit("remove Pilot2")
         check(side(2) == null)
-        repeatMM()
+        cmd("mm all")
         check(side(2) == side(1))
-        edit("remove all")
-        check(plugin.triggerLobby.roster()!!.participants().isEmpty())
-        edit("add Pilot1 defense")
-        edit("join attack")
-        check(side(1) == "blue" && side(5) == "red")
-        edit("wipe")
-        check(plugin.triggerLobby.roster()!!.participants().isEmpty())
+        edit("clear")
+        check(plugin.matches.view.draft!!.roster.participants().isEmpty())
+        cmd("team add Pilot1 defense",false)
         edit("add Pilot9 spectators")
         edit("add Pilot1 red")
         edit("list")
-        println("FLOW PASS original team subcommands, admin split, repeated MM, 2-way swap, empty draft")
-        check(cmd("mm trigger 3") == 1)
-        await("3 sides") { !plugin.triggerLobby.pending && plugin.triggerLobby.roster()?.sides?.size == 3 }
-        val roster = checkNotNull(plugin.triggerLobby.roster())
-        for (next in listOf("green", "blue", "red")) {
+        cmd("setup teams 3")
+        cmd("setup rule scoreLimit 400")
+        cmd("setup rule scoreLimit -1",false)
+        cmd("setup rule preparationSeconds 5m")
+        cmd("preset save local")
+        cmd("preset copy local other")
+        cmd("preset delete other confirm",false)
+        cmd("preset delete other")
+        cmd("preset delete other confirm")
+        cmd("setup rule scoreLimit reset")
+        cmd("preset load local")
+        cmd("mm all")
+        val roster = checkNotNull(plugin.matches.view.draft?.roster)
+        for (next in listOf("green","blue","red")) {
             edit("swap")
             check(side(1) == next && side(2) == next && side(9) == TriggerSides.OBSERVER)
         }
-        check(plugin.triggerLobby.roster() == roster)
-        println("FLOW PASS three-way cycle blue -> red -> green -> blue, observer stable")
+        check(plugin.matches.view.draft?.roster == roster)
         check(roster.participants().size == 9 && roster.sides.none { it.players.isEmpty() })
         check(side(1) == "red" && side(1) == side(2) && side(3) == side(4) && side(9) == TriggerSides.OBSERVER)
         check(side(10) == null)
-        check(suggestions("team join ") == setOf("blue", "red", "green", "spectators", "auto"))
-        check(runCatching { playerCmd("team join red", online[5]) }.isFailure)
-        check(runCatching { playerCmd("team add Pilot4 blue", online[0]) }.isFailure)
-        check(cmd("trigger list") == 1)
-        check(cmd("start trigger trigger_training") == 1)
-        check(cmd("start trigger trigger_training") == 0)
-        await("active after game server restart", 175) { active() != null }
+        check(suggestions("team join ") == setOf("blue","red","green","spectators","auto"))
+        println("FLOW PASS 3 sides, manual split, pinned assignments, swap, presets and explicit mm all")
+        cmd("start")
+        cmd("start",false)
+        val sealed = api(request(1))!!
+        check(sealed.committed && sealed.team == "red" && sealed.phase == ServerPhase.STARTING)
+        check(redis.get(RedisPaths.PROXY_SESSION).contains(sealed.matchId!!))
+        api(request(1,LobbyAction.READY,false),false)
+        val dropped = online.removeAt(0)
+        plugin.matches.disconnected(dropped)
+        await("server accepted wipe") { stored()?.get("matchId")?.jsonPrimitive?.content == sealed.matchId }
+        restart()
+        online.add(0,dropped)
+        check(plugin.matches.view.phase == ServerPhase.STARTING)
+        check(api(request(1))?.team == "red")
+        await("active after game server restart",175) { active() != null }
         val match = checkNotNull(active())
-        check(match.matchBootSpec?.roster == roster && match.gameId == match.matchBootSpec!!.matchId)
+        check(match.matchBootSpec?.roster == roster && match.gameId.toString() == sealed.matchId)
+        check(match.matchBootSpec!!.ruleOverrides().getValue("scoreLimit").jsonPrimitive.int == 400)
         await("roster transfer") { game.playersConnected.size == 9 }
         check(plugin.selectPlayerInitialServer(online.first()) === game)
         check(plugin.selectPlayerInitialServer(late) === lobby)
         online.add(late)
-        check(suggestions("team add Pilot") == players.values.toSet())
-        check(runCatching { playerCmd("team join spectators", online[0]) }.isFailure)
-        check(runCatching { playerCmd("team join red", online[5]) }.isFailure)
-        check(playerCmd("team add Pilot10 auto") == 1)
-        await("late join with squad") { !plugin.triggerLobby.pending && side(10) == side(1) && routes[id(10)] === game }
+        val current = CommandDispatcher<CommandSource>()
+        current.root.addChild(plugin.commands.buildCommand().node)
+        check(current.getCompletionSuggestions(current.parse("svo team add Pilot",admin)).join().list.map { it.text }.toSet() == players.values.toSet())
+        api(request(10,LobbyAction.JOIN,match=sealed.matchId),false)
+        check(api(request(10))!!.balanceSizes.isEmpty())
+        cmd("match public true")
+        val open = api(request(10))!!
+        check(open.balanceSizes == mapOf("blue" to 3, "red" to 3, "green" to 2))
+        check(open.joinableTeams == listOf("green") && api(request(9))!!.joinableTeams.isEmpty())
+        val offlineRed = online.single { it.uniqueId == id(1) }
+        online.remove(offlineRed)
+        plugin.matches.disconnected(offlineRed)
+        check(api(request(10))!!.balanceSizes == open.balanceSizes)
+        val session = Json.parseToJsonElement(redis.get(RedisPaths.PROXY_SESSION)).jsonObject
+        check(id(1).toString() in session.getValue("offlineSince").jsonObject)
+        val immediate = JsonObject(config + ("balance" to buildJsonObject { put("reconnectGraceSeconds",0) }))
+        java.nio.file.Files.writeString(configPath, immediate.toString())
+        cmd("reload config")
+        val expired = api(request(10))!!
+        check(expired.joinableTeams == listOf("red", "green") && expired.teamSizes == open.teamSizes)
+        online.add(0, offlineRed)
+        check(plugin.selectPlayerInitialServer(offlineRed) === game && api(request(1))!!.team == "red")
+        check(api(request(10))!!.joinableTeams == listOf("green"))
+        java.nio.file.Files.writeString(configPath, original)
+        cmd("reload config")
+        cmd("balance")
+        val join = request(10,LobbyAction.JOIN,match=sealed.matchId)
+        api(join.copy(requestId=UUID.randomUUID().toString(),team="red"),false)
+        api(join.copy(requestId=UUID.randomUUID().toString(),team="spectators"),false)
+        check(api(join) == api(join))
+        await("late auto refuses a larger squad side") { side(10) == "green" && routes[id(10)] === game }
+        check(api(request(10,LobbyAction.JOIN,match=sealed.matchId).copy(team="red"))!!.team == "green")
+        edit("remove Pilot10")
+        await("reopen late slot") { routes[id(10)] === lobby }
+        val thirdRed = roster.sides.single { it.id == "red" }.players.single { it.uuid !in setOf(id(1), id(2)) }
+        edit("add ${players.getValue(thirdRed.uuid)} green")
+        api(request(10,LobbyAction.JOIN,match=sealed.matchId).copy(team="green"),false)
+        check(api(request(10))!!.joinableTeams == listOf("red"))
+        api(request(10,LobbyAction.JOIN,match=sealed.matchId))
+        await("late join on eligible squad side") { side(10) == side(1) && routes[id(10)] === game }
+        check(!simulateFailedTransfer.get())
+        println("FLOW PASS retry after refused connection")
+        cmd("match public false")
         val firstSide = side(1)
         val newSide = roster.sides.first { it.id != firstSide }.id
-        check(playerCmd("team add Pilot10 $newSide") == 1)
-        await("manual transfer") { !plugin.triggerLobby.pending && side(10) == newSide && side(1) == firstSide }
-        check(playerCmd("team join spectators") == 1)
-        await("admin to spectators") { !plugin.triggerLobby.pending && side(5) == TriggerSides.OBSERVER }
-        check(playerCmd("team join green") == 1)
-        await("admin back to green") { !plugin.triggerLobby.pending && side(5) == "green" }
-        check(playerCmd("team add Pilot10 spectators") == 1)
-        await("other player to spectators") { !plugin.triggerLobby.pending && side(10) == TriggerSides.OBSERVER }
-        check(cmd("trigger switch Pilot10 $newSide") == 1)
-        await("strict switch retained") { !plugin.triggerLobby.pending && side(10) == newSide }
-        check(cmd("trigger add Pilot10 red") == 1)
-        await("strict add rejects duplicates") { !plugin.triggerLobby.pending && side(10) == newSide }
+        edit("add Pilot10 $newSide")
+        edit("add Pilot10 $newSide")
+        check(side(10) == newSide && side(1) == firstSide)
+        edit("join spectators")
+        check(side(5) == TriggerSides.OBSERVER)
+        edit("join green")
+        check(side(5) == "green")
+        edit("add Pilot10 spectators")
+        check(side(10) == TriggerSides.OBSERVER)
+        edit("remove Pilot10")
+        await("remove returns player") { routes[id(10)] === lobby && side(10) == null }
+        edit("add Pilot10 $newSide")
+        await("new assignment invalidates old return") { side(10) == newSide && routes[id(10)] === game }
+        cmd("match skipprep")
         val state = checkNotNull(stored())
         val serialized = state["match"]!!.jsonObject["game"]!!.jsonObject
-        val serverGame = Json { ignoreUnknownKeys = true }.decodeFromJsonElement<ru.lavafrai.svogame.shared.models.game.status.OngoingGame>(serialized)
+        val serverGame = tolerantJson.decodeFromJsonElement<ru.lavafrai.svogame.shared.models.game.status.OngoingGame>(serialized)
         check(serverGame.matchBootSpec == active()!!.matchBootSpec)
         check(serverGame.players.size == 10 && serverGame.spectatorTeam == listOf(id(9).toPlayerId()))
-        val connector = org.koin.core.context.GlobalContext.get().get<GameServerConnector>()
-        check(runBlocking { connector.cancelTrigger(UUID.randomUUID()) }.isFailure)
-        plugin.finishGame(GameFinishedResponse(null, match.copy(gameId = UUID.randomUUID())))
-        check(active() != null && stored() != null)
-        println("FLOW PASS stale cancellation and game finish ignored")
-        plugin.updateGameStatus(SvoGameStatus.Idle())
-        await("restore lost in-memory proxy state", 18) { active()?.matchBootSpec == serverGame.matchBootSpec }
+        check(runBlocking { plugin.connector.control(UUID.randomUUID(),"cancel") }.isFailure)
+        restart()
+        check(active()?.matchBootSpec == serverGame.matchBootSpec && side(10) == newSide)
         check(plugin.selectPlayerInitialServer(late) === game)
-        check(side(10) == newSide)
-        check(cmd("cancel") == 1)
-        await("server closed and proxy received result", 25) { stored() == null && plugin.isIdle() }
+        routes[admin.uniqueId] = lobby
+        Thread.sleep(1400)
+        check(routes[admin.uniqueId] === lobby && side(5) == "green")
+        routes[admin.uniqueId] = game
+        println("FLOW PASS stale cancellation, server jump and proxy recovery")
+        check(runBlocking { plugin.connector.control(match.gameId,"cancel") }.isSuccess)
+        await("server closed and proxy received result",25) { stored() == null && plugin.matches.view.phase == ServerPhase.LOBBY }
         check(redis.get(RedisPaths.LAST_TRIGGER_RESULT) != null)
         println("FLOW PASS recovery without finish notification")
-        plugin.listenForMatches()
-        await("all players returned") { lobby.playersConnected.size == 10 && plugin.triggerLobby.roster() == null }
+        plugin.matches.subscribeEvents()
+        await("all players returned") { lobby.playersConnected.size == 10 && plugin.matches.view.draft == null }
         val offline = online.filter { it !== admin }
         online.removeAll(offline.toSet())
         check(lobby.playersConnected.single() === admin)
-        check(cmd("mm trigger 2") == 1)
-        await("next draft") { !plugin.triggerLobby.pending && plugin.triggerLobby.roster()?.sides?.size == 2 }
-        check(playerCmd("team join spectators") == 1)
-        await("solo observing") { !plugin.triggerLobby.pending && side(5) == TriggerSides.OBSERVER }
-        check(cmd("start trigger $twoSideMap") == 0 && plugin.isIdle())
-        check(playerCmd("team join blue") == 1)
-        await("solo fighter") { !plugin.triggerLobby.pending && side(5) == "blue" }
-        check(cmd("start trigger $twoSideMap") == 1)
-        await("next game", 175) { active()?.modeId == GameModeIds.TRIGGER }
+        cmd("public close")
+        cmd("setup trigger $twoSideMap 2")
+        cmd("setup rule preparationSeconds 2s")
+        cmd("setup rule timeoutSeconds 7s")
+        println("FLOW PASS next draft")
+        edit("join spectators")
+        cmd("start",false)
+        edit("join blue")
+        cmd("start")
+        await("next game",175) { active()?.modeId == GameModeIds.TRIGGER }
         check(active()!!.gameId != match.gameId && active()!!.matchBootSpec!!.roster.sides.size == 2)
         val scores = stored()!!["match"]!!.jsonObject["payload"]!!.jsonObject["scores"]!!.jsonObject
         check(scores.keys == setOf("blue","red") && scores.values.all { it.jsonPrimitive.int == 0 })
-        plugin.finishGame(GameFinishedResponse(null, match))
-        check(active() != null)
+        redis.publish(RedisPaths.GAME_FINISHED_CHANNEL,Json.encodeToString(GameFinishedResponse(null, match)))
         await("2 sides transferred") { game.playersConnected.singleOrNull() === admin }
-        check(suggestions("team join ") == setOf("blue", "red", "spectators", "auto"))
         check(active()!!.players.size == 1)
-        check(playerCmd("team join red") == 1)
-        await("solo transfer to red") { !plugin.triggerLobby.pending && side(5) == "red" }
-        check(playerCmd("team join spectators") == 1)
-        await("solo live spectator") { !plugin.triggerLobby.pending && side(5) == TriggerSides.OBSERVER }
-        check(playerCmd("team join blue") == 1)
-        await("solo return from spectators") { !plugin.triggerLobby.pending && side(5) == "blue" }
+        edit("join red")
+        check(side(5) == "red")
+        edit("join spectators")
+        check(side(5) == TriggerSides.OBSERVER)
+        edit("join blue")
         check(active()!!.players.size == 1 && active()!!.spectatorTeam.isEmpty())
-        await("timeout and return", 35) { plugin.isIdle() && lobby.playersConnected.size == 1 }
+        await("timeout and return",35) { plugin.matches.view.phase == ServerPhase.LOBBY && lobby.playersConnected.size == 1 }
         online.addAll(offline)
-        check(plugin.triggerLobby.roster() == null)
-        check(playerCmd("mm ctf") == 1)
-        await("CTF matchmaking from /svo mm") {
-            !plugin.triggerLobby.pending && plugin.teamManager.attackTeam.isNotEmpty() &&
-                plugin.teamManager.defenseTeam.isNotEmpty() && plugin.triggerLobby.roster() == null
-        }
-        plugin.teamManager.clearAllTeams()
-        plugin.teamManager.addToAttack(id(1).toPlayerId())
-        plugin.teamManager.addToDefense(id(2).toPlayerId())
-        check(cmd("start ctf $twoSideMap") == 1)
-        await("CTF after 2 Trigger games", 175) { active()?.modeId == GameModeIds.CTF }
-        check(active()!!.matchBootSpec == null && active()!!.players.size == 2 && active()!!.result == null)
-        await("CTF transfer") { game.playersConnected.size == 2 }
-        await("CTF return", 35) { plugin.isIdle() && lobby.playersConnected.size == 10 }
+        check(plugin.matches.view.draft == null)
+        cmd("public open")
+        for (i in 1..9) check(api(request(i,LobbyAction.READY,true))?.phase == ServerPhase.LOBBY)
+        val ballot = api(request(10,LobbyAction.READY,true))!!
+        check(ballot.phase == ServerPhase.VOTING)
+        for (i in 1..8) api(request(i,LobbyAction.VOTE,vote=ballot.votingId,preset="flag"))
+        for (i in 9..10) api(request(i,LobbyAction.READY,false))
+        cmd("vote stop")
+        val ctfDraft = plugin.matches.view.draft!!
+        check(ctfDraft.roster.participants().size == 8 && ctfDraft.roster.sides.all { it.players.isNotEmpty() })
+        await("CTF automatic sealed start",15) { plugin.matches.view.phase == ServerPhase.STARTING }
+        val ctf = api(request(9))!!
+        check(ctf.match?.mode == "ctf" && !ctf.committed && ctf.joinableTeams.isEmpty())
+        api(request(9,LobbyAction.JOIN,match=ctf.matchId).copy(team="attack"),false)
+        api(request(9,LobbyAction.JOIN,match=sealed.matchId),false)
+        check(api(request(9,LobbyAction.JOIN,match=ctf.matchId))!!.queued)
+        cmd("public close")
+        await("CTF after 2 Trigger games",175) { active()?.modeId == GameModeIds.CTF }
+        await("CTF queue") { game.playersConnected.size == 9 }
+        check(active()!!.matchBootSpec!!.ruleOverrides()["flagPickupSeconds"]?.jsonPrimitive?.int == 13)
+        check("scoreLimit" !in active()!!.matchBootSpec!!.ruleOverrides())
+        val selected = api(request(10))!!.joinableTeams.single()
+        val larger = if (selected == "attack") "defense" else "attack"
+        api(request(10,LobbyAction.JOIN,match=ctf.matchId).copy(team=larger),false)
+        val preferred = request(10,LobbyAction.JOIN,match=ctf.matchId).copy(team=selected)
+        check(api(preferred)!!.team == selected && api(preferred)!!.joinableTeams.isEmpty())
+        await("CTF open after cutoff") { game.playersConnected.size == 10 }
+        edit("add Pilot10 attack")
+        edit("add Pilot10 defense")
+        check(id(10).toPlayerId() in active()!!.defenseTeam)
+        edit("remove Pilot10")
+        await("CTF removal") { game.playersConnected.size == 9 }
+        cmd("match public false")
+        api(request(10,LobbyAction.JOIN,match=ctf.matchId), false)
+        restart(true)
+        check(active()?.players?.size == 9)
+        check(api(request(10))!!.matchId == null)
+        println("FLOW PASS CTF transfer")
+        await("CTF return",35) { plugin.matches.view.phase == ServerPhase.LOBBY && lobby.playersConnected.size == 10 }
+        check(api(request(1))?.readyCount == 0)
+        val last = checkNotNull(plugin.matches.flow.last).roster
+        check(plugin.matches.flow.previousTeams.size == 9)
+        restart(true)
+        check(plugin.matches.flow.previousTeams.size == 9)
+        cmd("balance shuffle false")
+        cmd("match rematch")
+        check(plugin.matches.view.phase == ServerPhase.DRAFT && !plugin.matches.view.draft!!.public)
+        check(plugin.matches.view.draft!!.roster == last)
+        cmd("cancel")
+        cmd("balance shuffle true")
+        cmd("match rematch")
+        val mixed = plugin.matches.view.draft!!.roster
+        check(mixed.sides.map { it.players.size }.sorted() == listOf(4,5))
+        check(mixed.sides.all { side -> side.players.map { last.sideOf(it.uuid) }.distinct().size == 2 })
+        check(side(1) == side(2) && side(3) == side(4) && side(10) == null)
+        cmd("mm undo")
+        check(plugin.matches.view.draft!!.roster == last)
+        cmd("cancel")
+        println("FLOW PASS rematch toggle, previous roster recovery and undo")
         println("FLOW DONE")
     } finally {
-        plugin.pluginScope.cancel()
+        closePlugin()
         redis.close()
     }
 }

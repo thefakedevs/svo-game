@@ -26,7 +26,8 @@ class RedisMessageChannel(
 
     init {
         if (subscribedTopics.isNotEmpty())
-            scope.listenRedis({ configHolder.config.redisUrl }, subscribedTopics, logger) { topic, payload ->
+            scope.listenRedis({ configHolder.config.redisUrl }, subscribedTopics, logger,
+                { configHolder.config.timeouts }, { configHolder.config.recovery }) { topic, payload ->
                 messages.trySend(ChannelMessage(topic, payload))
             }
     }
@@ -48,7 +49,7 @@ class RedisMessageChannel(
 
         val job = scope.launch(Dispatchers.IO) {
             try {
-                readRedisSubscription(configHolder.config.redisUrl, listOf(responseTopic),
+                readRedisSubscription(configHolder.config.redisUrl, listOf(responseTopic), timeouts = configHolder.config.timeouts,
                     onReady = { subscribed.complete(Unit) },
                     receive = { _, payload -> deferred.complete(payload) })
             } catch (e: Exception) {

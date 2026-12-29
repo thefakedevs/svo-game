@@ -2,9 +2,7 @@ package ru.lavafrai.svogame.gameMod.ctf.model
 
 import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
@@ -19,6 +17,7 @@ import ru.lavafrai.svogame.shared.serializers.InstantSerializer
 data class CtfMatchState(
     val phase: GamePhase = GamePhase.Preparation,
     val defenseFlagStand: Coordinates? = null,
+    val flagStandIssuedTo: String? = null,
     @Serializable(InstantSerializer::class) val overtimeStartTime: Instant? = null,
     @Serializable(InstantSerializer::class) val flagDroppedTime: Instant? = null,
 )

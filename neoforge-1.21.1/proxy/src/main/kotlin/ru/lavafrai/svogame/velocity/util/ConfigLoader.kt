@@ -4,6 +4,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
 import java.io.File
+import ru.lavafrai.svogame.shared.models.configs.validated
 
 
 fun tryToLoadConfig(): SvoVelocityConfig {
@@ -28,5 +29,5 @@ fun tryToLoadConfig(): SvoVelocityConfig {
     if (config.backendBaseUrl.isBlank()) {
         error("Please, set backendBaseUrl in svo-velocity-config.json")
     }
-    return config
+    return config.validated()
 }

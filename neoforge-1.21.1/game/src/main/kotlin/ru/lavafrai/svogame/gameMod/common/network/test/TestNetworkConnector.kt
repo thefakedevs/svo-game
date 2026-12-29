@@ -37,8 +37,8 @@ class TestNetworkConnector(
         }
     }
 
-    override fun respondWipeCompleted() {
-        respondWipe(success = true, message = null)
+    override fun respondWipeCompleted(matchId: String?) {
+        respondWipe(success = true, message = null, matchId = matchId)
     }
 
     override fun publishCapabilities(capabilities: EventServerCapabilities) {
@@ -46,14 +46,14 @@ class TestNetworkConnector(
         broadcast("Capabilities published: modes=${capabilities.installedModes.map { it.id.value }}, maps=${capabilities.availableMaps.map { it.id }}")
     }
 
-    override fun respondWipe(success: Boolean, message: String?) {
+    override fun respondWipe(success: Boolean, message: String?, matchId: String?) {
         scope.launch {
             delay(500)
             broadcast("Wipe Response: success=$success, message=$message")
         }
     }
 
-    override fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?) {
+    override fun respondGamePrepared(success: Boolean, message: String?, ongoingGame: OngoingGame?, matchId: String?) {
         scope.launch {
             delay(500)
             broadcast("Game Prepared: success=$success, message=$message")

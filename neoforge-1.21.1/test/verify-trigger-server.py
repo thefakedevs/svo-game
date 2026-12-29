@@ -96,8 +96,14 @@ def run(resumed, *, lobby=False):
                 return
             expect(r'Done \(.*For help', 180)
             expect('Capabilities published: modes=')
-            capabilities = json.loads((work/'svo_event_server_capabilities.json').read_text())
-            assert {m['id'] for m in capabilities['installedModes']} >= {'trigger','ctf','extraction'}
+            capabilities = json.loads((work/'svo_event_server_capabilities.json').read_text('utf-8'))
+            modes = {m['id']: m for m in capabilities['installedModes']}
+            assert set(modes) >= {'trigger','ctf','extraction'}
+            ctf = {r['id']: r for r in modes['ctf']['rules']}
+            supply = ctf['flagStandSupply']
+            assert supply['type']=='ENUM' and supply['default']=='PUBLIC'
+            assert [o['id'] for o in supply['options']] == ['PUBLIC','ALWAYS','MANUAL']
+            assert all('default' in r for mode in ('ctf','trigger') for r in modes[mode]['rules'])
             if not resumed:
                 command('help svoshop')
                 expect('/svoshop reload')
@@ -124,7 +130,7 @@ def run(resumed, *, lobby=False):
                 deadline = time.monotonic() + pause_seconds + 75
                 while True:
                     try:
-                        state = json.loads(saved.read_text())['match']['payload']
+                        state = json.loads(saved.read_text('utf-8'))['match']['payload']
                     except (FileNotFoundError, json.JSONDecodeError):
                         if time.monotonic() >= deadline:
                             raise
@@ -176,7 +182,7 @@ def run(resumed, *, lobby=False):
                     p.terminate()
 
 run(False)
-checkpoint = json.loads(saved.read_text())['match']
+checkpoint = json.loads(saved.read_text('utf-8'))['match']
 round_state = checkpoint['payload']
 assert round_state['preparationLeft'] == 0 and pause_ticks < round_state['ticks'] < pause_ticks + 400, round_state
 position = round_state['position']

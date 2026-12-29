@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import ru.lavafrai.svogame.shared.models.configs.validated
+import ru.lavafrai.svogame.gameMod.shared.modes.schema
 import ru.lavafrai.svogame.gameMod.trigger.TriggerRules
 
 @Serializable
@@ -18,6 +20,13 @@ data class ServerConfig(
     val availableMaps: List<String> = emptyList(),
     val restartParam: String = "java -jar server.jar nogui",
     val testMode: Boolean = true,
+    val archives: ru.lavafrai.svogame.shared.models.ArchiveSettings = ru.lavafrai.svogame.shared.models.ArchiveSettings(),
+    val resultDelaySeconds: Int = 10,
+    val stateRetryMs: Long = 2000,
+    val stateStartupRetryMs: List<Long> = listOf(250,500,1000,2000),
+    val resultRetentionSeconds: Long = 21600,
+    val redisTimeouts: ru.lavafrai.svogame.shared.models.configs.ProxyTimeouts = ru.lavafrai.svogame.shared.models.configs.ProxyTimeouts(),
+    val redisRecovery: ru.lavafrai.svogame.shared.models.configs.RecoveryConfig = ru.lavafrai.svogame.shared.models.configs.RecoveryConfig(),
     val disableTestModeLoginMessage: Boolean = false,
     val ctf: CtfSettings = CtfSettings(),
     val trigger: TriggerRules = TriggerRules(),
@@ -38,8 +47,25 @@ data class MapMarkerSettings(
 }
 
 @Serializable
+enum class FlagStandSupply { PUBLIC, ALWAYS, MANUAL }
+
+@Serializable
 data class CtfSettings(
+    val flagStandSupply: FlagStandSupply = FlagStandSupply.PUBLIC,
+    val attackRespawnMaxDistance: Double = 20.0,
     val outOfBoundsSeconds: Long = 10,
+    val preparationSeconds: Int = 900,
+    val timeoutSeconds: Int = 3600,
+    val flagPickupSeconds: Int = 10,
+    val flagCaptureRadius: Double = 3.0,
+    val timerSeconds: Int = 1800,
+    val warningSeconds: Int = 300,
+    val timerUpdateMs: Int = 1000,
+    val overtimeUpdateMs: Int = 100,
+    val titleSeconds: Int = 5,
+    val checkIntervalTicks: Int = 40,
+    val loginDelayTicks: Int = 60,
+    val phaseDelayMs: Int = 300,
 )
 
 @Serializable
@@ -65,7 +91,14 @@ fun loadConfig(): ServerConfig? {
         LogUtils.getLogger().info("Loading configuration from ${configFile.absolutePath}")
         if (configFile.exists()) {
             val jsonString = configFile.readText()
-            Json.decodeFromString(jsonString)
+            Json.decodeFromString<ServerConfig>(jsonString).also {
+                require(it.resultDelaySeconds >= 0 && it.stateRetryMs > 0) { "resultDelaySeconds / stateRetryMs" }
+                require(it.stateStartupRetryMs.all { ms -> ms > 0 } && it.resultRetentionSeconds > 0)
+                ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig(timeouts = it.redisTimeouts,
+                    recovery = it.redisRecovery).validated()
+                it.trigger.validate()
+                it.ctf.schema()
+            }
         } else {
             val json = Json { prettyPrint = true; encodeDefaults = true }
             val exampleConfig = ServerConfig()

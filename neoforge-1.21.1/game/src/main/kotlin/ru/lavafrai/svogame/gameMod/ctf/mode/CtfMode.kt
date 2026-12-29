@@ -2,9 +2,25 @@ package ru.lavafrai.svogame.gameMod.ctf.mode
 
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
 import ru.lavafrai.svogame.gameMod.shared.modes.GameMode
+import ru.lavafrai.svogame.gameMod.shared.modes.schema
+import ru.lavafrai.svogame.gameMod.common.config.ServerConfig
+import ru.lavafrai.svogame.shared.models.match.GameModeDescriptor
+import ru.lavafrai.svogame.shared.models.match.TeamDescriptor
 import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 
 object CtfMode : GameMode {
+    override fun sideCounts(row: kotlinx.serialization.json.JsonObject): List<Int> {
+        val respawns = row["respawns"] as? kotlinx.serialization.json.JsonObject ?: return emptyList()
+        return if ("attackRespawn" in respawns && "defenseRespawn" in respawns) listOf(2) else emptyList()
+    }
+
+    override fun descriptor(config: ServerConfig) = GameModeDescriptor(
+        id, displayName, config.ctf.schema(),
+        listOf(TeamDescriptor("attack", "Атака"), TeamDescriptor("defense", "Оборона")) +
+            TeamDescriptor("spectators", "Наблюдатели", matchmaking = false),
+        listOf("skipprep", "finish", "cancel"), lateJoin = true,
+    )
+
     override val id = GameModeIds.CTF
     override val displayName = "CTF"
 

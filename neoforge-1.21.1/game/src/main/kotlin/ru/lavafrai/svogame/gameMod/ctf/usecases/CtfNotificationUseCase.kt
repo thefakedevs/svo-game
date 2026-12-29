@@ -12,6 +12,7 @@ import kotlin.time.Duration.Companion.seconds
 class CtfNotificationUseCase(
     private val gateway: ServerNotificationGateway,
     private val teams: TeamManager,
+    private val titleSeconds: () -> Int,
 ) {
     fun gameStarted() {
         gateway.showTitle(
@@ -19,26 +20,20 @@ class CtfNotificationUseCase(
             Component.translatable("notification.game_started.subtitle")
                 .append(Component.literal(" "))
                 .append(Component.translatable("notification.game_started.gogogo")),
-            5.seconds,
+            titleSeconds().seconds,
         )
     }
 
     fun defenseWonByTimeout() = gateway.showTitle(
         Component.translatable("notification.defense_win_by_timeout.title"),
         Component.translatable("notification.defense_win_by_timeout.subtitle"),
-        5.seconds,
+        titleSeconds().seconds,
     )
 
-    fun fiveMinutesToPreparationEnd() = gateway.showTitle(
-        Component.translatable("notification.five_minutes_to_preparation_end.title"),
-        Component.translatable("notification.five_minutes_to_preparation_end.subtitle"),
-        5.seconds,
-    )
-
-    fun fiveMinutesToGameEnd() = gateway.showTitle(
-        Component.translatable("notification.five_minutes_to_game_end.title"),
-        Component.translatable("notification.five_minutes_to_game_end.subtitle"),
-        5.seconds,
+    fun warning(preparing: Boolean, seconds: Int) = gateway.showTitle(
+        Component.literal(if (preparing) "До окончания подготовки" else "До конца боя"),
+        Component.literal("$seconds с"),
+        titleSeconds().seconds,
     )
 
     fun flagRaised(player: Player) = notifyFlag(player, "notification.flag_raised.title", "notification.flag_raised.subtitle")
@@ -63,7 +58,7 @@ class CtfNotificationUseCase(
         gateway.showTitle(
             Component.translatable(titleKey, team.toString()),
             Component.translatable(subtitleKey, player.displayName),
-            5.seconds,
+            titleSeconds().seconds,
         )
     }
 
@@ -73,6 +68,6 @@ class CtfNotificationUseCase(
             SvoTeam.Defense -> "notification.team_victory.defense"
             SvoTeam.Spectators -> "notification.team_victory.generic"
         }
-        gateway.showTitle(Component.translatable(key, team.toString()), duration = 5.seconds)
+        gateway.showTitle(Component.translatable(key, team.toString()), duration = titleSeconds().seconds)
     }
 }

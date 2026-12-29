@@ -11,4 +11,11 @@ data class SvoVelocityConfig(
     val backendToken: String = "",
     val backendBaseUrl: String = "",
     val duel: DuelVelocitySettings = DuelVelocitySettings(),
+    val publicGames: PublicGames = PublicGames(),
+    val balance: BalanceConfig = BalanceConfig(),
+    val schedule: PublicSchedule = PublicSchedule(),
+    val voting: VotingConfig = VotingConfig(),
+    val timeouts: ProxyTimeouts = ProxyTimeouts(),
+    val recovery: RecoveryConfig = RecoveryConfig(),
+    val tuning: ProxyTuning = ProxyTuning(),
 )

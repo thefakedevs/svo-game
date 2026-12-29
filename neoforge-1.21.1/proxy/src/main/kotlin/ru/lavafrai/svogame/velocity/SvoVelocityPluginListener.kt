@@ -24,13 +24,17 @@ class SvoVelocityPluginListener(
     @Subscribe
     fun onDisconnect(event: DisconnectEvent) {
         val uuid = event.player.uniqueId
+        plugin.matches.disconnected(event.player)
         squadMembershipCache.remove(uuid)
         squadMembershipCache.refreshSoon()
     }
 
     @Subscribe
     fun onServerConnected(event: ServerConnectedEvent) {
+        if (event.previousServer.isPresent) plugin.matches.cancelTransfer(event.player.uniqueId)
         returnToLobbyService.onPlayerConnected(event.player)
+        if (event.previousServer.isEmpty && event.server == plugin.lobbyServer)
+            plugin.matches.initialLobbyConnection(event.player)
         squadMembershipCache.refreshSoon()
     }
 }

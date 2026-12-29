@@ -1,0 +1,11 @@
+{
+  "name": "Войскаград · Trigger · 3 стороны",
+  "map": "voiskagrad_3",
+  "mode": "trigger",
+  "teams": 3,
+  "rules": {
+    "preparationSeconds": 300,
+    "timeoutSeconds": 7200,
+    "scoreLimit": 600
+  }
+}

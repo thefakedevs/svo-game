@@ -10,9 +10,7 @@ class VelocityConfigHolder(initial: SvoVelocityConfig) {
         get() = _config
 
     @Synchronized
-    fun reload(): SvoVelocityConfig {
-        val new = tryToLoadConfig()
+    fun install(new: SvoVelocityConfig) {
         _config = new
-        return new
     }
 }

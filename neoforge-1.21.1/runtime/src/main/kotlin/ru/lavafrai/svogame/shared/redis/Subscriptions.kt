@@ -8,18 +8,20 @@ import redis.clients.jedis.Jedis
 import redis.clients.jedis.JedisPooled
 import redis.clients.jedis.JedisPubSub
 import java.net.URI
+import ru.lavafrai.svogame.shared.models.configs.ProxyTimeouts
+import ru.lavafrai.svogame.shared.models.configs.RecoveryConfig
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicLong
 
 /** Pub/sub reconnects do not repair the separate pool used by SET, GET and PUBLISH. */
-fun matchRedisPool(url: String): JedisPooled {
+fun matchRedisPool(url: String, timeouts: ProxyTimeouts = ProxyTimeouts()): JedisPooled {
     val config = GenericObjectPoolConfig<Connection>().apply {
         testOnBorrow = true
-        setTimeBetweenEvictionRuns(Duration.ofSeconds(10))
-        setMinEvictableIdleDuration(Duration.ofSeconds(20))
-        setMaxWait(Duration.ofSeconds(3))
+        setTimeBetweenEvictionRuns(Duration.ofSeconds(timeouts.redisPoolCheckSeconds.toLong()))
+        setMinEvictableIdleDuration(Duration.ofSeconds(timeouts.redisPoolIdleSeconds.toLong()))
+        setMaxWait(Duration.ofMillis(timeouts.redisPoolWaitMs.toLong()))
     }
-    return JedisPooled(config, URI(url))
+    return JedisPooled(config, URI(url), timeouts.redisConnectMs, timeouts.redisReadMs)
 }
 
 /**
@@ -28,7 +30,7 @@ fun matchRedisPool(url: String): JedisPooled {
  * The owner closes this socket on cancellation, including while waiting for SUBSCRIBE.
  */
 suspend fun readRedisSubscription(
-    url: String, topics: List<String>, onReady: () -> Unit, receive: (String, String) -> Unit,
+    url: String, topics: List<String>, onReady: () -> Unit, timeouts: ProxyTimeouts = ProxyTimeouts(), receive: (String, String) -> Unit,
 ) = coroutineScope {
     require(topics.isNotEmpty())
     val ready = CompletableDeferred<Unit>()
@@ -40,15 +42,15 @@ suspend fun readRedisSubscription(
         override fun onMessage(channel: String, message: String) = receive(channel, message)
         override fun onPong(pattern: String?) { pongs.incrementAndGet() }
     }
-    Jedis(url).use { connection ->
+    Jedis(URI(url), timeouts.redisConnectMs, timeouts.redisReadMs).use { connection ->
         val watchdog = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
             try {
-                if (withTimeoutOrNull(8_000L) { ready.await() } == null) return@launch
+                if (withTimeoutOrNull(timeouts.redisSubscribeMs.toLong()) { ready.await() } == null) return@launch
                 while (isActive) {
-                    delay(10_000L)
+                    delay(timeouts.redisPingIntervalMs.toLong())
                     val before = pongs.get()
                     subscriber.ping("svo")
-                    delay(5_000L)
+                    delay(timeouts.redisPongMs.toLong())
                     if (pongs.get() == before) return@launch
                 }
             } catch (e: CancellationException) {
@@ -70,13 +72,15 @@ suspend fun readRedisSubscription(
 /** Jedis.subscribe blocks. Stop it explicitly when the server scope closes.
  * All arrivals go into the caller's FIFO, preserving Redis delivery order. */
 fun CoroutineScope.listenRedis(
-    url: () -> String, topics: List<String>, logger: Logger, receive: (String, String) -> Unit,
+    url: () -> String, topics: List<String>, logger: Logger,
+    timeouts: () -> ProxyTimeouts = { ProxyTimeouts() }, recovery: () -> RecoveryConfig = { RecoveryConfig() },
+    receive: (String, String) -> Unit,
 ): Job = launch(Dispatchers.IO) {
-    var retry = 1000L
+    var retry = recovery().retryRedisMs.toLong()
     while (isActive) {
         try {
-            readRedisSubscription(url(), topics, onReady = {
-                retry = 1000L
+            readRedisSubscription(url(), topics, timeouts = timeouts(), onReady = {
+                retry = recovery().retryRedisMs.toLong()
                 logger.info("Subscribed to {} Redis topics", topics.size)
             }, receive = receive)
         } catch (e: CancellationException) {
@@ -85,6 +89,6 @@ fun CoroutineScope.listenRedis(
             if (isActive) logger.warn("Redis subscription interrupted ({}). Retrying in {} ms", e.javaClass.simpleName, retry)
         }
         delay(retry)
-        retry = minOf(retry * 2, 15_000)
+        retry = minOf(retry * 2, recovery().retryRedisMaxMs.toLong())
     }
 }

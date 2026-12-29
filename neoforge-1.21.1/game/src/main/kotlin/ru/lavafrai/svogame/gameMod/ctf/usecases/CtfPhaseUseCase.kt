@@ -6,18 +6,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import org.slf4j.Logger
-import ru.lavafrai.svogame.gameMod.ctf.model.GameConstants
+import ru.lavafrai.svogame.gameMod.shared.modes.ctfRules
 import ru.lavafrai.svogame.gameMod.ctf.model.GamePhase
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.data.withGame
-import ru.lavafrai.svogame.gameMod.ctf.model.CtfMatchState
 import ru.lavafrai.svogame.gameMod.ctf.model.ctfState
 import ru.lavafrai.svogame.gameMod.ctf.model.withCtfState
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** Owns CTF phase scheduling and win/transition decisions. */
@@ -33,17 +31,19 @@ class CtfPhaseUseCase(
     private val startOvertime: (OngoingGame) -> Unit,
     private val showPreparationCountdown: suspend (OngoingGame, Duration) -> Unit,
     private val showGameCountdown: suspend (OngoingGame) -> Unit,
+    private val showOvertimeCountdown: suspend (OngoingGame) -> Unit,
 ) {
     private var phaseJob: Job? = null
     private var endJob: Job? = null
     private var overtimeJob: Job? = null
     private var scheduled: ScheduledPhase? = null
 
-    private data class ScheduledPhase(val game: OngoingGame, val phase: GamePhase)
+    private data class ScheduledPhase(val gameId: java.util.UUID, val phase: GamePhase)
 
     fun beginGameOrTechnicalDefeat(game: OngoingGame) {
-        val current = currentState() as? GameServerState.InGame
-        val stand = current?.ctfState?.defenseFlagStand
+        val current = currentState() as? GameServerState.InGame ?: return
+        if (current.game.gameId != game.gameId || current.ctfState?.phase != GamePhase.Preparation) return
+        val stand = current.ctfState?.defenseFlagStand
         if (stand == null) {
             logger.warn("Defense flag stand is not placed by game start — awarding technical victory to Attack.")
             finishMatch(SvoTeam.Attack)
@@ -52,7 +52,7 @@ class CtfPhaseUseCase(
 
         val now = Clock.System.now()
         val adjustedGame = if (now < game.expectedPreparationsEnd) {
-            game.copy(expectedEnd = now + GameConstants.GAME_PHASE_DURATION)
+            game.copy(expectedPreparationsEnd = now, expectedEnd = now + game.ctfRules.timeoutSeconds.seconds)
         } else game
 
         val ctf = current.ctfState ?: return
@@ -71,7 +71,7 @@ class CtfPhaseUseCase(
             return
         }
 
-        val nextScheduled = ScheduledPhase(game, ctf.phase)
+        val nextScheduled = ScheduledPhase(game.gameId, ctf.phase)
         if (scheduled == nextScheduled) return
         cancel()
         scheduled = nextScheduled
@@ -82,15 +82,19 @@ class CtfPhaseUseCase(
                 phaseJob = scope.launch {
                     showPreparationCountdown(game, remaining)
                     val afterCountdown = currentState()
-                    if (afterCountdown is GameServerState.InGame && afterCountdown.game == game && afterCountdown.ctfState?.phase == GamePhase.Preparation) {
-                        beginGameOrTechnicalDefeat(game)
+                    if (afterCountdown is GameServerState.InGame && afterCountdown.game.gameId == game.gameId &&
+                        afterCountdown.ctfState?.phase == GamePhase.Preparation) {
+                        beginGameOrTechnicalDefeat(afterCountdown.game)
                     }
                 }
             } else beginGameOrTechnicalDefeat(game)
         }
 
         if (ctf.phase == GamePhase.Game) scheduleGameEnd(game, now)
-        if (ctf.phase == GamePhase.Overtime && ctf.overtimeStartTime != null) scheduleOvertimeMonitoring(game)
+        if (ctf.phase == GamePhase.Overtime) {
+            phaseJob = scope.launch { showOvertimeCountdown(game) }
+            scheduleOvertimeMonitoring(game)
+        }
     }
 
     fun cancel() {
@@ -112,14 +116,15 @@ class CtfPhaseUseCase(
         }
         endJob = scope.launch {
             phaseJob?.join()
-            delay(300.milliseconds)
+            delay(game.ctfRules.phaseDelayMs.milliseconds)
             phaseJob?.join()
-            val untilBossbar = game.expectedEnd - Clock.System.now() - 30.minutes
+            val untilBossbar = game.expectedEnd - Clock.System.now() - game.ctfRules.timerSeconds.seconds
             if (untilBossbar.isPositive()) delay(untilBossbar)
             showGameCountdown(game)
             val afterCountdown = currentState()
-            if (afterCountdown is GameServerState.InGame && afterCountdown.game == game) {
-                if (isFlagCarriedByAttack()) startOvertime(game)
+            if (afterCountdown is GameServerState.InGame && afterCountdown.game.gameId == game.gameId &&
+                afterCountdown.ctfState?.phase == GamePhase.Game) {
+                if (isFlagCarriedByAttack()) startOvertime(afterCountdown.game)
                 else {
                     finishMatch(SvoTeam.Defense)
                     notification.defenseWonByTimeout()
@@ -128,17 +133,29 @@ class CtfPhaseUseCase(
         }
     }
 
+    /** A single timer follows the persisted drop time, including after server recovery. */
     private fun scheduleOvertimeMonitoring(game: OngoingGame) {
+        val rules = game.ctfRules
         overtimeJob = scope.launch {
             while (true) {
                 val current = currentState() as? GameServerState.InGame ?: break
                 val ctf = current.ctfState ?: break
-                if (current.game != game || ctf.phase != GamePhase.Overtime) break
-                if (!isFlagCarriedByAttack()) {
-                    if (ctf.flagDroppedTime == null) finishMatch(SvoTeam.Defense)
-                    break
+                if (current.game.gameId != game.gameId || ctf.phase != GamePhase.Overtime) break
+                val dropped = ctf.flagDroppedTime
+                if (dropped != null) {
+                    val left = dropped + rules.flagPickupSeconds.seconds - Clock.System.now()
+                    if (!left.isPositive()) {
+                        logger.info("Flag was not picked up in time. Defense wins.")
+                        finishMatch(SvoTeam.Defense)
+                        break
+                    }
+                    delay(minOf(left, rules.overtimeUpdateMs.milliseconds))
+                } else {
+                    if (!isFlagCarriedByAttack()) {
+                        transition(current.withCtfState(ctf.copy(flagDroppedTime = Clock.System.now())))
+                    }
+                    delay(rules.overtimeUpdateMs.milliseconds)
                 }
-                delay(1.seconds)
             }
         }
     }

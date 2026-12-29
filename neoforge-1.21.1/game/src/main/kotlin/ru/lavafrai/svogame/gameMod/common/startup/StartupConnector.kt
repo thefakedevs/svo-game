@@ -62,36 +62,27 @@ class StartupConnector(
         }
     }
 
-    fun validateTriggerLoad(spec: MatchBootSpec, catalog: File): MapInfoResult.Success {
+    fun validateTriggerLoad(spec: MatchBootSpec, catalog: File, limits: ru.lavafrai.svogame.shared.models.ArchiveSettings): MapInfoResult.Success {
         val info = MapCatalog.read(catalog, spec.mapId)
         validateTriggerMap(info, spec.roster)
-        MapArchive.check(File(info.archivePath))
+        MapArchive.check(File(info.archivePath), limits = limits)
         return info
     }
 
-    /** The startup tool must have actually consumed the matching lock. */
-    fun checkPreparedTrigger(matchId: String, catalog: File): MatchBootSpec {
+    /** A map ID alone cannot distinguish a fresh world from an old copy of the same map. */
+    fun checkPrepared(map: MapId, mode: GameModeId, purpose: EventServerPurpose,
+                      matchId: String?, catalog: File): MatchBootSpec? {
         val lock = json.decodeFromString<LockFile>(File(LockFile.FILE_NAME).readText())
-        val spec = requireNotNull(lock.matchBootSpec) { "Нет состава запрошенного матча" }
-        require(!lock.wipe && lock.mapToLoad == spec.mapId && spec.modeId == GameModeIds.TRIGGER &&
-            spec.matchId.toString() == matchId && lock.modeId == spec.modeId) {
-            "Карта для этого матча ещё не загружена. Проверьте запуск подготовки мира перед NeoForge."
+        val spec = lock.matchBootSpec
+        require(!lock.wipe && lock.mapToLoad == map && lock.modeId == mode && lock.purpose == purpose &&
+            spec?.matchId?.toString() == matchId && (spec == null || spec.mapId == map && spec.modeId == mode)) {
+            "Карта для этого запуска ещё не загружена. Проверьте подготовку мира перед NeoForge"
         }
         val info = loadMapInfo(catalog)
-        require(info is MapInfoResult.Success && info.mapId == spec.mapId.id) { "Загружена другая карта" }
-        validateTriggerMap(info, spec.roster)
+        require(info is MapInfoResult.Success && info.mapId == map.id) { "Загружена другая карта" }
+        if (purpose == EventServerPurpose.MATCH && mode == GameModeIds.TRIGGER)
+            validateTriggerMap(info, requireNotNull(spec) { "Нет состава запрошенного матча" }.roster)
         return spec
-    }
-
-    fun loadBootSpec(): MatchBootSpec? {
-        val lockfileFile = File(LockFile.FILE_NAME)
-        if (!lockfileFile.exists()) return null
-        return try {
-            val lockfile = json.decodeFromString(LockFile.serializer(), lockfileFile.readText())
-            lockfile.matchBootSpec
-        } catch (_: Exception) {
-            null
-        }
     }
 
     fun loadMapInfo(catalog: File = File("maps.json")): MapInfoResult {

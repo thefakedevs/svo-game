@@ -1,5 +1,6 @@
 package ru.lavafrai.svogame.gameMod.common.bounds
 
+import ru.lavafrai.svogame.gameMod.shared.modes.ctfRules
 import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
@@ -34,8 +35,9 @@ class MatchBoundary(
     private val timeout: (ServerPlayer) -> Boolean = { BoundsPenaltySource.applyTo(it) },
     private val returnToSpawn: (ServerPlayer) -> Unit,
 ) {
-    private val limit = config.ctf.outOfBoundsSeconds.coerceIn(1L, 86_400L) * 20L
-    private val inactive = CtfBoundaryStatePacket(false, 0, limit * TICK_MS, 0)
+    private val defaultLimit = config.ctf.outOfBoundsSeconds.coerceIn(1L, 86_400L) * 20L
+    private var limit = defaultLimit
+    private val inactive get() = CtfBoundaryStatePacket(false, 0, limit * TICK_MS, 0)
     private val warnings = mutableMapOf<UUID, Warning>()
     private val returns = mutableMapOf<UUID, PendingReturn>()
     private class PendingReturn(val player: ServerPlayer, val team: String)
@@ -47,9 +49,11 @@ class MatchBoundary(
         var reason: BoundaryViolation, var seen: Long = -1,
     )
 
-    private fun track(gameId: UUID) {
+    private fun track(game: ru.lavafrai.svogame.shared.models.game.status.OngoingGame) {
+        val gameId = game.gameId
         if (matchId == gameId) return
         clear()
+        limit = if (game.modeId == GameModeIds.CTF && game.matchBootSpec != null) game.ctfRules.outOfBoundsSeconds * 20L else defaultLimit
         matchId = gameId
     }
 
@@ -60,7 +64,7 @@ class MatchBoundary(
      * Called on both a timed start and an admin skip. Never move a mount. */
     fun endPreparation(current: GameServerState.InGame) {
         val game = current.game
-        track(game.gameId)
+        track(game)
         for (id in game.players) {
             val player = findPlayer(id.uuid)?.takeIf(::fighter) ?: continue
             val team = SvoTeamResolver.resolve(player, game.modeId.value).teamId ?: continue
@@ -100,7 +104,7 @@ class MatchBoundary(
     fun tick(current: GameServerState.InGame) {
         val game = current.game
         if (game.modeId != GameModeIds.CTF && game.modeId != GameModeIds.TRIGGER) return clear()
-        track(game.gameId)
+        track(game)
         completeReturns(current)
         val preparing = current.preparing()
         // Server ticks stop during a pause. A lag spike must not consume the grace period.

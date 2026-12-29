@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
-from mod_artifacts import proxy_jar
+from mod_artifacts import prepare_jar, proxy_jar
 build = root / 'build'
 deps = build / 'deps'
 source = root / 'proxy/src/main'
@@ -91,7 +91,7 @@ if __name__ == '__main__':
     libraries = list(jars())
     sources = [source/'kotlin', root/'runtime/src/main/kotlin/ru/lavafrai/svogame/shared']
     if ns.startup:
-        out = build/'svo-prepare-map-1.2.0-test.1.jar'
+        out = build/prepare_jar
         libraries = [f for f in libraries if f.name.startswith(('kotlin-stdlib-', 'kotlinx-serialization-', 'kotlinx-datetime-'))]
         cp = os.pathsep.join(map(str, libraries))
         sources[0] = root/'startup/src/main/kotlin'

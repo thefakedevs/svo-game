@@ -15,4 +15,5 @@ data class AddPlayerRequest(
     val transfer: Boolean = false,
     val squadId: String? = null,
     val requestId: String? = null,
+    val remove: Boolean = false,
 )

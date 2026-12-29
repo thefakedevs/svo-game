@@ -6,6 +6,7 @@ import tomllib
 root = Path(__file__).resolve().parent
 modules = {"svocraft": "game", "svoruntime": "runtime", "svoshop": "shop", "metrics": "metrics"}
 proxy_version = json.loads((root / "proxy/src/main/resources/velocity-plugin.json").read_text("utf-8"))["version"]
+prepare_jar = f"svo-prepare-map-{proxy_version}.jar"
 proxy_jar = f"svo-velocity-plugin-{proxy_version}.jar"
 
 

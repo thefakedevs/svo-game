@@ -17,7 +17,7 @@ interface GameServerConnector {
         matchBootSpec: MatchBootSpec? = null,
         purpose: EventServerPurpose = EventServerPurpose.MATCH,
     ): Result<Unit>
-    suspend fun stopEdit(reason: String = "proxy_request"): Result<Unit>
+    suspend fun edit(request: ru.lavafrai.svogame.shared.models.requests.EditStopRequest): Result<String>
     suspend fun prepareGame(
         modeId: GameModeId,
         attackPlayers: List<PlayerId>,
@@ -25,9 +25,9 @@ interface GameServerConnector {
         spectatorPlayers: List<PlayerId>,
         matchBootSpec: MatchBootSpec? = null,
     ): Result<OngoingGame>
-    suspend fun cancelTrigger(matchId: java.util.UUID): Result<Unit>
-    suspend fun changeTriggerPlayer(request: ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest): Result<Unit>
-    suspend fun addPlayer(player: PlayerId, playerName: String, team: ru.lavafrai.svogame.shared.models.SvoTeam): Result<Unit>
+    suspend fun control(matchId: java.util.UUID, action: String, winner: String? = null): Result<Unit>
+    suspend fun changePlayer(request: ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest): Result<Unit>
+
 }
 
 sealed class GameServerEvent {

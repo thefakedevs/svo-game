@@ -1,5 +1,6 @@
 package ru.lavafrai.svogame.gameMod.ctf.listeners
 
+import ru.lavafrai.svogame.gameMod.shared.modes.ctfRules
 import com.mojang.logging.LogUtils
 import net.minecraft.ChatFormatting
 import net.minecraft.network.FriendlyByteBuf
@@ -19,7 +20,8 @@ import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.shared.models.match.GameModeIds
 import java.util.UUID
 
-class TeamListener(private val controller: CtfGameAccess) {
+class TeamListener(private val controller: CtfGameAccess,
+                   private val defaults: ru.lavafrai.svogame.gameMod.common.config.CtfSettings) {
     private val logger = LogUtils.getLogger()
     private val lastTeam: MutableMap<UUID, String?> = HashMap()
     private val pendingLoginPackets: MutableMap<UUID, Int> = HashMap()
@@ -31,7 +33,7 @@ class TeamListener(private val controller: CtfGameAccess) {
         val player = event.entity as? ServerPlayer ?: return
 
         logger.info("Player {} logged in", player.name.string)
-        pendingLoginPackets[player.uuid] = LOGIN_PACKET_DELAY_TICKS
+        pendingLoginPackets[player.uuid] = rules.loginDelayTicks
         lastTeam[player.uuid] = currentTeam(player)?.name
     }
 
@@ -60,7 +62,7 @@ class TeamListener(private val controller: CtfGameAccess) {
             }
         }
 
-        if (tickCount < TEAM_CHECK_INTERVAL_TICKS) {
+        if (tickCount < rules.checkIntervalTicks) {
             tickCount++
             return
         }
@@ -138,10 +140,9 @@ class TeamListener(private val controller: CtfGameAccess) {
         else -> "<white>"
     }
 
-    companion object {
-        private const val TEAM_CHECK_INTERVAL_TICKS = 40
-        private const val LOGIN_PACKET_DELAY_TICKS = 60
-    }
+    // The tab colour transport is also used in Trigger and Extraction.
+    private val rules get() = (controller.state as? GameServerState.InGame)?.game
+        ?.takeIf { it.modeId == GameModeIds.CTF }?.ctfRules ?: defaults
 }
 
 // Velocitab reads raw UTF-8 bytes from the plugin channel, without a VarInt length.

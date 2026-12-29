@@ -1,0 +1,54 @@
+{
+  "enabled": true,
+  "autoDisableInSingleplayer": true,
+  "singleplayerDevelopment": false,
+  "testMode": false,
+  "redisUrl": "redis://127.0.0.1:6379",
+  "mapsConfigPath": "maps.json",
+  "availableMaps": [],
+  "resultDelaySeconds": 10,
+  "stateRetryMs": 2000,
+  "stateStartupRetryMs": [
+    250,
+    500,
+    1000,
+    2000
+  ],
+  "resultRetentionSeconds": 21600,
+  "archives": {
+    "maxZipBytes": 34359738368,
+    "maxWorldBytes": 137438953472,
+    "maxLevelBytes": 67108864,
+    "maxEntries": 1000000,
+    "compressionLevel": 6,
+    "stopTimeoutSeconds": 60
+  },
+  "trigger": {
+    "preparationSeconds": 300,
+    "timeoutSeconds": 7200,
+    "scoreLimit": 600,
+    "pointSeconds": 2,
+    "payoutSeconds": 20,
+    "timerSeconds": 900,
+    "warningSeconds": 300,
+    "hudIntervalTicks": 5,
+    "checkpointTicks": 600
+  },
+  "ctf": {
+    "flagStandSupply": "PUBLIC",
+    "attackRespawnMaxDistance": 20,
+    "outOfBoundsSeconds": 10,
+    "preparationSeconds": 900,
+    "timeoutSeconds": 3600,
+    "flagPickupSeconds": 10,
+    "flagCaptureRadius": 3,
+    "timerSeconds": 1800,
+    "warningSeconds": 300,
+    "timerUpdateMs": 1000,
+    "overtimeUpdateMs": 100,
+    "titleSeconds": 5,
+    "checkIntervalTicks": 40,
+    "loginDelayTicks": 60,
+    "phaseDelayMs": 300
+  }
+}

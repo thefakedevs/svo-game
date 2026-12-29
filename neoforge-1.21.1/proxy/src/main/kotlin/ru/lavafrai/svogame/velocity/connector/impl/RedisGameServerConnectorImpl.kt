@@ -25,7 +25,6 @@ import ru.lavafrai.svogame.shared.models.responses.EditStopResponse
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
-import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.redis.RedisPaths
 import ru.lavafrai.svogame.velocity.connector.channel.MessageChannel
 import ru.lavafrai.svogame.velocity.connector.channel.redis.RedisMessageChannel
@@ -85,9 +84,9 @@ class RedisGameServerConnectorImpl(
 
         return requestResponse(
             requestChannel = PREGAME_WIPE_REQUEST_CHANNEL,
-            responseChannel = PREGAME_WIPE_RESPONSE_CHANNEL,
+            responseChannel = RedisPaths.reply(PREGAME_WIPE_RESPONSE_CHANNEL, matchBootSpec?.matchId?.toString()),
             requestMessage = json.encodeToString(request),
-            timeout = PREGAME_WIPE_TIMEOUT,
+            timeout = configHolder.config.timeouts.prepareWorldSeconds.seconds,
             onTimeoutError = { DomainErrors.NoResponseFromGameServer() },
             transform = { message ->
                 val response = json.decodeFromString<PregameWipeResponse>(message)
@@ -99,23 +98,17 @@ class RedisGameServerConnectorImpl(
         )
     }
 
-    override suspend fun stopEdit(reason: String): Result<Unit> {
-        val request = EditStopRequest(reason)
-
+    override suspend fun edit(request: EditStopRequest): Result<String> {
+        requireNotNull(request.requestId)
         return requestResponse(
-            requestChannel = EDIT_STOP_REQUEST_CHANNEL,
-            responseChannel = EDIT_STOP_RESPONSE_CHANNEL,
-            requestMessage = json.encodeToString(request),
-            timeout = ADD_PLAYER_TIMEOUT,
-            onTimeoutError = { DomainErrors.NoResponseFromGameServer() },
-            transform = { message ->
-                val response = json.decodeFromString<EditStopResponse>(message)
-                when {
-                    response.success -> Result.success(Unit)
-                    else -> Result.failure(DomainErrors.PrepareGameFailed(response.message))
-                }
-            }
-        )
+            RedisPaths.EDIT_REQUEST, RedisPaths.reply(RedisPaths.EDIT_RESPONSE, request.requestId),
+            json.encodeToString(request), configHolder.config.timeouts.editorSeconds.seconds,
+            { DomainErrors.NoResponseFromGameServer() },
+        ) { message ->
+            val response = json.decodeFromString<EditStopResponse>(message)
+            if (response.success) Result.success(response.message.orEmpty())
+            else Result.failure(IllegalStateException(response.message))
+        }
     }
 
     override suspend fun prepareGame(
@@ -144,9 +137,9 @@ class RedisGameServerConnectorImpl(
 
         return requestResponse(
             requestChannel = PREPARE_GAME_REQUEST_CHANNEL,
-            responseChannel = PREPARE_GAME_RESPONSE_CHANNEL,
+            responseChannel = RedisPaths.reply(PREPARE_GAME_RESPONSE_CHANNEL, gameId.toString()),
             requestMessage = json.encodeToString(response),
-            timeout = PREPARE_GAME_TIMEOUT,
+            timeout = configHolder.config.timeouts.prepareMatchSeconds.seconds,
             onTimeoutError = { DomainErrors.NoResponseFromGameServer() },
             transform = { message ->
                 val response = json.decodeFromString<PrepareGameResponse>(message)
@@ -158,30 +151,20 @@ class RedisGameServerConnectorImpl(
         )
     }
 
-    override suspend fun cancelTrigger(matchId: UUID): Result<Unit> {
-        val request = CancelTriggerRequest(matchId.toString(), UUID.randomUUID().toString())
+    override suspend fun control(matchId: UUID, action: String, winner: String?): Result<Unit> {
+        val request = CancelTriggerRequest(matchId.toString(), UUID.randomUUID().toString(), action, winner)
         return requestResponse(
-            RedisPaths.CANCEL_TRIGGER_REQUEST, RedisPaths.reply(RedisPaths.CANCEL_TRIGGER_RESPONSE, request.requestId),
-            json.encodeToString(request), ADD_PLAYER_TIMEOUT, { DomainErrors.NoResponseFromGameServer() },
+            RedisPaths.MATCH_CONTROL, RedisPaths.reply(RedisPaths.CANCEL_TRIGGER_RESPONSE, request.requestId),
+            json.encodeToString(request), configHolder.config.timeouts.changePlayerSeconds.seconds, { DomainErrors.NoResponseFromGameServer() },
         ) { message ->
             val response = json.decodeFromString<CancelTriggerResponse>(message)
             if (response.success) Result.success(Unit) else Result.failure(IllegalStateException(response.message))
         }
     }
 
-    override suspend fun changeTriggerPlayer(request: AddPlayerRequest): Result<Unit> {
+    override suspend fun changePlayer(request: AddPlayerRequest): Result<Unit> {
         require(request.matchId != null && request.sideId != null)
         return sendPlayerRequest(request.copy(requestId = UUID.randomUUID().toString()))
-    }
-
-    override suspend fun addPlayer(player: PlayerId, playerName: String, team: SvoTeam): Result<Unit> {
-        val request = AddPlayerRequest(
-            player = player,
-            playerName = playerName,
-            team = team,
-        )
-
-        return sendPlayerRequest(request)
     }
 
     private suspend fun sendPlayerRequest(request: AddPlayerRequest): Result<Unit> {
@@ -189,7 +172,7 @@ class RedisGameServerConnectorImpl(
             requestChannel = ADD_PLAYER_REQUEST_CHANNEL,
             responseChannel = RedisPaths.reply(ADD_PLAYER_RESPONSE_CHANNEL, request.requestId),
             requestMessage = json.encodeToString(request),
-            timeout = ADD_PLAYER_TIMEOUT,
+            timeout = configHolder.config.timeouts.changePlayerSeconds.seconds,
             onTimeoutError = { DomainErrors.NoResponseFromGameServer() },
             transform = { message ->
                 val response = json.decodeFromString<AddPlayerResponse>(message)
@@ -228,16 +211,11 @@ class RedisGameServerConnectorImpl(
 
 
     companion object {
-        private val PREGAME_WIPE_TIMEOUT = 180.seconds
-        private val PREPARE_GAME_TIMEOUT = 10.seconds
-        private val ADD_PLAYER_TIMEOUT = 10.seconds
         private const val PREGAME_WIPE_REQUEST_CHANNEL = RedisPaths.PREGAME_WIPE_REQUEST_CHANNEL
         private const val PREGAME_WIPE_RESPONSE_CHANNEL = RedisPaths.PREGAME_WIPE_RESPONSE_CHANNEL
         private const val PREPARE_GAME_REQUEST_CHANNEL = RedisPaths.PREPARE_GAME_REQUEST_CHANNEL
         private const val PREPARE_GAME_RESPONSE_CHANNEL = RedisPaths.PREPARE_GAME_RESPONSE_CHANNEL
         private const val ADD_PLAYER_REQUEST_CHANNEL = RedisPaths.ADD_PLAYER_REQUEST_CHANNEL
         private const val ADD_PLAYER_RESPONSE_CHANNEL = RedisPaths.ADD_PLAYER_RESPONSE_CHANNEL
-        private const val EDIT_STOP_REQUEST_CHANNEL = RedisPaths.EDIT_STOP_REQUEST_CHANNEL
-        private const val EDIT_STOP_RESPONSE_CHANNEL = RedisPaths.EDIT_STOP_RESPONSE_CHANNEL
     }
 }

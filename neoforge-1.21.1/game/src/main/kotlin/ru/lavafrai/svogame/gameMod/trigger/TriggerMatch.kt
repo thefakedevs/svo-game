@@ -181,10 +181,10 @@ class TriggerMatch private constructor(
             }
         }
         val result = round.scoreTick(counts)
-        if (round.ticks % 5 == 0 || result != null) broadcastHud(hud())
+        if (round.ticks % round.rules.hudIntervalTicks == 0 || result != null) broadcastHud(hud())
         if (round.ticks % SECOND == 0) {
             updateTimer()
-            if (round.remaining == 300 * SECOND) broadcast("До окончания боя 5 минут")
+            if (round.rules.warningSeconds > 0 && round.remaining == round.rules.warningSeconds * SECOND) broadcast("До окончания боя ${round.rules.warningSeconds} с")
         }
         return result
     }
@@ -193,6 +193,13 @@ class TriggerMatch private constructor(
         if (round.presence.isEmpty()) return
         val players = round.presence.mapValues { (_, time) -> time.bySide.mapValues { it.value.copy() } }
         NeoForge.EVENT_BUS.post(TriggerPresenceEvent(game.gameId, round.ticks, players))
+    }
+
+    val checkpointInterval get() = round.rules.checkpointTicks
+
+    fun manualResult(winner: String?): MatchResult {
+        require(winner == null || winner in round.scores) { "Неизвестная сторона" }
+        return round.result("manual", winner)
     }
 
     fun cancelled() = round.result("cancelled")
@@ -227,7 +234,7 @@ class TriggerMatch private constructor(
         bar.name = if (preparing) Component.translatableWithFallback(TriggerHudPacket.PREPARATION_KEY, "Подготовка   %s", remaining)
             else Component.translatableWithFallback(TriggerHudPacket.BATTLE_KEY, "До конца боя   %s", remaining)
         bar.color = if (preparing) BossEvent.BossBarColor.BLUE else BossEvent.BossBarColor.YELLOW
-        val duration = if (preparing) round.rules.preparationSeconds else minOf(BATTLE_TIMER_SECONDS, round.rules.timeoutSeconds)
+        val duration = if (preparing) round.rules.preparationSeconds else minOf(round.rules.timerSeconds, round.rules.timeoutSeconds)
         bar.progress = (round.remaining.toFloat() / (duration * SECOND)).coerceIn(0f, 1f)
         server.playerList.players.forEach(bar::addPlayer)
     }

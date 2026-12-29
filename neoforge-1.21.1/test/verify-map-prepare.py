@@ -1,5 +1,6 @@
 """Verify the pre-start utility against bad maps in a private test world."""
 import copy
+import sys
 import json
 import os
 from pathlib import Path
@@ -10,10 +11,12 @@ import warnings
 from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root))
+from mod_artifacts import prepare_jar
 build = root / 'build'
 work = Path(tempfile.mkdtemp(prefix='prepare-test-', dir=build))
 tool = ['java', '-XX:ActiveProcessorCount=2', '-Dfile.encoding=UTF-8', '-jar',
-        os.environ.get('SVO_PREPARE_JAR', str(build / 'svo-prepare-map-1.2.0-test.1.jar'))]
+        os.environ.get('SVO_PREPARE_JAR', str(build / prepare_jar))]
 example = json.loads((root / 'docs/mapinfo-trigger.example.json').read_text('utf-8'))
 catalog = dict(id=example['map_id'], archivePath='new.zip', extractPath='world',
                **{k:example[k] for k in ('bounds', 'trigger', 'safezones', 'team_zones')})
@@ -176,3 +179,93 @@ assert not (live / '.svo-disposable').exists()
 assert not list(work.glob('.svo-load-*')) and not list(work.glob('.svo-write-*'))
 print('PASS panel: requested restart, normal stop, nonzero exit, invalid lock')
 print('PASS panel: discard only marked ephemeral worlds, preserve unknown worlds and previous backups')
+
+# Two entries sharing one ZIP. Always work under the private server fixture above.
+import re
+folder = work/'maps'
+folder.mkdir()
+source = folder/'base.zip'
+rows = [{**catalog, 'id': f'voiskagrad_{n}', 'archivePath': 'maps/base.zip', 'custom': {'teams': n}}
+        for n in (2, 3)]
+initial = {'other': 42, 'maps': rows}
+maps.write_text(json.dumps(initial))
+with ZipFile(source, 'w') as z:
+    z.writestr('folder/level.dat', level)
+    z.writestr('folder/region/r.0.0.mca', b'original')
+previous = source.read_bytes()
+editing = {**message, 'purpose': 'MAP_EDIT', 'map_to_load': rows[1]['id'],
+           'match_boot_spec': {**spec, 'mapId': rows[1]['id']}}
+lock.write_text(json.dumps(editing))
+sp.run(tool, cwd=work, check=True, timeout=30)
+session = spec['matchId']
+region = live/'region/r.0.0.mca'
+region.write_bytes(b'changed')
+for user in ('advancements','stats','playerdata'):
+    (live/user).mkdir(exist_ok=True)
+    (live/user/'private').write_text('must not ship')
+(live/'.svo-disposable').write_text('world')
+(live/'session.lock').touch()
+backups = folder/'backups'
+job = work/'svo-edit.pending.json'
+result = work/'svo-edit.result.json'
+
+
+def do_edit(action, target=None, ok=True, **extra):
+    request = dict(action=action, sessionId=session if action != 'restore' else None, map=rows[1]['id'],
+                   requestId=str(uuid4()), archivePath='maps/base.zip', affected=[r['id'] for r in rows], target=target)
+    request.update(extra)
+    job.write_text(json.dumps(request))
+    before = (maps.read_bytes(), source.read_bytes(), region.read_bytes(), meta.read_bytes())
+    sp.run(tool, cwd=work, check=True, timeout=30, stdout=sp.PIPE, stderr=sp.PIPE)
+    assert not job.exists()
+    response = json.loads(result.read_bytes())
+    result.unlink()
+    assert response['requestId'] == request['requestId'] and response['success'] is ok, response
+    if not ok:
+        assert before == (maps.read_bytes(), source.read_bytes(), region.read_bytes(), meta.read_bytes())
+    assert not list(folder.glob('.svo-archive-*'))
+    return response
+
+
+do_edit('save', ok=False, affected=[rows[1]['id']])
+do_edit('save', ok=False, sessionId=str(uuid4()))
+do_edit('saveas', '../outside', ok=False)
+do_edit('saveas', 'base.zip', ok=False)
+cfg = work/'svo_game_config.json'
+for key in ('maxZipBytes', 'maxWorldBytes', 'maxEntries', 'maxLevelBytes'):
+    cfg.write_text(json.dumps({'archives': {key: 1}}))
+    do_edit('save', ok=False)
+cfg.unlink()
+(live/'level.dat').write_bytes(b'invalid')
+do_edit('save', ok=False)
+(live/'level.dat').write_bytes(level)
+assert not list(backups.glob('*.zip'))
+do_edit('save')
+backup1, = backups.glob('*.zip')
+assert re.fullmatch(r'base_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d-\d{3}(-\d+)?\.zip',backup1.name)
+assert backup1.read_bytes() == previous
+assert json.loads(maps.read_bytes()) == initial
+with ZipFile(source) as z:
+    assert set(z.namelist()) == {'level.dat','region/r.0.0.mca'}
+    assert z.read('region/r.0.0.mca') == b'changed'
+changed = source.read_bytes()
+region.write_bytes(b'forked')
+do_edit('saveas', 'separate')
+backup2, = set(backups.glob('*.zip')) - {backup1}
+assert backup2.read_bytes() == changed and source.read_bytes() == changed
+after = json.loads(maps.read_bytes())
+assert after['maps'][0] == rows[0] and after['other'] == 42
+assert after['maps'][1] == {**rows[1], 'archivePath':'maps/separate.zip'}
+assert json.loads(meta.read_bytes())['archive_path'] == 'maps/separate.zip'
+fork = folder/'separate.zip'
+with ZipFile(fork) as z:
+    assert z.read('region/r.0.0.mca') == b'forked'
+do_edit('restore', backup1.name, map=rows[0]['id'], affected=[rows[0]['id']])
+assert source.read_bytes() == previous
+do_edit('restore', backup2.name, affected=[rows[1]['id']], archivePath='maps/separate.zip')
+assert fork.read_bytes() == changed
+assert len(list(backups.glob('*.zip'))) == 4
+(backups/'corrupt.zip').write_bytes(b'invalid')
+do_edit('restore', 'corrupt.zip', ok=False, map=rows[0]['id'], affected=[rows[0]['id']])
+assert source.read_bytes() == previous and region.read_bytes() == b'forked'
+print('PASS editor: shared ZIP, saveas isolation, metadata, archive limits, failed jobs, backups and both restores')

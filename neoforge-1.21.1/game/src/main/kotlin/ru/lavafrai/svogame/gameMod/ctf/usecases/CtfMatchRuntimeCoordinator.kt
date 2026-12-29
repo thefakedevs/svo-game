@@ -1,6 +1,13 @@
 package ru.lavafrai.svogame.gameMod.ctf.usecases
 
 import kotlinx.coroutines.CoroutineScope
+import ru.lavafrai.svogame.gameMod.common.config.FlagStandSupply
+import ru.lavafrai.svogame.gameMod.ctf.content.CtfContent
+import ru.lavafrai.svogame.gameMod.ctf.model.withCtfState
+import ru.lavafrai.svogame.gameMod.shared.modes.ctfRules
+import ru.lavafrai.svogame.shared.models.match.isPublic
+import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 import kotlinx.datetime.Instant
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
@@ -63,6 +70,28 @@ class CtfMatchRuntimeCoordinator(
 
     fun prepare(request: PrepareGameRequest, now: Instant, mapInfo: MapInfoResult.Success): PreparedCtfMatch =
         preparation.prepare(request, now, mapInfo)
+
+    /** Public matches can run without an operator issuing /give. Persist one recipient per game. */
+    fun supplyFlagStand(current: GameServerState.InGame) {
+        val game = current.game
+        if (server.tickCount % game.ctfRules.checkIntervalTicks != 0) return
+        val data = current.ctfState ?: return
+        if (data.phase != GamePhase.Preparation || data.flagStandIssuedTo != null || data.defenseFlagStand != null) return
+        when (game.ctfRules.flagStandSupply) {
+            FlagStandSupply.MANUAL -> return
+            FlagStandSupply.PUBLIC -> if (game.matchBootSpec?.isPublic() != true) return
+            FlagStandSupply.ALWAYS -> Unit
+        }
+        for (defender in game.defenseTeam) {
+            val player = server.playerList.getPlayer(defender.uuid) ?: continue
+            if (!player.isAlive || player.isSpectator) continue
+            val item = ItemStack(CtfContent.FLAG_STAND_ITEM.get())
+            if (!player.inventory.contains(item) && !player.inventory.add(item)) continue
+            transition(current.withCtfState(data.copy(flagStandIssuedTo = defender.uuid.toString())))
+            player.sendSystemMessage(Component.literal("До конца подготовки поставьте флаг в зоне, доступной обеим командам."))
+            return
+        }
+    }
 
     fun prepareWorld(game: OngoingGame) = roster.prepareWorld(game)
 

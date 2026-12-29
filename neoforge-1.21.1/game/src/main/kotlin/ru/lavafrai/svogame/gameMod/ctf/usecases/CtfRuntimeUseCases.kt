@@ -1,16 +1,13 @@
 package ru.lavafrai.svogame.gameMod.ctf.usecases
 
+import ru.lavafrai.svogame.gameMod.shared.modes.ctfRules
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
-import net.minecraft.network.chat.Component
 import net.minecraft.server.MinecraftServer
 import org.slf4j.Logger
 import ru.lavafrai.svogame.gameMod.shared.platform.ServerNotificationGateway
 import ru.lavafrai.svogame.gameMod.ctf.entity.FlagUtils
 import ru.lavafrai.svogame.gameMod.ctf.entity.FlagStandUpdatedEvent
-import ru.lavafrai.svogame.gameMod.ctf.model.CtfMatchState
-import ru.lavafrai.svogame.gameMod.ctf.model.GameConstants
 import ru.lavafrai.svogame.gameMod.ctf.model.GamePhase
 import ru.lavafrai.svogame.gameMod.ctf.model.ctfState
 import ru.lavafrai.svogame.gameMod.ctf.model.withCtfState
@@ -35,11 +32,13 @@ class CtfRuntimeUseCases(
     private val keepAttackNearSpawn: (OngoingGame) -> Unit,
     private val postFlagStandUpdated: (FlagStandUpdatedEvent) -> Unit,
 ) {
-    private val notification = CtfNotificationUseCase(gateway, teams)
+    private val notification = CtfNotificationUseCase(gateway, teams) { (state() as? GameServerState.InGame)?.game?.ctfRules?.titleSeconds ?: ru.lavafrai.svogame.gameMod.common.config.CtfSettings().titleSeconds }
     private val flagStand = CtfFlagStandUseCase(server, logger, state, transition, postFlagStandUpdated)
-    private val overtime = CtfOvertimeUseCase(scope, logger, state, transition, finish)
+    private val overtime = CtfOvertimeUseCase(logger, state, transition, finish)
     private val bossBar = CtfBossBarUseCase(bossBars, notification, state)
-    private val phase = CtfPhaseUseCase(scope, logger, notification, state, transition, finish, keepAttackNearSpawn, ::isFlagCarriedByAttack, ::startOvertime, bossBar::preparation, bossBar::game)
+    private val phase = CtfPhaseUseCase(scope, logger, notification, state, transition, finish,
+        keepAttackNearSpawn, ::isFlagCarriedByAttack, ::startOvertime,
+        bossBar::preparation, bossBar::game, bossBar::overtime)
 
     fun schedule(current: GameServerState.InGame) = phase.schedule(current)
     fun cancel() = phase.cancel()
@@ -56,8 +55,8 @@ class CtfRuntimeUseCases(
     private fun startOvertime(game: OngoingGame) {
         val current = state() as? GameServerState.InGame ?: return
         val ctf = current.ctfState ?: return
+        if (current.game.gameId != game.gameId || ctf.phase != GamePhase.Game) return
         transition(current.withCtfState(ctf.copy(phase = GamePhase.Overtime, overtimeStartTime = Clock.System.now(), flagDroppedTime = null)))
-        scope.launch { bossBar.overtime(game) }
     }
 
     private fun isFlagCarriedByAttack(): Boolean = (state() as? GameServerState.InGame)?.game?.attackTeam

@@ -14,6 +14,7 @@ import ru.lavafrai.svogame.shared.models.Coordinates
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import kotlin.math.sqrt
+import ru.lavafrai.svogame.gameMod.shared.modes.ctfRules
 
 /** Owns CTF spawn teleports and attack spawn-zone pullback rules. */
 class CtfSpawnUseCase(
@@ -36,7 +37,7 @@ class CtfSpawnUseCase(
         // Maps with explicit preparation areas use the common per-side return instead.
         if (!game.mapInfo.zonesFor("attack")?.preparationZones.isNullOrEmpty()) return
         val attackRespawnZone = game.mapInfo.attackRespawnZone
-        val maxDistance = ATTACK_RESPAWN_MAX_DISTANCE
+        val maxDistance = game.ctfRules.attackRespawnMaxDistance
 
         for (playerId in game.players) {
             val player = server.playerList.getPlayer(playerId.uuid) ?: continue
@@ -72,9 +73,5 @@ class CtfSpawnUseCase(
         val normalized = if (dimension.contains(":")) dimension else "minecraft:$dimension"
         val location = ResourceLocation.tryParse(normalized) ?: return null
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, location))
-    }
-
-    private companion object {
-        const val ATTACK_RESPAWN_MAX_DISTANCE = 20.0
     }
 }

@@ -6,4 +6,5 @@ import kotlinx.serialization.Serializable
 data class EditStopResponse(
     val success: Boolean,
     val message: String? = null,
+    val requestId: String? = null,
 )

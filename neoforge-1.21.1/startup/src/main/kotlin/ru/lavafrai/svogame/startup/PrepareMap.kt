@@ -16,10 +16,10 @@ import java.util.Properties
 import java.util.UUID
 
 /** Map preparation is also usable on its own, without the hosting-panel launcher. */
-private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
-private val root = Path.of(".").toRealPath()
+internal val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
+internal val root = Path.of(".").toRealPath()
 
-private fun writeFile(name: String, data: String) {
+internal fun writeFile(name: String, data: String) {
     val temporary = Files.createTempFile(root, ".svo-write-", ".tmp")
     try {
         Files.writeString(temporary, data)
@@ -49,7 +49,7 @@ private fun cleanStaging(directory: Path) {
     })
 }
 
-private fun worldPath(info: MapInfoResult.Success): Path {
+internal fun worldPath(info: MapInfoResult.Success): Path {
     val props = Properties()
     Files.newInputStream(root.resolve("server.properties")).use { props.load(it) }
     val name = props.getProperty("level-name", "world")
@@ -63,7 +63,8 @@ private fun worldPath(info: MapInfoResult.Success): Path {
             "Refusing to replace anything other than a local Minecraft world"
         }
         val session = path.resolve("session.lock")
-        if (Files.exists(session)) {
+        if (Files.exists(session, LinkOption.NOFOLLOW_LINKS)) {
+            require(Files.isRegularFile(session, LinkOption.NOFOLLOW_LINKS))
             FileChannel.open(session, WRITE).use { file ->
                 checkNotNull(file.tryLock()) { "World is in use" }.release()
             }
@@ -79,7 +80,7 @@ private fun prepare(info: MapInfoResult.Success, request: LockFile, panel: Boole
         Files.readString(marker).trim() == world.fileName.toString()
     val next = Files.createTempDirectory(root, ".svo-load-")
     try {
-        MapArchive.unpack(root.resolve(info.archivePath).toFile(), next)
+        MapArchive.unpack(root.resolve(info.archivePath).toFile(), next, archiveSettings())
         val nextMarker = next.resolve(marker.fileName)
         // A map archive cannot opt the server in to discarding the previous world.
         require(!Files.exists(nextMarker, LinkOption.NOFOLLOW_LINKS)) { "Reserved map marker" }
@@ -131,11 +132,11 @@ fun main(args: Array<String>) {
     val info = MapCatalog.read(catalog(), MapId(args[1]))
     validateTriggerMap(info, TriggerSides.roster(args[2].toInt()))
     worldPath(info)
-    MapArchive.check(root.resolve(info.archivePath).toFile(), full = true)
+    MapArchive.check(root.resolve(info.archivePath).toFile(), full = true, limits = archiveSettings())
     println("Checked ${info.mapId}, ${args[2]} sides. No world changes.")
 }
 
-private fun catalog(): java.io.File {
+internal fun catalog(): java.io.File {
     val config = root.resolve("svo_game_config.json")
     val catalog = if (Files.exists(config)) json.parseToJsonElement(Files.readString(config))
         .jsonObject["mapsConfigPath"]?.jsonPrimitive?.content else null
@@ -149,12 +150,16 @@ internal fun pendingWipe(): LockFile? {
 }
 
 private fun prepareRequestedMap(panel: Boolean = false) {
+    if (pendingEdit()) {
+        require(pendingWipe() == null) { "Cannot replace and save the world at the same time" }
+        finishEdit()
+    }
     val request = pendingWipe() ?: return
     require(request.modeId in setOf(GameModeIds.TRIGGER, GameModeIds.CTF, GameModeIds.EXTRACTION)) {
         "Unknown mode in lock file"
     }
     val info = MapCatalog.read(catalog(), requireNotNull(request.mapToLoad))
-    if (request.modeId == GameModeIds.TRIGGER) {
+    if (request.purpose == EventServerPurpose.MATCH && request.modeId == GameModeIds.TRIGGER) {
         val spec = requireNotNull(request.matchBootSpec)
         require(spec.modeId == GameModeIds.TRIGGER && spec.mapId == request.mapToLoad)
         validateTriggerMap(info, spec.roster)

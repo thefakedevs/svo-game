@@ -1,5 +1,6 @@
 package ru.lavafrai.svogame.gameMod.ctf.usecases
 
+import ru.lavafrai.svogame.shared.models.match.applyCtfChange
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.GameType
@@ -33,7 +34,7 @@ class CtfPlayerRosterUseCase(
     fun prepareExistingPlayer(player: ServerPlayer, game: OngoingGame) {
         if (game.players.none { it.uuid == player.uuid }) {
             teams.addPlayerToTeam(player, SvoTeam.Spectators)
-        } else if (teams.getPlayerTeam(player) == null) {
+        } else if (teams.getPlayerTeam(player) != rosterTeam(player, game)) {
             teams.addPlayerToTeam(player, rosterTeam(player, game))
         }
         prepareOnlinePlayer(player, teams.getPlayerTeam(player), game)
@@ -42,18 +43,8 @@ class CtfPlayerRosterUseCase(
     fun addPlayer(currentState: GameServerState.InGame, request: AddPlayerRequest): Result<Unit> {
         val game = currentState.game
         val playerId = request.player
-        val team = request.team
-
-        if (game.players.any { it.uuid == playerId.uuid }) {
-            logger.warn("Player ${playerId.uuid} is already in the game")
-            return Result.failure(IllegalStateException("Player is already in the game"))
-        }
-
-        val updatedGame = when (team) {
-            SvoTeam.Attack -> game.copy(players = game.players + playerId, attackTeam = game.attackTeam + playerId)
-            SvoTeam.Defense -> game.copy(players = game.players + playerId, defenseTeam = game.defenseTeam + playerId)
-            SvoTeam.Spectators -> game.copy(players = game.players + playerId, spectatorTeam = game.spectatorTeam + playerId)
-        }
+        val team = if (request.remove) SvoTeam.Spectators else request.team
+        val updatedGame = runCatching { game.applyCtfChange(request) }.getOrElse { return Result.failure(it) }
 
         transition(currentState.withGame(updatedGame))
         val player = server.playerList.getPlayer(playerId.uuid)
