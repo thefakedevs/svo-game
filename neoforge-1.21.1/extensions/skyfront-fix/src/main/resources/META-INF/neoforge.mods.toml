@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="GPL-3.0"
 [[mods]]
 modId="svoskyfix"
-version="0.1.1"
+version="0.1.2"
 displayName="SvoCraft Skyfront Render Fix"
 displayTest="IGNORE_ALL_VERSION"
 description="Fix Skyfront 1.6.0 flame and glow layers and the drone detector feed with Iris shaders."

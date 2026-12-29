@@ -3,6 +3,9 @@
   "minVersion": "0.8.7",
   "package": "dev.svocraft.skyfix.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["JetFlamesMixin", "DetectorFeedMixin"],
+  "client": [
+    "JetFlamesMixin", "DetectorFeedMixin",
+    "ExplosionGlowAccess", "ExplosionGlowEntryAccess", "ExplosionGlowMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }

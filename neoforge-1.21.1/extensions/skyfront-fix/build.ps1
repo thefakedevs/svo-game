@@ -28,8 +28,8 @@ $classpath += $sky
 $classpath += (Get-Item -LiteralPath (Join-Path $Mods 'geckolib-neoforge-1.21.1-4.9.2.jar')).FullName
 $sources = (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src\main\java') -Recurse -File -Filter '*.java').FullName
 $resources = Join-Path $PSScriptRoot 'src\main\resources'
-$classes = Join-Path $PSScriptRoot 'build\classes'
-$target = Join-Path $PSScriptRoot 'build\svoskyfix-0.1.1-1.21.1-neoforge.jar'
+$classes = Join-Path $PSScriptRoot 'build\classes-0.1.2'
+$target = Join-Path $PSScriptRoot 'build\svoskyfix-0.1.2-1.21.1-neoforge.jar'
 New-Item -ItemType Directory -Path $classes -Force | Out-Null
 & javac -proc:none --release 21 -encoding UTF-8 -classpath ($classpath -join ';') -d $classes @sources
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
