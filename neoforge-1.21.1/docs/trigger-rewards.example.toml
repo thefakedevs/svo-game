@@ -1,3 +1,6 @@
+# Игровой сервер. Корневой ключ, до всех секций. В лобби оба переключателя выключены.
+offerLoadoutsOnRespawn = true
+
 [rewards]
 fragReward = 2000
 triggerReward = 2000

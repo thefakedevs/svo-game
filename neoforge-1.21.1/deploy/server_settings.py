@@ -68,6 +68,27 @@ def game_drones(data: bytes) -> bytes:
     return updated
 
 
+def shop_loadouts(data: bytes, *, game: bool) -> bytes:
+    """Set only the root SvoShop flag. Keep the existing economy, backend and S3 settings."""
+    expected = tomllib.loads(data.decode('utf-8-sig'))
+    if expected.get('serverEnabled', True) is not game:
+        raise ValueError('SvoShop serverEnabled does not match the selected server role')
+    key = 'offerLoadoutsOnRespawn'
+    value = b'true' if game else b'false'
+    pos = 3 if data.startswith(b'\xef\xbb\xbf') else 0
+    if key in expected:
+        if type(expected[key]) is not bool:
+            raise ValueError(f'Unexpected type for {key}')
+        data = data[:pos] + replace_one(data[pos:], rb'^[ \t]*offerLoadoutsOnRespawn[ \t]*=[ \t]*(?P<value>true|false)(?=[ \t]*(?:#.*)?\r?$)', value)
+    else:
+        newline = b'\r\n' if b'\r\n' in data else b'\n'
+        data = data[:pos] + b'offerLoadoutsOnRespawn = ' + value + newline + data[pos:]
+    expected[key] = game
+    if tomllib.loads(data.decode('utf-8-sig')) != expected:
+        raise ValueError('Unrelated setting changed')
+    return data
+
+
 def tab_groups(data: bytes) -> bytes:
     # Only replace the name token. Keep prefix, squad, headers, sponsors, ordering and other groups.
     for role in (b'lobby', b'game'):
@@ -101,6 +122,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('out', type=Path)
+    parser.add_argument('--shop-only', action='store_true', help='Stage game.shop.toml and lobby.shop.toml only')
     args = parser.parse_args()
     if args.source.resolve() == args.out.resolve():
         parser.error('Write into a separate staging directory')
@@ -108,6 +130,9 @@ if __name__ == '__main__':
     patches = PATCHES.copy()
     if (args.source / 'game.sky.toml').exists():
         patches['game.sky.toml'] = game_drones
+    if args.shop_only:
+        patches = {'game.shop.toml': lambda data: shop_loadouts(data, game=True),
+                   'lobby.shop.toml': lambda data: shop_loadouts(data, game=False)}
     for name, patch in patches.items():
         original = (args.source / name).read_bytes()
         updated = patch(original)
