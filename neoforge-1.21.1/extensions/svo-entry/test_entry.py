@@ -32,7 +32,16 @@ def check_layout(work, existing):
     assert expected["key_key.svocraft.map"] == "key.keyboard.m"
     assert expected["key_key.mute_microphone"] == "key.keyboard.j"
     assert expected["key_key.push_to_talk"] == "key.keyboard.caps.lock"
-    assert expected["key_key.voice_chat"] == "key.keyboard.v"
+    assert expected["key_key.voice_chat"] == "key.keyboard.f6"
+    assert expected["key_key.svovoice.radio"] == "key.keyboard.v"
+    assert expected["key_key.svovoice.channel"] == "key.keyboard.o"
+    for path in (work / "mods").glob("svovoice-*.jar"):
+        with ZipFile(path) as jar:
+            if "ru/lavafrai/svocraft/voice/client/VoiceKeys.class" in jar.namelist():
+                break
+    else:
+        expected.pop("key_key.svovoice.radio")
+        expected.pop("key_key.svovoice.channel")
     assert expected["key_key.superbwarfare.fire_mode"] == expected["key_key.tacz.fire_select.desc"] == "key.keyboard.n"
     assert expected["key_key.playerlist"] == expected["key_key.skyfront.drone_arm"] == "key.keyboard.tab"
     assert expected["key_key.superbwarfare.breath"] == expected["key_key.taczadditions.hold_breath"] == "key.keyboard.left.control"
@@ -43,6 +52,15 @@ def check_layout(work, existing):
     assert expected["key_key.superbwarfare.vehicle_seek"] == "key.keyboard.k"
     assert expected["key_key.superbwarfare.dismount"] == "key.keyboard.left.alt"
     assert expected["key_key.taczadditions.toggle_laser"] == "key.keyboard.l"
+    # SvoEntry applies only registered actions. The preset can ship before the launcher attachment.
+    shot = "key_key.tacz_extras.underbarrel"
+    for mod in (work / "mods").glob("tacz_extras*.jar"):
+        with ZipFile(mod) as jar:
+            if any(name.endswith("/UnderbarrelClient.class") for name in jar.namelist()):
+                assert expected[shot] == "key.mouse.left:ALT"
+                break
+    else:
+        expected.pop(shot, None)
     for action in ("voice_chat_adjust_volumes", "advancements", "tacz.unload.desc", "superbwarfare.unload",
                    "superbwarfare.active_thermal_imaging", "superbwarfare.sensitivity_reduce",
                    "superbwarfare.sensitivity_increase"):
@@ -50,6 +68,7 @@ def check_layout(work, existing):
     actual = dict(s.split(":", 1) for s in (work / "options.txt").read_text("utf-8").splitlines() if ":" in s)
     if existing:
         # A returning player may change any key, including restoring a vanilla binding.
+        has_launcher = shot in expected
         expected = {"key_key.svocraft.map": "key.keyboard.o", "key_key.push_to_talk": "key.keyboard.k",
                     "key_key.mute_microphone": "key.keyboard.m", "key_key.voice_chat": "key.keyboard.unknown",
                     "key_key.superbwarfare.fire_mode": "key.keyboard.unknown", "key_key.chat": "key.keyboard.t",
@@ -58,6 +77,8 @@ def check_layout(work, existing):
                     "key_key.voice_chat_adjust_volumes": "key.keyboard.v:ALT",
                     "key_key.tacz.zoom.desc": "key.keyboard.b",
                     "key_key.tacz.refit.desc": "key.keyboard.g:ALT"}
+        if has_launcher:
+            expected[shot] = "key.keyboard.i"
     for action, value in expected.items():
         assert actual.get(action) == value, (action, actual.get(action), value)
     if existing:
@@ -164,6 +185,7 @@ key_key.push_to_talk:key.keyboard.k
 key_key.mute_microphone:key.keyboard.m
 key_key.voice_chat:key.keyboard.unknown
 key_key.voice_chat_adjust_volumes:key.keyboard.v:ALT
+key_key.tacz_extras.underbarrel:key.keyboard.i
 key_key.tacz.zoom.desc:key.keyboard.b
 key_key.tacz.refit.desc:key.keyboard.g:ALT
 key_key.superbwarfare.dismount:key.keyboard.f10

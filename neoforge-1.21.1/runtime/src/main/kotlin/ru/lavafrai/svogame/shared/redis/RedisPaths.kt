@@ -38,6 +38,7 @@ object RedisPaths {
     const val EDIT_STOP_RESPONSE_CHANNEL = "svo:game:response:edit_stop"
     const val GAME_FINISHED_CHANNEL = "svo:game:event:game_finished"
     const val TRIGGER_ROSTER_CHANGED = "svo:game:event:trigger_roster_changed"
+    const val VOICE_SQUADS = "svo:voice:v1:squads"
     const val LAST_TRIGGER_RESULT = "svo:game:trigger:last_result"
     const val SERVER_STATE_PATH = "svo:game:state"
     const val EVENT_SERVER_CAPABILITIES_KEY = "svo:game:event_server:capabilities"

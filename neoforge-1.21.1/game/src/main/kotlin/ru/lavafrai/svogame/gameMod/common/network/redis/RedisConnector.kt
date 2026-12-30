@@ -32,6 +32,7 @@ import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
 import ru.lavafrai.svogame.shared.redis.RedisPaths
+import ru.lavafrai.svogame.shared.redis.VoiceSquads
 
 class RedisConnector(
     val config: ServerConfig,
@@ -47,6 +48,7 @@ class RedisConnector(
             PREGAME_WIPE_REQUEST_CHANNEL,
             PREPARE_GAME_REQUEST_CHANNEL,
             ADD_PLAYER_REQUEST_CHANNEL,
+            RedisPaths.VOICE_SQUADS,
             RedisPaths.CANCEL_TRIGGER_REQUEST, RedisPaths.MATCH_CONTROL, RedisPaths.EDIT_REQUEST,
             EDIT_STOP_REQUEST_CHANNEL,
         ),
@@ -87,6 +89,10 @@ class RedisConnector(
                         ADD_PLAYER_REQUEST_CHANNEL -> {
                             val request = json.decodeFromString<AddPlayerRequest>(message.payload)
                             events.send(EventServerCommand.AddPlayer(request))
+                        }
+                        RedisPaths.VOICE_SQUADS -> {
+                            val snapshot = json.decodeFromString<VoiceSquads>(message.payload)
+                            events.send(EventServerCommand.UpdateVoiceSquads(snapshot))
                         }
                         EDIT_STOP_REQUEST_CHANNEL, RedisPaths.EDIT_REQUEST -> {
                             val request = json.decodeFromString<EditStopRequest>(message.payload)

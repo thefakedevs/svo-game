@@ -5,6 +5,7 @@ import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.Util
+import net.neoforged.fml.ModList
 import ru.lavafrai.svogame.gameMod.common.config.MapMarkerSettings
 import ru.lavafrai.svogame.gameMod.common.map.network.MapMarkerDto
 import ru.lavafrai.svogame.gameMod.common.map.network.RemovePlayerMapMarkerC2SPacket
@@ -15,6 +16,8 @@ import ru.lavafrai.svogame.gameMod.shared.api.SvoTeamAssignment
 import ru.lavafrai.svogame.gameMod.shared.api.SvoTeamResolver
 import ru.lavafrai.svogame.gameMod.shared.modes.GameModeRegistry
 import ru.lavafrai.svogame.gameMod.shared.api.ModeMapLayer
+import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import team.creative.playerrevive.server.PlayerReviveServer
 import java.util.UUID
 
 internal class MapMatch private constructor(val state: GameServerState.InGame?) {
@@ -30,9 +33,43 @@ internal class MapMatch private constructor(val state: GameServerState.InGame?) 
         return SvoTeamResolver.resolve(player, mode).takeUnless { it.observer }
     }
 
+    fun bases(dimension: String): Map<String, MapMarkerDto> {
+        val game = state?.game ?: return emptyMap()
+        val map = game.mapInfo
+        val spawns = when (game.modeId) {
+            GameModeIds.TRIGGER -> game.matchBootSpec?.roster?.sides.orEmpty().mapNotNull { side ->
+                map.trigger?.spawns?.get(side.id)?.let { side.id to it }
+            }
+            GameModeIds.CTF -> listOf(TeamManager.ATTACK_TEAM_NAME to map.attackRespawn,
+                TeamManager.DEFENCE_TEAM_NAME to map.defenseRespawn)
+            else -> emptyList()
+        }
+        return buildMap {
+            for ((side, spawn) in spawns) {
+                if (!map.bounds.containsBlock(dimension, spawn.x, spawn.y, spawn.z) ||
+                    !map.bounds.sameDimension(spawn.dimension)) continue
+                val name = when (side) {
+                    TeamManager.ATTACK_TEAM_NAME -> "attack"
+                    TeamManager.DEFENCE_TEAM_NAME -> "defense"
+                    else -> side
+                }
+                val id = UUID.nameUUIDFromBytes("svocraft:base:${game.gameId}:$side".toByteArray())
+                put(side, MapMarkerDto(CommonMapMarkerType.BASE, id, "svocraft.map.limits.base.$name",
+                    spawn.x.toDouble(), spawn.y.toDouble(), spawn.z.toDouble(), true, side = mapSide(side)))
+            }
+        }
+    }
+
     companion object {
         fun current(server: MinecraftServer) = MapMatch(SvoTeamResolver.activeMatch(server))
     }
+}
+
+private fun mapSide(side: String?, fallback: MapUnitSide = MapUnitSide.FRIENDLY): MapUnitSide = when (side) {
+    "red", TeamManager.ATTACK_TEAM_NAME -> MapUnitSide.RED
+    "blue", TeamManager.DEFENCE_TEAM_NAME -> MapUnitSide.BLUE
+    "green" -> MapUnitSide.GREEN
+    else -> fallback
 }
 
 /** Server-owned pins, independent of whether the owner still has the map screen open. */
@@ -41,6 +78,7 @@ class PlayerMapPins(
     private val clock: () -> Long = Util::getMillis,
 ) {
     private val timing = settings.validated()
+    private val playerRevive = ModList.get().isLoaded("playerrevive")
     private data class Pin(val team: String?, val marker: MapMarkerDto) {
         val expiresAtMillis = requireNotNull(marker.lifetime).expiresAtMillis
     }
@@ -75,6 +113,7 @@ class PlayerMapPins(
                     expiresAtMillis = clock() + timing.lifetimeSeconds * 1000L,
                     fadeMillis = (timing.lifetimeSeconds - timing.fadeStartSeconds) * 1000L,
                 ),
+                side = mapSide(membership.teamId),
             ),
         )
         return true
@@ -98,8 +137,16 @@ class PlayerMapPins(
         players: Collection<ServerPlayer>,
         metadata: CommonMapMetadata,
         policy: CommonMapPolicy,
+    ): MapMarkerView = snapshot(server, players, metadata, policy, MapMatch.current(server), includeMap = true)
+
+    internal fun snapshot(
+        server: MinecraftServer,
+        players: Collection<ServerPlayer>,
+        metadata: CommonMapMetadata,
+        policy: CommonMapPolicy,
+        match: MapMatch,
+        includeMap: Boolean,
     ): MapMarkerView {
-        val match = MapMatch.current(server)
         val sides = mutableMapOf<UUID, String?>()
         val observers = mutableSetOf<UUID>()
         if (!policy.allowMarkers) pins.clear()
@@ -111,21 +158,28 @@ class PlayerMapPins(
         }
         val byTeam = mutableMapOf<String, MutableMap<UUID, MapMarkerDto>>()
         val overview = mutableMapOf<UUID, MapMarkerDto>()
-        if (policy.showTeammates || observers.isNotEmpty()) {
+        val woundedByTeam = mutableMapOf<String, MutableList<MapMarkerDto>>()
+        if (policy.showTeammates || (includeMap && observers.isNotEmpty())) {
             val vehicles = linkedMapOf<VehicleEntity, MutableList<ServerPlayer>>()
             for (player in players) {
                 if (player.server !== server) continue
                 val side = sides[player.uuid] ?: continue
-                val vehicle = player.mapVehicle()
+                val wounded = playerRevive && PlayerReviveServer.isBleeding(player)
+                // With every tablet closed the compass needs no units, seats, crews or bases.
+                if (!includeMap && !wounded) continue
+                val vehicle = if (wounded) null else player.mapVehicle()
                 if (vehicle != null) {
                     vehicles.getOrPut(vehicle) { mutableListOf() }.add(player)
                     continue
                 }
                 val id = UUID.nameUUIDFromBytes("svocraft:teammate:${player.uuid}".toByteArray())
-                val marker = MapMarkerDto(CommonMapMarkerType.TEAMMATE, id, player.scoreboardName,
-                    player.x, player.y, player.z, true, player.uuid)
+                val type = if (wounded) CommonMapMarkerType.WOUNDED else CommonMapMarkerType.TEAMMATE
+                val marker = MapMarkerDto(type, id, player.scoreboardName,
+                    player.x, player.y, player.z, true, player.uuid, side = mapSide(side))
+                if (wounded && policy.showTeammates) woundedByTeam.getOrPut(side) { mutableListOf() }.add(marker)
+                if (!includeMap) continue
                 if (policy.showTeammates) byTeam.getOrPut(side) { mutableMapOf() }[marker.id] = marker
-                if (observers.isNotEmpty()) overview[id] = marker.copy(side = observerSide(side))
+                if (observers.isNotEmpty()) overview[id] = marker.copy(side = mapSide(side, MapUnitSide.OTHER))
             }
             for ((vehicle, passengers) in vehicles) {
                 // Filter on the server before serializing names. Neither occupied seat numbers
@@ -133,19 +187,19 @@ class PlayerMapPins(
                 val ordered = passengers.sortedWith(compareBy<ServerPlayer> {
                     vehicle.getSeatIndex(it).takeIf { seat -> seat >= 0 } ?: Int.MAX_VALUE
                 }.thenBy { it.scoreboardName })
-                fun unit(crew: List<ServerPlayer>) = MapMarkerDto(
+                fun unit(crew: List<ServerPlayer>, side: MapUnitSide) = MapMarkerDto(
                     CommonMapMarkerType.VEHICLE, vehicle.uuid, vehicle.type.descriptionId,
-                    vehicle.x, vehicle.y, vehicle.z, true,
+                    vehicle.x, vehicle.y, vehicle.z, true, side = side,
                     crew = crew.take(MapMarkerDto.MAX_CREW).map { it.scoreboardName },
                 )
                 if (policy.showTeammates) {
                     for ((side, members) in ordered.groupBy { sides.getValue(it.uuid)!! }) {
-                        byTeam.getOrPut(side) { mutableMapOf() }[vehicle.uuid] = unit(members)
+                        byTeam.getOrPut(side) { mutableMapOf() }[vehicle.uuid] = unit(members, mapSide(side))
                     }
                 }
                 if (observers.isNotEmpty()) {
                     val lead = ordered.firstOrNull { it === vehicle.firstPassenger } ?: ordered.first()
-                    overview[vehicle.uuid] = unit(ordered).copy(side = observerSide(sides.getValue(lead.uuid)!!))
+                    overview[vehicle.uuid] = unit(ordered, mapSide(sides.getValue(lead.uuid), MapUnitSide.OTHER))
                 }
             }
         }
@@ -154,22 +208,15 @@ class PlayerMapPins(
         pins.entries.removeIf { (owner, pin) ->
             owner !in sides || pin.team != sides[owner] || now >= pin.expiresAtMillis
         }
-        val personal = mutableMapOf<UUID, MapMarkerDto>()
-        for ((id, pin) in pins) {
-            if (pin.team != null && policy.syncTeamMarkers) {
+        if (includeMap && policy.syncTeamMarkers) {
+            for (pin in pins.values) {
+                if (pin.team == null) continue
                 byTeam.getOrPut(pin.team) { mutableMapOf() }[pin.marker.id] = pin.marker
-            } else {
-                personal[id] = pin.marker
             }
         }
-        return MapMarkerView(sides, byTeam.mapValues { it.value.values }, personal, observers, overview.values.toList())
-    }
-
-    private fun observerSide(side: String): MapUnitSide = when (side) {
-        "red", TeamManager.ATTACK_TEAM_NAME -> MapUnitSide.RED
-        "blue", TeamManager.DEFENCE_TEAM_NAME -> MapUnitSide.BLUE
-        "green" -> MapUnitSide.GREEN
-        else -> MapUnitSide.OTHER
+        return MapMarkerView(sides, byTeam.mapValues { it.value.values }, pins.mapValues { it.value.marker },
+            observers, overview.values.toList(), if (includeMap) match.bases(metadata.dimension) else emptyMap(),
+            policy.syncTeamMarkers, woundedByTeam)
     }
 }
 
@@ -179,18 +226,31 @@ class MapMarkerView internal constructor(
     private val personal: Map<UUID, MapMarkerDto>,
     private val observers: Set<UUID>,
     private val overview: List<MapMarkerDto>,
+    private val bases: Map<String, MapMarkerDto>,
+    private val syncTeamMarkers: Boolean,
+    private val woundedByTeam: Map<String, List<MapMarkerDto>>,
 ) : MapMarkerProvider {
     fun observing(player: ServerPlayer) = player.uuid in observers
     internal fun sideOf(player: ServerPlayer) = sides[player.uuid]
+    internal fun participating(player: ServerPlayer) = player.uuid in sides
+    internal fun ownPin(player: ServerPlayer) = personal[player.uuid]
+    internal fun woundedFor(player: ServerPlayer) = woundedByTeam[sideOf(player)].orEmpty()
 
-    override fun markersFor(player: ServerPlayer): List<MapMarkerDto> = if (observing(player)) overview else buildList {
+    override fun markersFor(player: ServerPlayer): List<MapMarkerDto> = buildList {
+        if (observing(player)) {
+            addAll(bases.values)
+            addAll(overview)
+            return@buildList
+        }
         val side = sides[player.uuid]
         if (side != null) {
+            bases.forEach { (owner, marker) -> if (owner != side) add(marker) }
             shared[side]?.forEach { marker ->
-                if (marker.type != CommonMapMarkerType.TEAMMATE || marker.ownerUuid != player.uuid) add(marker)
+                val isUnit = marker.type == CommonMapMarkerType.TEAMMATE || marker.type == CommonMapMarkerType.WOUNDED
+                if (!isUnit || marker.ownerUuid != player.uuid) add(marker)
             }
         }
-        personal[player.uuid]?.let(::add)
+        if (side == null || !syncTeamMarkers) ownPin(player)?.let(::add)
     }
 }
 

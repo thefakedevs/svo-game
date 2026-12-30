@@ -36,6 +36,8 @@ class MatchController(
     override val teams: TeamManager
         get() = runtime.teams
 
+    override val voiceSquads get() = runtime.voiceSquads
+
     val notification
         get() = runtime.notification
 

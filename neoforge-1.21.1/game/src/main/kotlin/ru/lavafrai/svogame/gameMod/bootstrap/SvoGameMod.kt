@@ -15,8 +15,10 @@ import ru.lavafrai.svogame.gameMod.trigger.client.TriggerHudSettings
 import net.neoforged.fml.common.Mod
 import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+import ru.lavafrai.svogame.gameMod.common.network.PicturePacket
 import ru.lavafrai.svogame.gameMod.ctf.listeners.VelocitabName
 import ru.lavafrai.svogame.gameMod.common.map.network.MapHotkeyPacket
+import ru.lavafrai.svogame.gameMod.common.map.network.CompassPacket
 import ru.lavafrai.svogame.gameMod.common.map.network.MapTeleportRequest
 import net.neoforged.fml.loading.FMLEnvironment
 import org.apache.logging.log4j.LogManager
@@ -62,7 +64,9 @@ class SvoGameMod(modBus: IEventBus, container: ModContainer) {
         SvoGameNetwork.register(modBus)
         modBus.addListener(RegisterPayloadHandlersEvent::class.java, VelocitabName::register)
         modBus.addListener(RegisterPayloadHandlersEvent::class.java, MapHotkeyPacket::register)
+        modBus.addListener(RegisterPayloadHandlersEvent::class.java, CompassPacket::register)
         modBus.addListener(RegisterPayloadHandlersEvent::class.java, MapTeleportRequest::register)
+        modBus.addListener(RegisterPayloadHandlersEvent::class.java, PicturePacket::register)
         modBus.addListener<InterModEnqueueEvent> {
             InterModComms.sendTo(MOD_ID, "playerrevive_compat", "svo_team_id") {
                 Function<ServerPlayer, String?> { player -> SvoTeamResolver.resolve(player).teamId }
@@ -73,7 +77,7 @@ class SvoGameMod(modBus: IEventBus, container: ModContainer) {
         ModerationState.register()
         SvoexSpectatorNetwork.register()
         CommonMapNetwork.register()
-        TriggerHudPacket.register()
+        TriggerHudPacket.register(modBus)
         GameModeRegistry.register(CtfMode)
         GameModeRegistry.register(TriggerMode)
         logger.info("${ExtractionMode.LOG_PREFIX} Registering extraction mode")

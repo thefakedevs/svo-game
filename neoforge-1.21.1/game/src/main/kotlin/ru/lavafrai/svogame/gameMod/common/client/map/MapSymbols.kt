@@ -32,14 +32,21 @@ internal object MapSymbols {
         else -> light
     }
 
+    fun pinColor(side: MapUnitSide, own: Boolean) = when {
+        side != MapUnitSide.FRIENDLY -> labelColor(side)
+        own -> light
+        else -> accent
+    }
+
     fun marker(
         g: GuiGraphics, type: CommonMapMarkerType, x: Int, y: Int, own: Boolean, active: Boolean,
         alpha: Int = 255, side: MapUnitSide = MapUnitSide.FRIENDLY,
     ) {
         val color = when {
             !active -> 0xff8694a0.toInt()
-            type == CommonMapMarkerType.TEAMMATE || type == CommonMapMarkerType.VEHICLE -> unitColor(side)
-            type == CommonMapMarkerType.PLAYER_MARKER -> if (own) light else accent
+            type == CommonMapMarkerType.TEAMMATE || type == CommonMapMarkerType.VEHICLE ||
+                type == CommonMapMarkerType.BASE || type == CommonMapMarkerType.WOUNDED -> unitColor(side)
+            type == CommonMapMarkerType.PLAYER_MARKER -> pinColor(side, own)
             type == CommonMapMarkerType.EVACUATION -> 0xff79de91.toInt()
             type == CommonMapMarkerType.POINT_OF_INTEREST -> 0xffda9cff.toInt()
             type == CommonMapMarkerType.CONTAINER -> 0xff87d8d1.toInt()
@@ -47,12 +54,21 @@ internal object MapSymbols {
             else -> 0xffff7373.toInt()
         }
         when (type) {
-            CommonMapMarkerType.TEAMMATE -> {
+            CommonMapMarkerType.TEAMMATE, CommonMapMarkerType.WOUNDED -> {
                 g.fill(x - 7, y - 5, x + 7, y + 5, ink)
                 g.fill(x - 6, y - 4, x + 6, y + 4, color)
-                for (i in 0..7) {
-                    val dx = (i * 10 + 3) / 7
-                    g.fill(x - 6 + dx, y + 3 - i, x - 4 + dx, y + 4 - i, light)
+                if (type == CommonMapMarkerType.WOUNDED) {
+                    for (i in 0..3) {
+                        val lower = y + 3 - i
+                        val upper = y - 4 + i
+                        g.fill(x - 6 + i, lower, x - 4 + i, lower + 1, light)
+                        g.fill(x + 4 - i, upper, x + 6 - i, upper + 1, light)
+                    }
+                } else {
+                    for (i in 0..7) {
+                        val dx = (i * 10 + 3) / 7
+                        g.fill(x - 6 + dx, y + 3 - i, x - 4 + dx, y + 4 - i, light)
+                    }
                 }
             }
             CommonMapMarkerType.VEHICLE -> {
@@ -64,11 +80,17 @@ internal object MapSymbols {
                 g.fill(x + 4, y - 2, x + 5, y + 2, light)
                 if (own) g.renderOutline(x - 9, y - 7, 18, 14, light)
             }
+            CommonMapMarkerType.BASE -> {
+                g.fill(x - 6, y - 6, x + 7, y + 7, ink)
+                g.fill(x - 5, y - 5, x + 6, y + 6, color)
+                g.renderOutline(x - 2, y - 2, 5, 5, light)
+            }
             CommonMapMarkerType.PLAYER_MARKER -> {
                 // Use disjoint spans to avoid accumulating alpha in overlapping parts of a fading pin.
                 val border = fade(ink, alpha)
                 val fill = fade(color, alpha)
-                g.fill(x - 3, y - 11, x + 4, y - 10, border)
+                val rim = if (own && side != MapUnitSide.FRIENDLY) fade(light, alpha) else border
+                g.fill(x - 3, y - 11, x + 4, y - 10, rim)
                 g.fill(x - 3, y - 4, x + 4, y - 3, border)
                 g.fill(x - 2, y - 10, x + 3, y - 8, fill)
                 g.fill(x - 2, y - 6, x + 3, y - 4, fill)
@@ -143,10 +165,14 @@ internal object MapSymbols {
         pose.pushPose()
         pose.translate(x.toDouble(), y.toDouble(), 0.0)
         pose.mulPose(Axis.ZP.rotationDegrees(180f + yaw))
+        pose.scale(1.08f, 1.08f, 1f)
         for (i in -5..5) {
             val d = kotlin.math.abs(i)
-            g.fill(i, -7 + d * 2, i + 1, 4 + d / 2, ink)
-            if (d < 5) g.fill(i, -5 + d * 2, i + 1, 3 + d / 2, light)
+            g.fill(i - 1, -8 + d * 2, i + 2, 5 + d / 2, ink)
+        }
+        for (i in -4..4) {
+            val d = kotlin.math.abs(i)
+            g.fill(i, -5 + d * 2, i + 1, 3 + d / 2, light)
         }
         pose.popPose()
     }

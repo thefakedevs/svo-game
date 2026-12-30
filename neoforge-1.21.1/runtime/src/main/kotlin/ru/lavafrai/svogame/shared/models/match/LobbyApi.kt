@@ -25,8 +25,17 @@ data class LobbyRequest(
 )
 
 @Serializable
+data class HoverImage(val hash: String, val durationMs: Int, val reverse: Boolean)
+
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@Serializable
 data class VoteOption(val id: String, val name: String, val mode: String, val map: String, val teams: Int,
-                      val rules: JsonObject = JsonObject(emptyMap()))
+                      val rules: JsonObject = JsonObject(emptyMap()),
+                      /** SHA-256 of server-provided artwork. No filename or binary data in Redis replies. */
+                      @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+                      val image: String? = null,
+                      @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+                      val hover: HoverImage? = null)
 
 @Serializable
 data class LobbyState(

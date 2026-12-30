@@ -3,6 +3,7 @@ package ru.lavafrai.svogame.gameMod.shared.api
 import net.minecraft.server.level.ServerPlayer
 import ru.lavafrai.svogame.gameMod.common.map.CommonMapPoint
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
+import ru.lavafrai.svogame.shared.models.Coordinates
 
 /**
  * Read-only projection of a running match, queried on the server thread.
@@ -13,6 +14,9 @@ interface ModeMapLayer {
     fun canView(player: ServerPlayer): Boolean = true
     fun points(state: GameServerState.InGame, dimension: String): List<CommonMapPoint> = emptyList()
     fun zone(state: GameServerState.InGame, dimension: String): MapZone? = null
+
+    /** A private destination, distinct from the public map layer, for the current flag carrier. */
+    fun flagDestination(state: GameServerState.InGame, player: ServerPlayer, side: String?): Coordinates? = null
 
     object Empty : ModeMapLayer
 }

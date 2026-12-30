@@ -33,7 +33,16 @@ class TriggerPanel(
     private val countWidth = rows.maxOf { font.width(it.players.toString()) }.coerceAtLeast(font.width("00"))
     private val scoreWidth = maxOf(font.width(goal), rows.maxOf { font.width(it.score.toString()) })
     private val nameWidth = rows.maxOf { font.width(TriggerSides.names.getValue(it.side)) }
-    private val headerWidth = 24 + font.width(goal) + (cash?.let(font::width) ?: 0)
+    private val clock = state.shift?.let {
+        (it.seconds / 60).toString().padStart(2, '0') + ":" + (it.seconds % 60).toString().padStart(2, '0')
+    }
+    // Both phases and both personal captions use the same bounds, even while the strip is hidden.
+    private val clockWidth = if (clock == null) 0 else font.width(clock) + 8
+    private val minWidth = maxOf(
+        24 + font.width(goal) + (cash?.let(font::width) ?: 0),
+        if (clock != null) maxOf(font.width(SHIFT), font.width(STOP)) + 10 + clockWidth else 0,
+        if (own != null) maxOf(font.width(HOT_ZONE), font.width(ON_POINT)) + 23 else 0,
+    )
 
     private fun size(layout: Layout): Pair<Int, Int> {
         val n = rows.size
@@ -42,16 +51,16 @@ class TriggerPanel(
         when (layout) {
             Layout.COLUMNS -> {
                 val slot = maxOf(if (n == 3) 36 else 44, scoreWidth + 10, countWidth + 18,
-                    ceil((headerWidth + 2.0) / n).toInt())
+                    ceil((minWidth + 2.0) / n).toInt())
                 width = slot * n - 2
                 height = 53
             }
             Layout.ROWS -> {
-                width = maxOf(headerWidth, nameWidth + countWidth + scoreWidth + 39)
+                width = maxOf(minWidth, nameWidth + countWidth + scoreWidth + 39)
                 height = 15 + n * 16
             }
             Layout.COMPACT -> {
-                width = maxOf(headerWidth, scoreWidth + countWidth + 29, 72)
+                width = maxOf(minWidth, scoreWidth + countWidth + 29, 72)
                 height = 14 + n * 12
             }
         }
@@ -59,25 +68,29 @@ class TriggerPanel(
     }
 
     fun draw(layout: Layout, player: LocalPlayer) {
-        val (width, height) = size(layout)
+        val (width, scoresHeight) = size(layout)
+        val height = scoresHeight + (if (clock != null) 16 else 0) + (if (own != null) 15 else 0)
         val w = gui.guiWidth()
         val h = gui.guiHeight()
         val pixels = Minecraft.getInstance().window.guiScale.toFloat()
         // Reserve headroom for the compass, a vertical strip for the flight ladder and the entire
         // lower half for weapons, ammo, passenger list and action bar. Prefer whole physical pixels.
         val mounted = player.isPassenger
-        val top = if (mounted) maxOf(29, (h * .09f).roundToInt()) else maxOf(54, (h * .20f).roundToInt())
-        val room = if (mounted) h / 2f - 61 - top else h / 2f - 12 - top
-        val fit = minOf(1f, w * .23f / width, h * .185f / height)
-        val scale = minOf(maxOf(1f, floor(fit * pixels)) / pixels, fit, room / height).coerceAtLeast(.4f)
+        val preferredTop = if (mounted) maxOf(29, (h * .09f).roundToInt()) else maxOf(54, (h * .20f).roundToInt())
+        val bottom = h / 2f - if (mounted) 61 else 12
+        val room = bottom - if (mounted) 27 else 40
+        val fit = minOf(1f, w * .25f / width, h * .185f / scoresHeight, room / height)
+        val scale = maxOf(1f, floor(fit * pixels)) / pixels
+        val top = minOf(preferredTop, floor(bottom - height * scale).toInt())
         // The tall launcher sight can reach the right margin at narrow aspect ratios.
         val left = !mounted && w < 1.56f * h && player.mainArm == HumanoidArm.RIGHT
         val edge = if (mounted) maxOf(7, (w * .06f).roundToInt()) else 7
         val x = if (left) edge else (w - edge - width * scale).roundToInt()
-        paint(layout, x, top, scale, width)
+        paint(layout, x, top, scale, width, scoresHeight)
     }
 
-    fun paint(layout: Layout, x: Int, y: Int, scale: Float = 1f, width: Int = size(layout).first) {
+    fun paint(layout: Layout, x: Int, y: Int, scale: Float = 1f, width: Int = size(layout).first,
+              scoresHeight: Int = size(layout).second) {
         val pose = gui.pose()
         pose.pushPose()
         try {
@@ -89,17 +102,59 @@ class TriggerPanel(
                 Layout.ROWS -> lines(width, compact = false)
                 Layout.COMPACT -> lines(width, compact = true)
             }
+            footer(width, scoresHeight + 1)
         } finally {
             pose.popPose()
         }
     }
 
+    private fun footer(width: Int, y: Int) {
+        var top = y
+        val shift = state.shift
+        if (shift != null && clock != null) {
+            val split = width - clockWidth
+            box(0, top, split, 15, CLOCK_BACK)
+            box(split, top, clockWidth, 15, when {
+                shift.warning -> ORANGE
+                shift.moving -> MOVING
+                else -> WAITING
+            })
+            text(if (shift.moving) STOP else SHIFT, 5, top + 4, WHITE)
+            text(clock, split + 4, top + 4, when {
+                shift.warning -> DARK
+                shift.moving -> ICE
+                else -> WHITE
+            })
+            top += 16
+        }
+        val tint = accent ?: return
+        val inSquare = state.zone == TriggerZone.TRIGGER
+        val label = if (inSquare) ON_POINT else HOT_ZONE
+        val left = (width - font.width(label) - 13) / 2
+        box(0, top, width, 14, tint)
+        if (inSquare) flag(left, top + 3, DARK) else zoneIcon(left, top + 3)
+        text(label, left + 13, top + 3, DARK)
+    }
+
+    private fun zoneIcon(x: Int, y: Int) {
+        for (i in 0..1) for (j in 0..1) {
+            box(x + i * 6, y + j * 8, 3, 1, DARK)
+            box(x + i * 8, y + j * 6, 1, 3, DARK)
+        }
+        box(x + 3, y + 4, 3, 1, DARK)
+        box(x + 4, y + 3, 1, 3, DARK)
+    }
+
+    private fun flag(x: Int, y: Int, ink: Int) {
+        box(x, y, 1, 8, ink)
+        box(x + 1, y, 5, 4, ink)
+        box(x + 6, y + 1, 1, 2, ink)
+    }
+
     private fun header(width: Int) {
         box(0, 0, width, 13, BACK)
         // The flag matches the current objective on the tactical map.
-        box(5, 3, 1, 8, GOLD)
-        box(6, 3, 5, 4, GOLD)
-        box(11, 4, 1, 2, GOLD)
+        flag(5, 3, GOLD)
         text(goal, 16, 3, WHITE)
         if (cash != null) text(cash, width - font.width(cash) - 5, 3,
             if (cash.startsWith("-")) DEBT else MONEY)
@@ -193,6 +248,14 @@ class TriggerPanel(
     }
 
     companion object {
+        private const val SHIFT = "Смещение через"
+        private const val STOP = "До остановки"
+        private const val HOT_ZONE = "Горячая зона"
+        private const val ON_POINT = "Вы на точке"
+        private const val CLOCK_BACK = 0xE00C1215.toInt()
+        private const val WAITING = 0xFF2F3D44.toInt()
+        private const val MOVING = 0xFF27495A.toInt()
+        private const val ORANGE = 0xFFFFA457.toInt()
         private const val BACK = 0xCE0C1215.toInt()
         private const val OWN = 0xED2F3D44.toInt()
         private const val WHITE = 0xFFFAFCFD.toInt()

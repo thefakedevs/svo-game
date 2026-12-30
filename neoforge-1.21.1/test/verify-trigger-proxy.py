@@ -50,6 +50,7 @@ proxy_build = build/'velocity4' if velocity4 else build
 proxy_deps = build/'deps'/('velocity4' if velocity4 else 'velocity')
 proxy_java = [os.getenv('SVO_PROXY_JAVA', java[0]), *java[1:]]
 processes = []
+game_topics = 8  # Includes the match-scoped squad voice directory.
 
 
 def unused_port():
@@ -94,7 +95,17 @@ class Squads(BaseHTTPRequestHandler):
         assert self.path == '/api/service/squads/by-users'
         users = json.loads(self.rfile.read(int(self.headers['content-length'])))['userIds']
         response = []
-        for members in ((1,2,10),(3,4)):
+        fixture = work/'velocity'/'voice-site.txt'
+        scenario = fixture.read_text() if voice and fixture.exists() else ''
+        if scenario == 'down':
+            self.send_error(503, 'local voice test')
+            return
+        groups = ((1,2,10),(3,4))
+        if scenario == 'move':
+            groups = ((1,10),(3,4,2))
+        if scenario == 'empty':
+            groups = ()
+        for members in groups:
             ids = [str(uuid.UUID(int=i)) for i in members]
             matched = [{'id': key,'username': 'Pilot'+str(uuid.UUID(key).int)} for key in ids if key in users]
             if matched:
@@ -362,7 +373,7 @@ def verify_idle_subscription(process, out, port, topic_count):
 
 
 def redis_recovery(first, port):
-    verify_idle_subscription(first, work/'first.out', port, 7)
+    verify_idle_subscription(first, work/'first.out', port, game_topics)
     # Force SET to fail on a healthy socket, keeping pub/sub and reads available.
     # Replacing the level or becoming stuck in AwaitingWipe would lose the next test.
     lock = work/'svo.json.lock'
@@ -425,10 +436,11 @@ def run():
                         print(line)
             return
         # Interrupt only the subscription on our disposable Redis server.
-        wait_for(first, work/'first.out', 'Subscribed to 7 Redis topics', 15)
+        subscription = f'Subscribed to {game_topics} Redis topics'
+        wait_for(first, work/'first.out', subscription, 15)
         assert command(port, 'CLIENT','KILL','TYPE','pubsub').startswith(b':1')
         for _ in range(80):
-            if (work/'first.out').read_bytes().count(b'Subscribed to 7 Redis topics') >= 2:
+            if (work/'first.out').read_bytes().count(subscription.encode()) >= 2:
                 break
             time.sleep(.15)
         else:
@@ -439,7 +451,7 @@ def run():
         if '--idle-seconds' in sys.argv:
             idle = int(sys.argv[sys.argv.index('--idle-seconds') + 1])
             assert 0 < idle <= 86400
-            subscriptions = b'Subscribed to 7 Redis topics'
+            subscriptions = subscription.encode()
             before = (work/'first.out').read_bytes().count(subscriptions)
             print(f'Idle test started for {idle}s', flush=True)
             deadline = time.monotonic() + idle
@@ -460,7 +472,7 @@ def run():
         shutil.copyfile(work/'svo-velocity-config.json',proxy_dir/'svo-velocity-config.json')
         shutil.copytree(work/'presets',proxy_dir/'presets')
         driver,output = start('velocity-driver',proxy_java+['-cp',cp,'dev.svocraft.test.TriggerDriverKt',str(port),duo,
-            'extended' if extended else 'regular'],proxy_dir)
+            'extended' if extended else 'regular', 'voice' if voice else ''],proxy_dir)
         if extended:
             wait_for(driver,output,'FLOW EXTENDED DONE',1200)
             assert driver.wait(timeout=20) == 0

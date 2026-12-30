@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import ru.lavafrai.svogame.shared.models.TriggerMap
 import ru.lavafrai.svogame.shared.models.match.MatchResult
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.random.Random
 
@@ -72,6 +73,12 @@ data class TriggerRound(
     }
 }
 
+/** Public timing only. Destinations stay in the server checkpoint. */
+data class TriggerShift(val moving: Boolean, val seconds: Int) {
+    init { require(seconds > 0) }
+    val warning get() = !moving && seconds <= 30
+}
+
 @Serializable
 data class TriggerPosition(
     var x: Double,
@@ -84,6 +91,21 @@ data class TriggerPosition(
     companion object {
         fun atStart(map: TriggerMap) =
             TriggerPosition(map.centerX, map.centerZ, waitTicks = map.pauseSeconds * SECOND)
+    }
+
+    fun shift(map: TriggerMap): TriggerShift? {
+        // A continuously moving square has no stop to count down to.
+        if (map.pauseSeconds == 0) return null
+        if (waitTicks > 0) return TriggerShift(false, (waitTicks + SECOND - 1) / SECOND)
+        if (map.travelSeconds > 0) {
+            // After the last stationary tick the destination is picked on the next tick.
+            val left = if (travelTicksLeft > 0) travelTicksLeft else map.travelSeconds * SECOND
+            return TriggerShift(true, (left + SECOND - 1) / SECOND)
+        }
+        // Legacy maps use blocks per second. There is no ETA until a target has been chosen.
+        val distance = hypot(targetX - x, targetZ - z)
+        if (distance == 0.0) return TriggerShift(false, 1)
+        return TriggerShift(true, ceil(distance / map.speed).toInt().coerceAtLeast(1))
     }
 
     fun move(map: TriggerMap, random: Random = Random.Default) {

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.svolobby.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ActionBarAccess"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

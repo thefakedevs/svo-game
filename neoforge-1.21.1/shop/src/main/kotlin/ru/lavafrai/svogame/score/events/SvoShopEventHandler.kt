@@ -1,5 +1,6 @@
 package ru.lavafrai.svogame.score.events
 
+import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.neoforged.neoforge.event.RegisterCommandsEvent
 import net.neoforged.neoforge.event.entity.player.PlayerEvent
@@ -31,6 +32,8 @@ import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
 import ru.lavafrai.svogame.gameMod.trigger.TriggerMode
 import net.minecraft.world.damagesource.DamageTypes
 import ru.lavafrai.svogame.score.economy.MatchRewards
+import ru.lavafrai.svogame.shared.models.match.GameModeIds
+import ru.lavafrai.svogame.shared.models.toPlayerId
 
 object SvoShopEventHandler {
     private var rewards = MatchRewards()
@@ -51,6 +54,24 @@ object SvoShopEventHandler {
     @SubscribeEvent
     fun onServerTick(event: ServerTickEvent.Post) {
         CasinoOpeningService.tick(event.server)
+        if (event.server.tickCount % 20 == 0) grantMatchStartBonuses(event.server)
+    }
+
+    private fun grantMatchStartBonuses(server: MinecraftServer) {
+        val match = MatchRuntimeAccess.currentOrNull()?.getOngoingGameOrNull() ?: return
+        if (match.result != null || (match.modeId != GameModeIds.TRIGGER && match.modeId != GameModeIds.CTF)) return
+        // The live roster is applied after kickoff and can change when a participant joins late.
+        val wallet = PlayerBalanceManager.get(server.overworld())
+        for (player in server.playerList.players) {
+            if (player.uuid.toPlayerId() !in match.players || SvoTeamResolver.resolveForMatch(player, match).teamId == null) {
+                continue
+            }
+            val amount = wallet.grantStartBonus(player.uuid, match.gameId)
+            if (amount > 0) {
+                RewardAnnouncer.announce(player, "start_bonus", amount)
+                refreshShop(player)
+            }
+        }
     }
 
     @SubscribeEvent

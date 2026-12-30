@@ -23,6 +23,7 @@ import java.util.UUID
  * Slow world replacement runs outside the lock. Check its ID again when it completes. */
 class MatchCoordinator(val plugin: SvoVelocityPlugin) {
     val flow = PublicFlow(plugin.configHolder.config)
+    internal val lobbyEndpoint = LobbyEndpoint(this)
     val presets = PresetStore()
     val config get() = flow.config
     val catalog get() = plugin.eventServerCatalog.capabilities()
@@ -59,6 +60,7 @@ class MatchCoordinator(val plugin: SvoVelocityPlugin) {
         val before = view
         val after = snapshot()
         view = after
+        plugin.pictures.refresh(flow, presets.entries)
         val draft = after.draft ?: return
         if (draft.preset.mode == "extraction" || after.phase !in setOf(DRAFT, STARTING, IN_GAME)) return
         if (!before.synced || before.draft?.roster === draft.roster) return
@@ -84,9 +86,11 @@ class MatchCoordinator(val plugin: SvoVelocityPlugin) {
     fun start(listenEvents: Boolean = true) {
         check(!initialized)
         initialized = true
-        presets.install(presets.read(config))
+        presets.install(presets.read(config) { logger.warn("Preset artwork: {}", it) })
+        plugin.pictures.refresh(flow, presets.entries)
         if (listenEvents) subscribeEvents()
-        LobbyEndpoint(this).start()
+        lobbyEndpoint.start()
+        startVoiceSquads()
         scope.launch {
             var nextSync = 0L
             var nextCatalog = 0L
@@ -607,8 +611,8 @@ class MatchCoordinator(val plugin: SvoVelocityPlugin) {
             val record = store.load()
             if (record != null) {
                 flow.phase = record.phase
-                flow.draft = record.draft
-                flow.last = record.last
+                flow.draft = presets.restore(record.draft)
+                flow.last = presets.restore(record.last)
                 flow.previousTeams = record.previousTeams ?: record.last?.takeUnless { it.preset.mode == "extraction" }
                     ?.roster?.fighterTeams().orEmpty()
                 flow.offlineSince = record.offlineSince

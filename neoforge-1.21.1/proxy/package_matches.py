@@ -30,10 +30,16 @@ def inspect_jar(path, module):
         elif module == "proxy":
             check(json.loads(archive.read("velocity-plugin.json"))["version"] == proxy_version, path)
             check("ru/lavafrai/svogame/velocity/command/RosterListKt.class" in archive.namelist(), path)
-        markers = {"proxy": "velocity/match/MatchCoordinator", "game": "startup/SaveMapKt",
-                   "svocraft": "gameMod/shared/modes/ModeRulesKt", "svoruntime": "shared/models/match/LobbyRequest"}
-        if module in markers:
-            check(f"ru/lavafrai/svogame/{markers[module]}.class" in archive.namelist(), path)
+        markers = {
+            "proxy": ("velocity/match/MatchCoordinator", "velocity/match/PictureChannel", "shared/pictures/PictureWire"),
+            "game": ("startup/SaveMapKt",),
+            "svocraft": ("gameMod/shared/modes/ModeRulesKt", "gameMod/common/network/PicturePacket",
+                         "gameMod/common/client/lobby/PresetArtClient", "gameMod/common/client/lobby/render/PresetCardTexture"),
+            "svoruntime": ("shared/models/match/LobbyRequest", "shared/pictures/PictureWire", "shared/pictures/MotionFrames"),
+        }
+        names = set(archive.namelist())
+        for marker in markers.get(module, ()):
+            check(f"ru/lavafrai/svogame/{marker}.class" in names, f"{path}: {marker}")
     return path.read_bytes()
 
 
@@ -67,6 +73,14 @@ def collect():
         preset = json.loads(path.read_bytes())
         check(preset["mode"] in ("trigger", "ctf") and preset["teams"] > 0 and preset["map"], path)
         files[f"examples/proxy/presets/{path.name}"] = path.read_bytes()
+        for image, maximum in ((preset.get("image"), 2), ((preset.get("hover") or {}).get("file"), 4)):
+            if not image:
+                continue
+            directory = examples / "presets" / "images"
+            file = directory / image
+            check(file.name == image and file.parent == directory and not directory.is_symlink() and
+                  not file.is_symlink() and file.is_file() and 0 < file.stat().st_size <= maximum * 1024**2, file)
+            files[f"examples/proxy/presets/images/{image}"] = file.read_bytes()
     return files
 
 

@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="svolobby"
+version="1.0.3"
+displayName="SvoCraft / Лобби"
+description="Пункт сбора, голосование и выбор команды для SvoCraft."
+
+[[dependencies.svolobby]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.svolobby]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[mixins]]
+config="svolobby.mixins.json"

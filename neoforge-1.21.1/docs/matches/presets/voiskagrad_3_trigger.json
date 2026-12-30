@@ -1,8 +1,14 @@
 {
-  "name": "Войскаград · Trigger · 3 стороны",
+  "name": "Васькоград · Trigger · 3 стороны",
   "map": "voiskagrad_3",
   "mode": "trigger",
   "teams": 3,
+  "image": "voiskagrad_3_trigger.jpg",
+  "hover": {
+    "file": "vaskograd.mjpeg",
+    "durationMs": 1400,
+    "reverse": true
+  },
   "rules": {
     "preparationSeconds": 300,
     "timeoutSeconds": 7200,

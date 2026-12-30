@@ -1498,6 +1498,30 @@
             "M107 · РПК"
           ],
           "nbt": "{AttachmentId:\"tacz:scope_standard_8x\"}"
+        },
+        {
+          "id": "gp25",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Подствольник ГП-25",
+          "price": 1500,
+          "displayLore": [
+            "АК-74М · АК-12",
+            "Заряжен · 1 граната 40 мм"
+          ],
+          "nbt": "{AttachmentId:\"tacz_extras:gp25\",\"tacz_extras:underbarrel_loaded\":1b}"
+        },
+        {
+          "id": "m203",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Подствольник M203",
+          "price": 1500,
+          "displayLore": [
+            "M4A1 · M16A4 · Mk18 · URG-I",
+            "Заряжен · 1 граната 40 мм"
+          ],
+          "nbt": "{AttachmentId:\"tacz_extras:m203\",\"tacz_extras:underbarrel_loaded\":1b}"
         }
       ]
     },
@@ -1889,7 +1913,7 @@
           "type": "item",
           "item": "superbwarfare:blu_43_mine",
           "displayName": "Мина BLU-43",
-          "price": 350
+          "price": 200
         },
         {
           "id": "grenade_40mm",
@@ -1898,7 +1922,7 @@
           "displayName": "Граната 40 мм",
           "price": 375,
           "displayLore": [
-            "Гранатомёт M79"
+            "M79 · ГП-25 · M203"
           ]
         },
         {
@@ -2302,6 +2326,86 @@
       "iconNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:t_90a\",id:\"superbwarfare:container\"}}}",
       "placement": "right",
       "products": [
+        {
+          "id": "atv_4x4_blue",
+          "type": "entity",
+          "entityType": "aerosani:atv_4x4",
+          "filters": [
+            "team:blue"
+          ],
+          "spawnCategories": [
+            "ground_blue"
+          ],
+          "displayItem": "aerosani:atv_4x4",
+          "displayName": "Армейский квадроцикл 4×4",
+          "displayLore": [
+            "Лёгкая · 2 места · заряд 100%",
+            "Открытые места водителя и пассажира",
+            "Свободная стоянка базы"
+          ],
+          "price": 1500,
+          "grantNbt": "{Energy:1200000}"
+        },
+        {
+          "id": "atv_4x4_red",
+          "type": "entity",
+          "entityType": "aerosani:atv_4x4",
+          "filters": [
+            "team:red"
+          ],
+          "spawnCategories": [
+            "ground_red"
+          ],
+          "displayItem": "aerosani:atv_4x4",
+          "displayName": "Армейский квадроцикл 4×4",
+          "displayLore": [
+            "Лёгкая · 2 места · заряд 100%",
+            "Открытые места водителя и пассажира",
+            "Свободная стоянка базы"
+          ],
+          "price": 1500,
+          "grantNbt": "{Energy:1200000}"
+        },
+        {
+          "id": "atv_4x4_svo_attack",
+          "type": "entity",
+          "entityType": "aerosani:atv_4x4",
+          "filters": [
+            "team:svo_attack"
+          ],
+          "spawnCategories": [
+            "ground_red"
+          ],
+          "displayItem": "aerosani:atv_4x4",
+          "displayName": "Армейский квадроцикл 4×4",
+          "displayLore": [
+            "Лёгкая · 2 места · заряд 100%",
+            "Открытые места водителя и пассажира",
+            "Свободная стоянка базы"
+          ],
+          "price": 1500,
+          "grantNbt": "{Energy:1200000}"
+        },
+        {
+          "id": "atv_4x4_svo_defence",
+          "type": "entity",
+          "entityType": "aerosani:atv_4x4",
+          "filters": [
+            "team:svo_defence"
+          ],
+          "spawnCategories": [
+            "ground_blue"
+          ],
+          "displayItem": "aerosani:atv_4x4",
+          "displayName": "Армейский квадроцикл 4×4",
+          "displayLore": [
+            "Лёгкая · 2 места · заряд 100%",
+            "Открытые места водителя и пассажира",
+            "Свободная стоянка базы"
+          ],
+          "price": 1500,
+          "grantNbt": "{Energy:1200000}"
+        },
         {
           "id": "sodayo_pick_up_blue",
           "type": "entity",

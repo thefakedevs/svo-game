@@ -22,6 +22,8 @@ private fun rotate(roster: MatchRoster) = triggerDraft(roster).rotate().roster
 private fun boot(roster: MatchRoster) = triggerDraft(roster).boot(UUID.randomUUID(), testCatalog)
 
 fun main() {
+    testVoiceSquads()
+    testPresetPictures()
     testPublicFlow()
     testMenu()
     testBalance()

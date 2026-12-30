@@ -4,8 +4,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import ru.lavafrai.svogame.shared.models.configs.SvoVelocityConfig
 import ru.lavafrai.svogame.shared.models.match.*
+import kotlinx.serialization.Transient
+import ru.lavafrai.svogame.shared.pictures.PresetPicture
+import ru.lavafrai.svogame.shared.pictures.PictureWire
 import java.nio.file.*
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+
+@Serializable
+data class HoverClip(val file: String, val durationMs: Int = 1400, val reverse: Boolean = false)
 
 @Serializable
 data class Preset(
@@ -14,8 +20,16 @@ data class Preset(
     val mode: String,
     val teams: Int,
     val rules: JsonObject = JsonObject(emptyMap()),
+    val image: String? = null,
+    val hover: HoverClip? = null,
+    @Transient val picture: PresetPicture? = null,
+    @Transient val clip: PresetPicture? = null,
 ) {
-    fun option(id: String) = VoteOption(id, name, mode, map, teams, rules)
+    fun option(id: String) = VoteOption(id, name, mode, map, teams, rules, picture?.hash(),
+        clip?.let { HoverImage(it.hash(), checkNotNull(hover).durationMs, hover.reverse) })
+
+    fun withVisuals(other: Preset?) = copy(image = other?.image, picture = other?.picture,
+        hover = other?.hover, clip = other?.clip)
 
     fun descriptor(catalog: EventServerCapabilities): GameModeDescriptor {
         require(catalog.runtimeEnabled) { "Игровой сервер пока не опубликовал режимы" }
@@ -56,8 +70,38 @@ class PresetStore(private val directory: Path = Path.of("presets")) {
         return directory.resolve("$id.json")
     }
 
-    fun read(config: SvoVelocityConfig): Map<String, Preset> {
+    private fun attach(id: String, preset: Preset, loaded: MutableMap<String, PresetPicture>): Preset {
+        require(preset.hover == null || preset.image != null && preset.hover.durationMs in 200..5000) {
+            "$id.json: для hover нужны image и durationMs от 200 до 5000"
+        }
+        val file = preset.image ?: return preset.withVisuals(null)
+        require(PictureWire.validId(id)) { "Слишком длинный ID пресета с картинкой: $id" }
+        fun load(name: String, motion: Boolean): PresetPicture {
+            val key = (if (motion) "clip:" else "image:") + name
+            return loaded.getOrPut(key) {
+                val previous = entries.values.firstNotNullOfOrNull { old ->
+                    if (motion) old.clip.takeIf { old.hover?.file == name }
+                    else old.picture.takeIf { old.image == name }
+                }
+                runCatching { PresetPicture.load(directory.resolve("images"), name, motion, previous) }
+                    .getOrElse { error("$id.json: проверьте presets/images/$name (${it.message})") }
+            }
+        }
+        return preset.copy(picture = load(file, false), clip = preset.hover?.let { load(it.file, true) })
+    }
+
+    /** Redis stores the preset reference, never pixels. Don't apply another map's picture after recovery. */
+    fun restore(draft: Draft?): Draft? {
+        val current = entries[draft?.source ?: return draft] ?: return draft
+        fun restore(value: Preset) = if (current.map == value.map && current.mode == value.mode)
+            value.withVisuals(current) else value.withVisuals(null)
+        return draft.copy(preset = restore(draft.preset), initial = restore(draft.initial))
+    }
+
+    /** At startup a missing optional asset must not block a match. Reload stays strictly atomic. */
+    fun read(config: SvoVelocityConfig, startupWarning: ((String) -> Unit)? = null): Map<String, Preset> {
         Files.createDirectories(directory)
+        val loaded = mutableMapOf<String, PresetPicture>()
         val rows = Files.newDirectoryStream(directory, "*.json").use { files ->
             files.associate { file ->
                 val id = file.fileName.toString().removeSuffix(".json")
@@ -67,7 +111,15 @@ class PresetStore(private val directory: Path = Path.of("presets")) {
                 require(preset.name.isNotBlank() && preset.map.isNotBlank() && preset.mode.isNotBlank() && preset.teams > 0) {
                     "Проверьте поля $id.json"
                 }
-                id to preset
+                val candidate = try {
+                    attach(id, preset, loaded)
+                } catch (e: Exception) {
+                    if (startupWarning == null) throw e
+                    startupWarning(e.message ?: "Не удалось открыть изображение $id")
+                    val still = runCatching { attach(id, preset.copy(hover = null), loaded).picture }.getOrNull()
+                    preset.copy(picture = still, clip = null)
+                }
+                id to candidate
             }
         }.toSortedMap()
         config.voting.presets.forEach { id ->
@@ -84,12 +136,13 @@ class PresetStore(private val directory: Path = Path.of("presets")) {
         require(overwrite == (id in entries) && overwrite == Files.exists(target, NOFOLLOW_LINKS)) {
             if (overwrite) "Нет пресета $id" else "Пресет $id уже существует"
         }
+        val installed = attach(id, preset, mutableMapOf())
         val tmp = Files.createTempFile(directory, ".save-", ".tmp")
         try {
             Files.writeString(tmp, format.encodeToString(Preset.serializer(), preset))
             if (overwrite) Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             else Files.move(tmp, target)
-            entries = (entries + (id to preset)).toSortedMap()
+            entries = (entries + (id to installed)).toSortedMap()
         } finally { Files.deleteIfExists(tmp) }
     }
 

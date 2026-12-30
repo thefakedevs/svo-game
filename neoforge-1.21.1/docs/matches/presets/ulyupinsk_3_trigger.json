@@ -1,7 +1,13 @@
 {
-  "name": "Улюпинск · Trigger · 3 стороны",
+  "name": "Урюпинск · Trigger · 3 стороны",
   "map": "ulyupinsk_3",
   "mode": "trigger",
   "teams": 3,
+  "image": "ulyupinsk_3_trigger.jpg",
+  "hover": {
+    "file": "school.mjpeg",
+    "durationMs": 1400,
+    "reverse": true
+  },
   "rules": {}
 }

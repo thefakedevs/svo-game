@@ -219,16 +219,17 @@ object TriggerProbe {
             Phase.PREPARE -> {
                 val zone = checkNotNull((runtime.state as GameServerState.InGame).mapZone)
                 check(zone.areaX == zone.triggerX && zone.areaZ == zone.triggerZ)
-                check(!TriggerMode.inBattle() && balance() == 0)
+                check(!TriggerMode.inBattle())
+                if (elapsed >= 20) check(balance() == 1000)
                 if (++elapsed == 10) TriggerEquipmentTest.run(p, runtime.getOngoingGameOrNull()!!.mapInfo)
                 if (elapsed >= 128 && prepShot) {
                     println("SUITE PASS trigger-prepare")
                     command("svotrigger skipprep")
                     check(TriggerMode.inBattle())
                     MatchTest.frag(p, ally, true)
-                    check(balance() == -20000 && balance(ally) == 20000)
+                    check(balance() == -19000 && balance(ally) == 20000)
                     MatchTest.frag(p, enemy, false)
-                    check(balance() == 10000)
+                    check(balance() == 11000)
                     elapsed = 0
                     phase = Phase.BATTLE
                 }
@@ -248,12 +249,12 @@ object TriggerProbe {
                 if (t == 415) {
                     check(itemMapSeen) { "item unavailable while hotkey disabled" }
                     server.gameRules.getRule(CommonMapGameRules.MAP_HOTKEY).set(true, server)
-                    check(balance() == 12000) { "first interval ${balance()}" }
+                    check(balance() == 13000) { "first interval ${balance()}" }
                     tp(if (zone.triggerX > 0.0) -83.0 else 83.0)
                 }
                 if (t == 612) tp(zone.triggerX, zone.triggerZ)
                 if (t == 820) {
-                    check(balance() == 12200) { "mixed interval ${balance()}" }
+                    check(balance() == 13200) { "mixed interval ${balance()}" }
                     println("SUITE PASS trigger-money")
                     val pos = p.position()
                     p.health = 14f

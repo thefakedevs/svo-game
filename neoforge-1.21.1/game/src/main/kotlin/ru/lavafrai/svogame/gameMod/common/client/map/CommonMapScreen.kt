@@ -295,8 +295,9 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             when {
                 ownVehicle(it.marker) -> 0
                 state.isOwnMarker(it.marker) -> 1
-                it.marker.type == CommonMapMarkerType.VEHICLE -> 2
-                else -> 3
+                it.marker.type == CommonMapMarkerType.WOUNDED -> 2
+                it.marker.type == CommonMapMarkerType.VEHICLE -> 3
+                else -> 4
             }
         }
         val hovered = points.minByOrNull { hypot((mx - it.x).toDouble(), (my - it.y).toDouble()) }
@@ -309,7 +310,7 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             val px = view.x(player.x).roundToInt()
             val py = view.y(player.z).roundToInt()
             symbols.player(g, px, py, player.yRot)
-            occupied += Rect(px - 8, py - 8, 16, 16)
+            occupied += Rect(px - 10, py - 10, 20, 20)
         }
         drawLimitNotes(g, occupied)
         // Keep labels clear of the flag, other names and all unit symbols. Hover reveals a crowded name.
@@ -326,8 +327,8 @@ class CommonMapScreen() : Screen(Component.translatable("item.svocraft.map")) {
             } ?: continue
             occupied += box
             g.fill(box.x, box.y, box.x + w, box.y + box.h, symbols.fade(0xdf08121b.toInt(), alpha))
-            val color = if (marker.type == CommonMapMarkerType.PLAYER_MARKER && !state.isOwnMarker(marker))
-                symbols.accent else symbols.labelColor(marker.side)
+            val color = if (marker.type == CommonMapMarkerType.PLAYER_MARKER)
+                symbols.pinColor(marker.side, state.isOwnMarker(marker)) else symbols.labelColor(marker.side)
             // Font.adjustColor interprets alpha values below 4 as opaque.
             if (alpha >= 4) g.drawString(font, name, box.x + 3, box.y + 2, symbols.fade(color, alpha), false)
         }

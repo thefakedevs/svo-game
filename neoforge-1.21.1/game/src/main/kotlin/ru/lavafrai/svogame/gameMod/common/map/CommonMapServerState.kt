@@ -39,6 +39,10 @@ object CommonMapServerState {
     private fun hotkeyEnabled(server: MinecraftServer, match: MapMatch) =
         match.state != null && server.overworld().gameRules.getBoolean(CommonMapGameRules.MAP_HOTKEY)
 
+    internal fun quickPinAllowed(player: ServerPlayer, match: MapMatch) =
+        hotkeyEnabled(player.server, match) || player.mainHandItem.item is CommonMapItem ||
+            player.offhandItem.item is CommonMapItem
+
     fun openByHotkey(player: ServerPlayer) {
         val server = player.server
         val last = lastHotkey[player.uuid]
@@ -154,6 +158,7 @@ object CommonMapServerState {
 
     fun clearPlayer(player: ServerPlayer) {
         close(player)
+        CompassServer.clearPlayer(player.uuid)
         MapTeleportServer.forget(player.uuid)
         lastImage.remove(player.uuid)
         lastHotkey.remove(player.uuid)
@@ -162,6 +167,7 @@ object CommonMapServerState {
     }
 
     fun clearAll() {
+        CompassServer.clear()
         MapTeleportServer.clear()
         MapImageTransfers.clear()
         sessions.clear()
@@ -185,12 +191,15 @@ object CommonMapServerState {
 
     fun refreshMarkersForAll(server: MinecraftServer, force: Boolean = false) {
         dirty = false
-        if (sessions.isEmpty() && pins.isEmpty) return
-        refresh(server, force = force)
+        val match = MapMatch.current(server)
+        if (sessions.isEmpty() && pins.isEmpty && match.state == null && !CompassServer.active) return
+        refresh(server, force = force, match = match)
     }
 
-    private fun refresh(server: MinecraftServer, only: ServerPlayer? = null, force: Boolean = false) {
-        val match = MapMatch.current(server)
+    private fun refresh(
+        server: MinecraftServer, only: ServerPlayer? = null, force: Boolean = false,
+        match: MapMatch = MapMatch.current(server),
+    ) {
         if (match.gameId != lastMatch) {
             for ((id, session) in sessions) {
                 server.playerList.getPlayer(id)?.let { MapTeleportServer.revoke(it, session.teleport) }
@@ -201,11 +210,15 @@ object CommonMapServerState {
         }
         val metadata = metadata(server)
         val policy = CommonMapGameRules.policy(server, match.mode)
-        val view = pins.snapshot(server, server.playerList.players, metadata, policy)
+        val view = pins.snapshot(server, server.playerList.players, metadata, policy, match, sessions.isNotEmpty())
         val objectives = match.state?.let { match.layer.points(it, metadata.dimension) }.orEmpty().map {
             MapMarkerDto(it.type, it.id, it.name, it.x, it.y, it.z, it.active)
         }
         val zone = match.state?.let { match.layer.zone(it, metadata.dimension) }
+        if (only == null && (match.state != null || CompassServer.active)) {
+            CompassServer.sync(server, match, metadata.dimension, view, zone, objectives)
+        }
+        if (sessions.isEmpty()) return
         val projection = MapLimitProjection(match.state, metadata.dimension)
         val iterator = sessions.iterator()
         while (iterator.hasNext()) {

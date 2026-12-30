@@ -24,8 +24,7 @@
       "voiskagrad_2_trigger",
       "voiskagrad_3_trigger",
       "ulyupinsk_2_trigger",
-      "ulyupinsk_3_trigger",
-      "svo_void_ctf"
+      "ulyupinsk_3_trigger"
     ]
   },
   "timeouts": {

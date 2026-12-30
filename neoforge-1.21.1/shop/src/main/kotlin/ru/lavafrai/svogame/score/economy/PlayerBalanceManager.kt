@@ -18,9 +18,22 @@ data class BalanceChangeContext(
 
 class PlayerBalanceManager: SavedData() {
     private val balances = HashMap<UUID, Int>()
+    private val lastStartBonus = HashMap<UUID, UUID>()
 
     fun getBalance(player: UUID): Int {
         return balances.getOrDefault(player, 0)
+    }
+
+    internal fun grantStartBonus(player: UUID, matchId: UUID): Int {
+        if (lastStartBonus.put(player, matchId) == matchId) return 0
+        setDirty()
+        val amount = minOf(1_000L, Int.MAX_VALUE.toLong() - getBalance(player)).toInt()
+        addBalance(player, amount, BalanceChangeContext(
+            reason = "start_bonus",
+            actorId = player.toString(),
+            metadata = mapOf("matchId" to matchId.toString()),
+        ))
+        return amount
     }
 
     fun setBalance(player: UUID, amount: Int, context: BalanceChangeContext? = null) {
@@ -72,6 +85,9 @@ class PlayerBalanceManager: SavedData() {
             balancesTag.putInt(uuid.toString(), balance)
         }
         tag.put("balances", balancesTag)
+        val startBonusTag = CompoundTag()
+        lastStartBonus.forEach { (player, match) -> startBonusTag.putUUID(player.toString(), match) }
+        tag.put("lastStartBonus", startBonusTag)
         return tag
     }
 
@@ -84,6 +100,13 @@ class PlayerBalanceManager: SavedData() {
                     data.balances[UUID.fromString(key)] = balancesTag.getInt(key)
                 } catch (@Suppress("UNUSED_PARAMETER") e: Exception) {
                     // Ignore invalid UUIDs
+                }
+            }
+            val startBonusTag = tag.getCompound("lastStartBonus")
+            for (key in startBonusTag.allKeys) {
+                val player = runCatching { UUID.fromString(key) }.getOrNull()
+                if (player != null && startBonusTag.hasUUID(key)) {
+                    data.lastStartBonus[player] = startBonusTag.getUUID(key)
                 }
             }
             return data

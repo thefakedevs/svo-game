@@ -162,7 +162,8 @@ internal object ShopTooltipProbe {
         when (pageStep++) {
             0 -> {
                 check(tab.id == "guns" && tab.pageCount == 1 && tab.totalEntries == 27)
-                check(view.tabs.size == 10 && view.tabs.sumOf { it.totalEntries } == 185)
+                check(view.tabs.size == 11 && view.tabs.last().id == "svoshop:loadouts")
+                check(view.tabs.sumOf { it.totalEntries } == 188)
                 fun icon(id: String) = view.tabs.single { it.id == id }.icon
                 check(icon("guns").get(DataComponents.CUSTOM_DATA)!!.copyTag().getString("GunId") == "tacz:ak74m")
                 check(icon("mods").get(DataComponents.CUSTOM_DATA)!!.copyTag().getString("AttachmentId") == "tacz:scope_acog_ta31")
@@ -205,9 +206,9 @@ internal object ShopTooltipProbe {
                 click(screen, screen.guiLeft + 190.0, screen.guiTop + 78.0, 0)
             }
             6 -> {
-                check(tab.id == "vehicles" && tab.totalEntries == 10 && tab.pageCount == 1)
+                check(tab.id == "vehicles" && tab.totalEntries == 11 && tab.pageCount == 1)
                 shot("vehicles")
-                println("SUITE PASS shop 185 offers, 3 tab icons, 27+6, wheel, arrows, loading, cursor, balance")
+                println("SUITE PASS shop 188 offers, loadouts, 3 tab icons, 27+6, wheel, arrows, loading, cursor, balance")
                 println("SUITE DONE shop tooltips")
                 mc.stop()
             }

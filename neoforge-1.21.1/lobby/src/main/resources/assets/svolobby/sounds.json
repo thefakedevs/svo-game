@@ -1,0 +1,14 @@
+{
+  "call": {
+    "subtitle": "subtitle.svolobby.call",
+    "sounds": [
+      "svolobby:call"
+    ]
+  },
+  "start": {
+    "subtitle": "subtitle.svolobby.start",
+    "sounds": [
+      "svolobby:start"
+    ]
+  }
+}
