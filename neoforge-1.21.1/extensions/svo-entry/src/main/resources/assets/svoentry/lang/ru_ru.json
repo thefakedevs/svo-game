@@ -3,5 +3,6 @@
   "svoentry.reconnect": "Повторить вход",
   "svoentry.pending": "Подключение к SvoCraft…",
   "svoentry.blocked": "Сетевая игра недоступна для этой учётной записи.",
-  "svoentry.quit": "Закрыть игру"
+  "svoentry.quit": "Закрыть игру",
+  "svoentry.replays": "Реплеи"
 }

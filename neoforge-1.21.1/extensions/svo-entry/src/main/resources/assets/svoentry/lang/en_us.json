@@ -3,5 +3,6 @@
   "svoentry.reconnect": "Reconnect",
   "svoentry.pending": "Connecting to SvoCraft…",
   "svoentry.blocked": "Multiplayer is unavailable for this account.",
-  "svoentry.quit": "Quit game"
+  "svoentry.quit": "Quit game",
+  "svoentry.replays": "Replays"
 }

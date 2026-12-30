@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DirectJoinServerScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
@@ -81,14 +82,24 @@ public final class SvoEntry {
         }
         if (!(screen instanceof DisconnectedScreen || screen instanceof PauseScreen)) return;
         // Do not touch the disconnect reason, report links or any other mod's buttons.
+        if (screen instanceof PauseScreen) {
+            Button bottom = null;
+            for (var listener : List.copyOf(event.getListenersList())) {
+                if (!(listener instanceof Button old)) continue;
+                if (old.getMessage().equals(CommonComponents.GUI_DISCONNECT)) {
+                    event.removeListener(old);
+                    bottom = quit(old, 0);
+                    event.addListener(bottom);
+                    break;
+                }
+                if (isReturnToMenu(old.getMessage())) bottom = old;
+            }
+            if (bottom != null) addReplayButton(event, screen, bottom);
+            return;
+        }
         for (var listener : List.copyOf(event.getListenersList())) {
             if (!(listener instanceof Button old)) continue;
-            if (screen instanceof PauseScreen && old.getMessage().equals(CommonComponents.GUI_DISCONNECT)) {
-                event.removeListener(old);
-                event.addListener(quit(old, 0));
-                return;
-            }
-            if (screen instanceof DisconnectedScreen && isBackButton(old.getMessage())) {
+            if (isBackButton(old.getMessage())) {
                 int half = (old.getWidth() - 4) / 2;
                 event.removeListener(old);
                 var retry = new RowButton(old, 0, half, "svoentry.reconnect",
@@ -101,6 +112,15 @@ public final class SvoEntry {
         }
     }
 
+    private static void addReplayButton(ScreenEvent.Init.Post event, Screen screen, Button anchor) {
+        var selectScreen = FlashbackReplays.selectScreenClass();
+        if (selectScreen == null) return;
+        int top = anchor.getY() + anchor.getHeight() + 4;
+        if (top + anchor.getHeight() > screen.height) return;
+        event.addListener(new RowButton(anchor, 0, top - anchor.getY(), anchor.getWidth(), "svoentry.replays",
+                button -> FlashbackReplays.open(screen, selectScreen)));
+    }
+
     private static Button quit(Button row, int offset) {
         return new RowButton(row, offset, row.getWidth() - offset, "svoentry.quit",
                 button -> Minecraft.getInstance().stop());
@@ -111,16 +131,27 @@ public final class SvoEntry {
     private static final class RowButton extends Button {
         private final Button row;
         private final int offset;
+        private final int verticalOffset;
 
         RowButton(Button row, int offset, int width, String key, OnPress action) {
-            super(row.getX() + offset, row.getY(), width, row.getHeight(),
+            this(row, offset, 0, width, key, action);
+        }
+
+        RowButton(Button row, int offset, int verticalOffset, int width, String key, OnPress action) {
+            super(row.getX() + offset, row.getY() + verticalOffset, width, row.getHeight(),
                     Component.translatable(key), action, DEFAULT_NARRATION);
             this.row = row;
             this.offset = offset;
+            this.verticalOffset = verticalOffset;
         }
 
         @Override public int getX() { return row.getX() + offset; }
-        @Override public int getY() { return row.getY(); }
+        @Override public int getY() { return row.getY() + verticalOffset; }
+    }
+
+    private static boolean isReturnToMenu(Component text) {
+        return text.getContents() instanceof TranslatableContents translation
+                && "menu.returnToMenu".equals(translation.getKey());
     }
 
     private static boolean isBackButton(Component text) {
