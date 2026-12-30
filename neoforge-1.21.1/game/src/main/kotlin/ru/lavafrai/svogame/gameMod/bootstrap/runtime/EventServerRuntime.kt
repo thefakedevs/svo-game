@@ -70,6 +70,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent
 import ru.lavafrai.svogame.gameMod.common.bounds.MatchBoundary
 import ru.lavafrai.svogame.gameMod.common.bounds.preparing
 import ru.lavafrai.svogame.gameMod.trigger.TriggerMatch
+import ru.lavafrai.svogame.gameMod.common.replay.MatchReplayRecording
 import ru.lavafrai.svogame.shared.models.match.MatchResult
 import ru.lavafrai.svogame.shared.models.match.TriggerSides
 import ru.lavafrai.svogame.shared.models.match.*
@@ -112,6 +113,7 @@ class EventServerRuntime(
     val notification by inject<ServerNotificationGateway>()
 
     private val boundary by lazy { MatchBoundary(server, config, logger, returnToSpawn = ::teleportPlayerToSpawn) }
+    private val matchReplay = MatchReplayRecording(server, logger)
     private var trigger: TriggerMatch? = null
     private var preparedSpec: ru.lavafrai.svogame.shared.models.match.MatchBootSpec? = null
     val currentTrigger: TriggerMatch? get() = trigger
@@ -136,7 +138,7 @@ class EventServerRuntime(
             logger = logger,
             currentState = { state },
             announceOutcome = ::announceMatchOutcome,
-            beforeTransitionToIdle = {},
+            beforeTransitionToIdle = { matchReplay.stop() },
             postGameEnded = { game, winner -> NeoForge.EVENT_BUS.post(GameEndedEvent(game, winner)) },
             transitionToIdle = { turnState(GameServerState.Idle) },
             respondGameFinished = network::respondGameFinished,
@@ -244,6 +246,7 @@ class EventServerRuntime(
                     restored.updateMap(loadedState)
                 }
                 NeoForge.EVENT_BUS.post(GameResumedEvent(loadedState.game))
+                matchReplay.start(loadedState.game)
                 scheduleJobsForCurrentState()
             }
             else -> Unit
@@ -599,6 +602,11 @@ class EventServerRuntime(
     private fun turnState(nextState: GameServerState) {
         val previous = if (isStateInitialized()) this.state as? GameServerState.InGame else null
         val state = lifecycle.transition(nextState) { it }
+        if (state is GameServerState.InGame) {
+            if (previous?.game?.gameId != state.game.gameId) matchReplay.start(state.game)
+        } else {
+            matchReplay.stop()
+        }
         if (state is GameServerState.InGame && previous != null && previous.game.gameId == state.game.gameId &&
             state.game.result == null && previous.preparing() && !state.preparing()) {
             boundary.endPreparation(state)
@@ -642,6 +650,7 @@ class EventServerRuntime(
     @SubscribeEvent
     fun onServerStopping(event: ServerStoppingEvent) {
         if (event.server !== server) return
+        matchReplay.stop()
         trigger?.let {
             saveTrigger(it, flush = true)
             it.close()
@@ -676,6 +685,7 @@ class EventServerRuntime(
         if (current != null && ActiveModeGuard.usesWorldProtection()) boundary.tick(current)
         else if (boundary.hasWarnings()) boundary.clear()
         if (current == null) return
+        matchReplay.tick()
         when (current.game.modeId) {
             GameModeIds.TRIGGER -> {
                 val session = checkNotNull(trigger)
