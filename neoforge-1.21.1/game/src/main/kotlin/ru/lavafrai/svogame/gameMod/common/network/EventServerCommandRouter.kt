@@ -21,6 +21,11 @@ class EventServerCommandRouter(
         val voiceSquads: (EventServerCommand.UpdateVoiceSquads) -> Unit,
         val cancelTrigger: (EventServerCommand.CancelTrigger) -> Unit,
         val editStop: (EventServerCommand.EditStop) -> Unit,
+        val captureReportRecording: (EventServerCommand.CaptureReportRecording) -> Unit,
+        val lookupReportRecording: (EventServerCommand.LookupReportRecording) -> Unit,
+        val markReportRecording: (EventServerCommand.MarkReportRecording) -> Unit,
+        val abandonReportRecording: (EventServerCommand.AbandonReportRecording) -> Unit,
+        val exportReportRecording: (EventServerCommand.ExportReportRecording) -> Unit,
     )
 
     fun start(): Job = scope.launch {
@@ -33,6 +38,11 @@ class EventServerCommandRouter(
                     is EventServerCommand.UpdateVoiceSquads -> handlers.voiceSquads(event)
                     is EventServerCommand.CancelTrigger -> handlers.cancelTrigger(event)
                     is EventServerCommand.EditStop -> handlers.editStop(event)
+                    is EventServerCommand.CaptureReportRecording -> handlers.captureReportRecording(event)
+                    is EventServerCommand.LookupReportRecording -> handlers.lookupReportRecording(event)
+                    is EventServerCommand.MarkReportRecording -> handlers.markReportRecording(event)
+                    is EventServerCommand.AbandonReportRecording -> handlers.abandonReportRecording(event)
+                    is EventServerCommand.ExportReportRecording -> handlers.exportReportRecording(event)
                 }
             } catch (e: CancellationException) {
                 throw e

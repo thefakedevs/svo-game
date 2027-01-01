@@ -4,6 +4,7 @@ configurations {
     serialization { transitive = false }
     bundled
     proxyLibs
+    proxyProvided
 }
 dependencies {
     compiler 'org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21'
@@ -11,12 +12,15 @@ dependencies {
     bundled 'io.insert-koin:koin-core-jvm:3.5.6'
     bundled 'io.ktor:ktor-client-cio-jvm:2.3.12'
     bundled 'org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.6.0'
+    bundled 'com.squareup.okhttp3:okhttp:4.12.0'
     bundled 'redis.clients:jedis:5.1.0'
     proxyLibs 'com.squareup.okhttp3:okhttp:4.12.0'
+    proxyProvided 'net.luckperms:api:5.5'
 }
 tasks.register('prepareDeps', Copy) {
     into layout.buildDirectory.dir('deps')
     from(configurations.proxyLibs) { into 'proxy'; include 'okhttp-*.jar','okio-jvm-*.jar' }
+    from(configurations.proxyProvided) { into 'proxy' }
     from(configurations.compiler) { into 'compiler' }
     from(configurations.serialization) { into 'plugin' }
     from(configurations.bundled) {

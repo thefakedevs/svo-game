@@ -13,6 +13,8 @@ from mod_artifacts import prepare_jar, proxy_jar
 build = root / 'build'
 deps = build / 'deps'
 source = root / 'proxy/src/main'
+lm_api = root.parents[1] / 'LM/stage0-artifacts/0.5-api/LittleMiceControllerApi-1.0.0.jar'
+neoplay_api = root.parents[1] / 'Neoplay/stage-4a-artifacts/neoplay-0.0.7-1.21.1-neoforge-svo.5-all.jar'
 
 
 def require_file(path):
@@ -60,12 +62,25 @@ def package(classes, libs, startup=False):
                     services.setdefault(name, []).extend(archive.read(name).splitlines())
                 elif name not in files:
                     files[name] = archive.read(name)
+    if not startup:
+        # API 0.5 requires the JDK-only client wrapper in the consumer JAR, but never the controller.
+        with ZipFile(require_file(lm_api)) as archive:
+            for name in archive.namelist():
+                if name.startswith('dev/baechka/littlemiceclient/') and name.endswith('.class'):
+                    files[name] = archive.read(name)
     for name, entries in services.items():
         files[name] = b'\n'.join(dict.fromkeys(entries))+b'\n'
     if startup:
         files['META-INF/MANIFEST.MF'] = b'Manifest-Version: 1.0\r\nMain-Class: ru.lavafrai.svogame.startup.PrepareMapKt\r\n\r\n'
     else:
         assert 'velocity-plugin.json' in files
+        wrapper_classes = {
+            'dev/baechka/littlemiceclient/LittleMiceClient.class',
+            'dev/baechka/littlemiceclient/ReportResult.class',
+            'dev/baechka/littlemiceclient/ReportResult$Status.class',
+        }
+        assert wrapper_classes <= files.keys()
+        assert not any(k.startswith('dev/baechka/littlemicecontroller/') for k in files)
     assert not any('/gameMod/' in k or '/test/' in k or k.startswith('net/minecraft/') for k in files)
     with ZipFile(out.with_suffix('.tmp'), 'w', compression=ZIP_DEFLATED) as jar:
         for name, data in sorted(files.items()):
@@ -79,9 +94,12 @@ if __name__ == '__main__':
     args.add_argument('--startup', action='store_true', help='Build the pre-start map preparation utility')
     args.add_argument('--test', action='store_true')
     args.add_argument('--integration', action='store_true', help="Compile a driver for test/verify-trigger-proxy.py")
+    args.add_argument('--stage6-archive', action='store_true',
+                      help="Run the opt-in Stage 6 B6 archive transport driver")
     args.add_argument('--velocity4', action='store_true',
                       help='Build against Velocity 4 and MiniPlaceholders 3 in build/deps/velocity4')
     ns = args.parse_args()
+    stage6_archive = ns.stage6_archive
     if ns.velocity4:
         build = build / 'velocity4'
         build.mkdir(exist_ok=True)
@@ -90,6 +108,7 @@ if __name__ == '__main__':
     plugin, = (deps/'plugin').glob('*.jar')
     libraries = list(jars())
     sources = [source/'kotlin', root/'runtime/src/main/kotlin/ru/lavafrai/svogame/shared']
+    test_files = []
     if ns.startup:
         out = build/prepare_jar
         libraries = [f for f in libraries if f.name.startswith(('kotlin-stdlib-', 'kotlinx-serialization-', 'kotlinx-datetime-'))]
@@ -99,19 +118,27 @@ if __name__ == '__main__':
         api = deps / ('velocity4' if ns.velocity4 else 'velocity')
         mini = '3.2.0' if ns.velocity4 else '2.2.4'
         provided = [require_file(deps/'compiler/annotations-13.0.jar'), require_file(api/'velocity.jar'),
-                    require_file(api/f'plugins/MiniPlaceholders-Velocity-{mini}.jar')]
+                    require_file(api/f'plugins/MiniPlaceholders-Velocity-{mini}.jar'),
+                    require_file(cached('net.luckperms', 'api', '5.5')),
+                    require_file(lm_api)]
         cp = os.pathsep.join(map(str, provided + libraries))
         if ns.integration:
             cp = str(require_file(out)) + os.pathsep + cp
             sources = [root/'proxy/src/integration/kotlin']
-        elif ns.test:
+        elif ns.test or stage6_archive:
             sources.append(root/'proxy/src/test/kotlin')
+            test_files = [
+                root/'game/src/main/kotlin/ru/lavafrai/svogame/gameMod/common/replay/ReportArchiveClient.kt',
+                root/'game/src/main/kotlin/ru/lavafrai/svogame/gameMod/common/replay/ReportArchiveWorker.kt',
+            ]
+            provided.append(require_file(neoplay_api))
+            cp = os.pathsep.join(map(str, provided + libraries))
     with tempfile.TemporaryDirectory(dir=build, prefix='velocity-') as stage:
         if not (ns.startup or ns.integration):
             # Identical picture framing on Velocity and NeoForge. No client classes in the plugin.
             picture_dir = root/'runtime/src/main/java/ru/lavafrai/svogame/shared/pictures'
             java = list(sorted(picture_dir.glob('*.java')))
-            if ns.test:
+            if ns.test or stage6_archive:
                 java.extend(sorted((root/'game/src/main/java/ru/lavafrai/svogame/gameMod/common/client/lobby').glob('*.java')))
             sp.run(['javac', '-proc:none', '--release', '21', '-encoding', 'UTF-8', '-d', stage, *map(str, java)], check=True)
             cp = stage + os.pathsep + cp
@@ -121,15 +148,29 @@ if __name__ == '__main__':
                  '-classpath', cp, '-d', stage]
         flags += [str(file) for folder in sources for file in sorted(folder.rglob('*.kt'))
                   if not (ns.startup and file.parent.name == 'redis')]
+        flags += [str(file) for file in test_files]
         argfile = Path(stage)/'velocity.args'
         argfile.write_text('\n'.join('"'+arg.replace('\\','/')+'"' for arg in flags), encoding='utf-8')
         sp.run(['java','-XX:ActiveProcessorCount=4','-Xmx1500m','@'+str(argfile)],check=True)
         argfile.unlink()
-        if ns.integration:
+        if stage6_archive:
+            test_cp = stage+os.pathsep+cp
+            sp.run(['java', '-Djava.awt.headless=true', '-cp', test_cp,
+                    'dev.svocraft.test.Stage6ReportArchiveDriverKt'], check=True, cwd=stage)
+        elif ns.integration:
             sp.run(['jar','--create','--file',str(build/'velocity-driver.jar'),'-C',stage,'.'],check=True)
         elif ns.test:
+            test_cp = stage+os.pathsep+cp
             sp.run(['java', '-Djava.awt.headless=true', '-Dsvo.match.examples='+str(root/'docs/matches'),
-                    '-cp', stage+os.pathsep+cp, 'dev.svocraft.test.TriggerLobbyTestKt'], check=True, cwd=stage)
+                    '-cp', test_cp, 'dev.svocraft.test.TriggerLobbyTestKt'], check=True, cwd=stage)
+            without_luckperms = os.pathsep.join(entry for entry in test_cp.split(os.pathsep)
+                                                if Path(entry).name != 'api-5.5.jar')
+            sp.run(['java', '-Djava.awt.headless=true', '-cp', without_luckperms,
+                    'dev.svocraft.test.ReportLinkageTestKt'], check=True, cwd=stage)
+            without_neoplay = os.pathsep.join(entry for entry in test_cp.split(os.pathsep)
+                                              if Path(entry).name != neoplay_api.name)
+            sp.run(['java', '-Djava.awt.headless=true', '-cp', without_neoplay,
+                    'dev.svocraft.test.ReportArchiveLinkageTestKt'], check=True, cwd=stage)
             if ns.velocity4 and os.environ.get('SVO_PROXY_JAVA'):
                 sp.run([os.environ['SVO_PROXY_JAVA'], '-Djava.awt.headless=true',
                         '-Dsvo.match.examples='+str(root/'docs/matches'), '-cp', stage+os.pathsep+cp,

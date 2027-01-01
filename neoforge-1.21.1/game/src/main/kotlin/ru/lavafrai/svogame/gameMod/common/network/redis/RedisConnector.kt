@@ -31,6 +31,8 @@ import ru.lavafrai.svogame.shared.models.responses.EditStopResponse
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.models.responses.PregameWipeResponse
 import ru.lavafrai.svogame.shared.models.responses.PrepareGameResponse
+import ru.lavafrai.svogame.shared.models.report.ReportRecordingRequest
+import ru.lavafrai.svogame.shared.models.report.ReportRecordingResponse
 import ru.lavafrai.svogame.shared.redis.RedisPaths
 import ru.lavafrai.svogame.shared.redis.VoiceSquads
 
@@ -51,6 +53,9 @@ class RedisConnector(
             RedisPaths.VOICE_SQUADS,
             RedisPaths.CANCEL_TRIGGER_REQUEST, RedisPaths.MATCH_CONTROL, RedisPaths.EDIT_REQUEST,
             EDIT_STOP_REQUEST_CHANNEL,
+            RedisPaths.REPORT_RECORDING_CAPTURE_REQUEST,
+            RedisPaths.REPORT_RECORDING_MARK_REQUEST,
+            RedisPaths.REPORT_RECORDING_EXPORT_REQUEST,
         ),
     ),
 ): NetworkConnector {
@@ -97,6 +102,20 @@ class RedisConnector(
                         EDIT_STOP_REQUEST_CHANNEL, RedisPaths.EDIT_REQUEST -> {
                             val request = json.decodeFromString<EditStopRequest>(message.payload)
                             events.send(EventServerCommand.EditStop(request))
+                        }
+                        RedisPaths.REPORT_RECORDING_CAPTURE_REQUEST -> {
+                            val request = json.decodeFromString<ReportRecordingRequest>(message.payload)
+                            if (request.lookup) events.send(EventServerCommand.LookupReportRecording(request))
+                            else events.send(EventServerCommand.CaptureReportRecording(request))
+                        }
+                        RedisPaths.REPORT_RECORDING_MARK_REQUEST -> {
+                            val request = json.decodeFromString<ReportRecordingRequest>(message.payload)
+                            if (request.abandon) events.send(EventServerCommand.AbandonReportRecording(request))
+                            else events.send(EventServerCommand.MarkReportRecording(request))
+                        }
+                        RedisPaths.REPORT_RECORDING_EXPORT_REQUEST -> {
+                            val request = json.decodeFromString<ReportRecordingRequest>(message.payload)
+                            events.send(EventServerCommand.ExportReportRecording(request))
                         }
                     }
                 } catch (e: SerializationException) {
@@ -168,6 +187,27 @@ class RedisConnector(
         val responseText = json.encodeToString(response)
         runCatching { channel.publish(GAME_FINISHED_CHANNEL, responseText) }
             .onFailure { logger.warn("Could not publish end of match {} ({})", ongoingGame.gameId, it.javaClass.simpleName) }
+    }
+
+    override fun respondReportRecordingCapture(response: ReportRecordingResponse) {
+        channel.publish(
+            RedisPaths.reply(RedisPaths.REPORT_RECORDING_CAPTURE_RESPONSE, response.requestId),
+            json.encodeToString(response),
+        )
+    }
+
+    override fun respondReportRecordingMark(response: ReportRecordingResponse) {
+        channel.publish(
+            RedisPaths.reply(RedisPaths.REPORT_RECORDING_MARK_RESPONSE, response.requestId),
+            json.encodeToString(response),
+        )
+    }
+
+    override fun respondReportRecordingExport(response: ReportRecordingResponse) {
+        channel.publish(
+            RedisPaths.reply(RedisPaths.REPORT_RECORDING_EXPORT_RESPONSE, response.requestId),
+            json.encodeToString(response),
+        )
     }
 
     override fun saveRoster(state: GameServerState.InGame, request: AddPlayerRequest?) {

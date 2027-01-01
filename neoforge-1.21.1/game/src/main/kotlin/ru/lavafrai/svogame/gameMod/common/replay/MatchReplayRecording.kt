@@ -11,12 +11,30 @@ import net.minecraft.server.level.TicketType
 import net.minecraft.world.level.ChunkPos
 import net.neoforged.fml.ModList
 import org.slf4j.Logger
+import ru.lavafrai.svogame.shared.models.configs.ReportArchiveSettings
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.models.report.ReportRecorderAccess
+import ru.lavafrai.svogame.shared.models.report.ReportRecordingCapture
+import ru.lavafrai.svogame.shared.models.report.ReportRecordingRequest
+import ru.lavafrai.svogame.shared.models.report.ReportRecordingResponse
+import ru.lavafrai.svogame.shared.models.report.ReportRecordingSession
+import ru.lavafrai.svogame.shared.models.report.ReportRecordingStatus
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
 /** Match lifecycle integration. All recorder and chunk operations run on the server thread. */
-internal class MatchReplayRecording(private val server: MinecraftServer, private val logger: Logger) {
+internal class MatchReplayRecording(
+    private val server: MinecraftServer,
+    private val logger: Logger,
+    archiveSettings: ReportArchiveSettings,
+) {
     private var active: Recording? = null
+    private val reportSession = ReportRecordingSession(
+        retention = java.time.Duration.ofSeconds(archiveSettings.captureRetentionSeconds),
+        maxCaptures = archiveSettings.maxCaptures,
+        resultRetention = java.time.Duration.ofSeconds(archiveSettings.resultRetentionSeconds),
+    )
+    private val archiveWorker = ReportArchiveWorker(archiveSettings, logger)
 
     fun start(game: OngoingGame) {
         if (game.result != null || !ModList.get().isLoaded("neoplay")) return
@@ -34,7 +52,9 @@ internal class MatchReplayRecording(private val server: MinecraftServer, private
             val api = NeoplayApi()
             val recorder = api.create(level, from, to, name)
             check(api.start(recorder)) { "Neoplay declined to start $name" }
-            active = Recording(name, api, coverage)
+            val recording = Recording(name, api, coverage)
+            active = recording
+            reportSession.start(name, recording)
             logger.info("Started Neoplay recording {} in {} from {} to {}", name, dimension.location(), from, to)
         }.onFailure { logger.warn("Cannot start Neoplay recording $name", it) }
     }
@@ -59,25 +79,96 @@ internal class MatchReplayRecording(private val server: MinecraftServer, private
     }
 
     fun stop() {
+        reportSession.stop()
         val recording = active ?: return
         active = null
         recording.coverage?.let {
             it.close()
             logger.warn("Neoplay recording {} stopped before its arena terrain scan completed", recording.name)
         }
+        val recorder = recording.api.get(recording.name)
+        archiveWorker.onRecordingStop(recording.name, recorder != null)
+        if (recorder == null) return
         runCatching {
-            val recorder = recording.api.get(recording.name) ?: return
             recording.api.save(recorder).whenComplete { size, error ->
                 when {
-                    error != null -> logger.warn("Could not save Neoplay recording ${recording.name}", error)
-                    size == 0L -> logger.warn("Neoplay did not save recording {}", recording.name)
+                    error != null -> {
+                        archiveWorker.onRecordingSaveFailed(recording.name, "Could not save Neoplay recording")
+                        logger.warn("Could not save Neoplay recording ${recording.name}", error)
+                    }
+                    size == 0L -> {
+                        archiveWorker.onRecordingSaveFailed(
+                            recording.name,
+                            "Neoplay did not save recording",
+                            ReportRecordingStatus.UNAVAILABLE,
+                        )
+                        logger.warn("Neoplay did not save recording {}", recording.name)
+                    }
                     else -> logger.info("Saved Neoplay recording {} ({} bytes)", recording.name, size)
                 }
             }
-        }.onFailure { logger.warn("Cannot stop Neoplay recording ${recording.name}", it) }
+        }.onFailure {
+            archiveWorker.onRecordingSaveFailed(recording.name, "Cannot stop Neoplay recording")
+            logger.warn("Cannot stop Neoplay recording ${recording.name}", it)
+        }
     }
 
-    private class Recording(val name: String, val api: NeoplayApi, var coverage: ChunkCoverage?)
+    fun captureReport(request: ReportRecordingRequest): ReportRecordingResponse {
+        check(server.isSameThread) { "Report capture must run on the server thread" }
+        return reportSession.capture(request)
+    }
+
+    fun lookupReport(request: ReportRecordingRequest): ReportRecordingResponse {
+        check(server.isSameThread) { "Report lookup must run on the server thread" }
+        return reportSession.lookup(request)
+    }
+
+    fun markReport(request: ReportRecordingRequest): ReportRecordingResponse {
+        check(server.isSameThread) { "Report marking must run on the server thread" }
+        return reportSession.mark(request)
+    }
+
+    fun abandonReport(request: ReportRecordingRequest): ReportRecordingResponse {
+        check(server.isSameThread) { "Report abandonment must run on the server thread" }
+        return reportSession.abandon(request, request.abandonStatus ?: ReportRecordingStatus.FAILED)
+    }
+
+    fun exportReport(request: ReportRecordingRequest): ReportRecordingResponse {
+        check(server.isSameThread) { "Report export validation must run on the server thread" }
+        val preparation = reportSession.prepareExport(request)
+        val export = preparation.export
+        if (export != null) {
+            val status = archiveWorker.submit(export)
+            if (export.result.isDone) return export.result.join()
+            return preparation.response.copy(status = status)
+        }
+        return preparation.response
+    }
+
+    fun shutdown() {
+        archiveWorker.close()
+    }
+
+    private class Recording(
+        val name: String,
+        val api: NeoplayApi,
+        var coverage: ChunkCoverage?,
+    ) : ReportRecorderAccess {
+        override fun capture(reportId: String): ReportRecordingCapture {
+            val recorder = api.get(name) ?: throw IllegalStateException("Recording is not active")
+            return api.capture(recorder, reportId)
+        }
+
+        override fun mark(capture: ReportRecordingCapture): ReportRecordingStatus {
+            val recorder = api.get(name) ?: return ReportRecordingStatus.SOURCE_CLOSED
+            return api.mark(recorder, capture)
+        }
+
+        override fun output(capture: ReportRecordingCapture): CompletableFuture<*> {
+            val recorder = api.get(name) ?: throw IllegalStateException("Recording is not active")
+            return api.output(recorder)
+        }
+    }
 
     /** Use the public Neoplay API only when the optional server mod is installed. */
     private class NeoplayApi {
@@ -87,6 +178,15 @@ internal class MatchReplayRecording(private val server: MinecraftServer, private
         private val start = create.returnType.getMethod("start", Boolean::class.java)
         private val stop = create.returnType.getMethod("stop", Boolean::class.java)
         private val send = create.returnType.getMethod("sendChunkPacket", Packet::class.java)
+        private val captureReport = lazy {
+            create.returnType.getMethod("captureFlashbackReport", String::class.java)
+        }
+        private val markReport = lazy {
+            create.returnType.getMethod("markFlashbackReport", captureReport.value.returnType)
+        }
+        private val flashbackOutput = lazy {
+            create.returnType.getMethod("getFlashbackOutput")
+        }
 
         fun create(level: ServerLevel, from: ChunkPos, to: ChunkPos, name: String): Any =
             create.invoke(null, level, from, to, name)
@@ -95,6 +195,21 @@ internal class MatchReplayRecording(private val server: MinecraftServer, private
         fun start(recorder: Any): Boolean = start.invoke(recorder, false) as Boolean
         fun send(recorder: Any, packet: ClientboundLevelChunkWithLightPacket) { send.invoke(recorder, packet) }
         fun save(recorder: Any): CompletableFuture<*> = stop.invoke(recorder, true) as CompletableFuture<*>
+
+        fun capture(recorder: Any, reportId: String): ReportRecordingCapture {
+            val handle = captureReport.value.invoke(recorder, reportId)
+            val recordingId = handle.javaClass.getMethod("getRecordingId").invoke(handle) as UUID
+            val tick = handle.javaClass.getMethod("getTick").invoke(handle) as Long
+            return ReportRecordingCapture(handle, recordingId, tick)
+        }
+
+        fun mark(recorder: Any, capture: ReportRecordingCapture): ReportRecordingStatus {
+            val result = markReport.value.invoke(recorder, capture.handle)
+            return ReportRecordingStatus.valueOf((result as Enum<*>).name)
+        }
+
+        fun output(recorder: Any): CompletableFuture<*> =
+            flashbackOutput.value.invoke(recorder) as CompletableFuture<*>
     }
 
     /** Neoplay takes its initial snapshot from loaded chunks. Fill the rest using temporary FULL tickets. */

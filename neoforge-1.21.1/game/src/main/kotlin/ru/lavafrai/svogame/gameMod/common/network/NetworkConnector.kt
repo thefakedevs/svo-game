@@ -6,6 +6,7 @@ import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
 import ru.lavafrai.svogame.shared.models.match.EventServerCapabilities
 import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
+import ru.lavafrai.svogame.shared.models.report.ReportRecordingResponse
 
 interface NetworkConnector {
     val events: Channel<EventServerCommand>
@@ -19,6 +20,9 @@ interface NetworkConnector {
     fun respondEdit(response: ru.lavafrai.svogame.shared.models.responses.EditStopResponse, durable: Boolean = true) =
         respondEditStopped(response.success, response.message)
     fun respondGameFinished(wonTeam: SvoTeam?, ongoingGame: OngoingGame)
+    fun respondReportRecordingCapture(response: ReportRecordingResponse) {}
+    fun respondReportRecordingMark(response: ReportRecordingResponse) {}
+    fun respondReportRecordingExport(response: ReportRecordingResponse) {}
     /** A roster edit changes the current round, never its lifecycle. Only proxy edits need an acknowledgement. */
     fun saveRoster(state: GameServerState.InGame, request: AddPlayerRequest?) {
         storeState(state)
