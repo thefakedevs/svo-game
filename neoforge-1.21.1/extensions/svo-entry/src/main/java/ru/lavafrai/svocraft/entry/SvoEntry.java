@@ -5,6 +5,7 @@ import de.maxhenkel.voicechat.gui.onboarding.OnboardingManager;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DirectJoinServerScreen;
@@ -83,6 +84,10 @@ public final class SvoEntry {
         if (!(screen instanceof DisconnectedScreen || screen instanceof PauseScreen)) return;
         // Do not touch the disconnect reason, report links or any other mod's buttons.
         if (screen instanceof PauseScreen) {
+            // The optional Flashback bundle is only for watching replays, not for recording from this menu.
+            for (var listener : List.copyOf(event.getListenersList())) {
+                if (isFlashbackRecordingControl(listener)) event.removeListener(listener);
+            }
             Button bottom = null;
             for (var listener : List.copyOf(event.getListenersList())) {
                 if (!(listener instanceof Button old)) continue;
@@ -152,6 +157,13 @@ public final class SvoEntry {
     private static boolean isReturnToMenu(Component text) {
         return text.getContents() instanceof TranslatableContents translation
                 && "menu.returnToMenu".equals(translation.getKey());
+    }
+
+    private static boolean isFlashbackRecordingControl(GuiEventListener listener) {
+        if (listener.getClass().getName().startsWith("com.moulberry.flashback.screen.")) return true;
+        return listener instanceof Button button
+                && button.getMessage().getContents() instanceof TranslatableContents translation
+                && translation.getKey().startsWith("flashback.recording_controls.");
     }
 
     private static boolean isBackButton(Component text) {
