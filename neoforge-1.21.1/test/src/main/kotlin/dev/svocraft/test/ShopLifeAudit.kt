@@ -34,11 +34,16 @@ internal fun verifyLifePurchases(level: ServerLevel) {
     fun buy(product: ShopProduct, who: FakePlayer = player) =
         ShopTransactionService.processTransaction(who, product, level)
     val used = ShopTransactionResult.GenericFailure("gui.svoshop.shop.transaction.once_per_life")
+    val debt = -4_000
+    val paidKit = kit.copy(id = "paid_starter", price = 25)
 
-    check(buy(item) == ShopTransactionResult.NotEnoughMoney)
-    check(buy(kit) == ShopTransactionResult.Success)
+    wallet.setBalance(player.uuid, debt)
+    check(buy(item) == ShopTransactionResult.NotEnoughMoney && buy(paidKit) == ShopTransactionResult.NotEnoughMoney)
+    check(player.inventory.isEmpty && wallet.getBalance(player.uuid) == debt)
+    check(buy(kit) == ShopTransactionResult.Success) { "Free kit must be granted at balance $debt" }
+    check(player.inventory.countItem(Items.APPLE) == 1 && wallet.getBalance(player.uuid) == debt)
     player.inventory.clearContent()
-    check(buy(kit.copy()) == used && player.inventory.isEmpty)
+    check(buy(kit.copy()) == used && player.inventory.isEmpty && wallet.getBalance(player.uuid) == debt)
     wallet.setBalance(player.uuid, 50)
     check(buy(item) == ShopTransactionResult.Success)
     check(buy(item) == used && wallet.getBalance(player.uuid) == 25)
@@ -46,11 +51,15 @@ internal fun verifyLifePurchases(level: ServerLevel) {
 
     val saved = player.saveWithoutId(CompoundTag())
     val rejoined = FakePlayer(level, profile).apply { load(saved) }
+    wallet.setBalance(rejoined.uuid, debt)
     PlayerEvents.onRespawn(PlayerEvent.PlayerRespawnEvent(rejoined, true))
     check(buy(kit, rejoined) == used && buy(item, rejoined) == used)
     PlayerEvents.onRespawn(PlayerEvent.PlayerRespawnEvent(rejoined, false))
     check(buy(kit, rejoined) == ShopTransactionResult.Success)
+    check(rejoined.inventory.countItem(Items.APPLE) == 1 && wallet.getBalance(rejoined.uuid) == debt)
+    check(buy(kit, rejoined) == used && rejoined.inventory.countItem(Items.APPLE) == 1)
+    wallet.setBalance(rejoined.uuid, 25)
     check(buy(item, rejoined) == ShopTransactionResult.Success)
     check(wallet.getBalance(player.uuid) == 0)
-    println("SUITE PASS shop once per life, reconnect, End return, respawn, paid item and free kit")
+    println("SUITE PASS shop free kit at balance $debt, one per life, reconnect, End return, respawn, paid item and kit blocked by debt")
 }

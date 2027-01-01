@@ -62,6 +62,7 @@ import ru.lavafrai.svogame.shared.models.requests.AddPlayerRequest
 import ru.lavafrai.svogame.shared.models.requests.EditStopRequest
 import ru.lavafrai.svogame.shared.models.requests.PregameWipeRequest
 import ru.lavafrai.svogame.shared.models.requests.PrepareGameRequest
+import ru.lavafrai.svogame.shared.redis.VoiceSquads
 import kotlinx.datetime.Clock
 import ru.lavafrai.svogame.gameMod.trigger.TriggerMode
 import net.minecraft.network.chat.Component
@@ -117,6 +118,9 @@ class EventServerRuntime(
     private var trigger: TriggerMatch? = null
     private var preparedSpec: ru.lavafrai.svogame.shared.models.match.MatchBootSpec? = null
     val currentTrigger: TriggerMatch? get() = trigger
+    // Transient, server-thread only. This directory must never enter a checkpoint or team assignment.
+    var voiceSquads: VoiceSquads? = null
+        private set
 
     private val lifecycle = MatchLifecycleUseCase(
         stateStore = stateStore,
@@ -174,6 +178,13 @@ class EventServerRuntime(
                 wipe = { onWipeRequest(it.request) },
                 prepareGame = { onPrepareGame(it.request) },
                 addPlayer = { onAddPlayer(it.request) },
+                voiceSquads = { command ->
+                    val snapshot = command.snapshot
+                    val game = getOngoingGameOrNull()
+                    if (game?.gameId == snapshot.matchId && game.result == null && snapshot != voiceSquads) {
+                        voiceSquads = snapshot.copy(members = java.util.Map.copyOf(snapshot.members))
+                    }
+                },
                 editStop = { onEditStop(it.request) },
                 cancelTrigger = { command ->
                     val request = command.request
@@ -607,6 +618,8 @@ class EventServerRuntime(
         } else {
             matchReplay.stop()
         }
+        if (state !is GameServerState.InGame || state.game.gameId != voiceSquads?.matchId || state.game.result != null)
+            voiceSquads = null
         if (state is GameServerState.InGame && previous != null && previous.game.gameId == state.game.gameId &&
             state.game.result == null && previous.preparing() && !state.preparing()) {
             boundary.endPreparation(state)

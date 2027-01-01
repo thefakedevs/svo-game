@@ -132,6 +132,8 @@ internal class AdminActions(
 
     private fun describe(value: Preset) {
         title("${value.name}  ·  ${value.map} / ${value.mode}  ·  ${value.teams} сторон")
+        value.image?.let { say("Изображение · $it") }
+        value.hover?.let { say("При наведении · ${it.file} · ${it.durationMs} мс" + if (it.reverse) " · обратно" else "") }
         rules(value.mode, value.effective(c.catalog).rules)
     }
 
@@ -268,6 +270,7 @@ internal class AdminActions(
                 val next = if (key == "teams") value.copy(teams = arg!!.toInt()) else {
                     val counts = catalog.map(arg!!).modes[value.mode].orEmpty()
                     value.copy(map = arg, teams = if (value.teams in counts) value.teams else counts.maxOrNull() ?: value.teams)
+                        .withVisuals(value.takeIf { it.map == arg })
                 }
                 replaceDraft(draft.resize(next, catalog), false)
                 flow.undo = null
@@ -376,7 +379,9 @@ internal class AdminActions(
             }
             "save", "update" -> {
                 draft.preset.effective(catalog)
-                val value = draft.preset.copy(name = entries[id]?.name ?: draft.preset.name)
+                val value = entries[id]?.let { previous ->
+                    draft.preset.copy(name = previous.name).withVisuals(previous)
+                } ?: draft.preset
                 require(id !in config.voting.presets || value.mode != "extraction")
                 presets.save(id, value, action == "update")
             }

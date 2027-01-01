@@ -33,17 +33,17 @@
           "displayItem": "tacz:modern_kinetic_gun",
           "displayName": "Автоматчик · АК-12",
           "price": 4000,
-          "displayNbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_acog_ta31\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_rk6\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_compensator_trident\"}}}}",
+          "displayNbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_acog_ta31\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz_extras:gp25\",\"tacz_extras:underbarrel_loaded\":1b}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_compensator_trident\"}}}}",
           "displayLore": [
-            "АК-12 · 150 патр. · ACOG",
-            "РК-6 · компенсатор Trident",
+            "АК-12 · 150 патр. · ACOG · Trident",
+            "ГП-25 · 40 мм · 1 + 5 гранат",
             "Glock 17 · 47 патр.",
             "6Б47 + 6Б45",
             "Аптечка × 1 · Дым × 1 · Граната × 2",
             "Хлеб × 4"
           ],
           "items": [
-            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_acog_ta31\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_rk6\"}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_compensator_trident\"}}}}"},
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_acog_ta31\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz_extras:gp25\",\"tacz_extras:underbarrel_loaded\":1b}}},AttachmentMUZZLE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:muzzle_compensator_trident\"}}}}"},
             {"slot": "hotbar.1", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"},
             {"slot": "hotbar.3", "item": "superbwarfare:hand_grenade", "count": 2},
             {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
@@ -53,7 +53,8 @@
             {"slot": "armor.chest", "item": "warbornrenewed:6b45-wood"},
             {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
             {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:545x39\"}"},
-            {"slot": "inventory.2", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:9mm\"}"}
+            {"slot": "inventory.2", "item": "tacz:ammo", "count": 30, "nbt": "{AmmoId:\"tacz:9mm\"}"},
+            {"slot": "inventory.3", "item": "superbwarfare:grenade_40mm", "count": 5}
           ]
         },
         {
@@ -62,16 +63,16 @@
           "displayItem": "tacz:modern_kinetic_gun",
           "displayName": "Штурмовик · M4A1",
           "price": 4000,
-          "displayNbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_552\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_rk6\"}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}",
+          "displayNbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_552\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz_extras:m203\",\"tacz_extras:underbarrel_loaded\":1b}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}",
           "displayLore": [
             "M4A1 · 150 патр. · 552",
-            "Рукоять РК-6",
+            "M203 · 40 мм · 1 + 5 гранат",
             "Ops-Core + IOTV",
             "Аптечка × 2 · Дым × 1 · Граната × 2",
             "Золотое яблоко × 2 · Хлеб × 4"
           ],
           "items": [
-            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_552\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:grip_rk6\"}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}"},
+            {"slot": "hotbar.0", "item": "tacz:modern_kinetic_gun", "nbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:sight_552\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz_extras:m203\",\"tacz_extras:underbarrel_loaded\":1b}}},AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}"},
             {"slot": "hotbar.3", "item": "superbwarfare:hand_grenade", "count": 2},
             {"slot": "hotbar.4", "item": "superbwarfare:m18_smoke_grenade"},
             {"slot": "hotbar.5", "item": "superbwarfare:medical_kit", "count": 2},
@@ -80,7 +81,8 @@
             {"slot": "armor.head", "item": "warbornrenewed:opscore-green"},
             {"slot": "armor.chest", "item": "warbornrenewed:iotv-green"},
             {"slot": "inventory.0", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"},
-            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"}
+            {"slot": "inventory.1", "item": "tacz:ammo", "count": 60, "nbt": "{AmmoId:\"tacz:556x45\"}"},
+            {"slot": "inventory.2", "item": "superbwarfare:grenade_40mm", "count": 5}
           ]
         },
         {
@@ -618,32 +620,18 @@
           "displayNbt": "{GunId:\"tacz:ak74m\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
         },
         {
-          "id": "glock_17",
+          "id": "ak12",
           "type": "item",
           "item": "tacz:modern_kinetic_gun",
-          "displayName": "Glock 17",
-          "price": 400,
+          "displayName": "АК-12",
+          "price": 600,
           "displayLore": [
-            "9×19 · заряжено 17",
-            "Урон до 18 м · 7 · обход брони 0 %",
-            "400 выстр./мин · 300 м/с"
+            "5,45×39 · заряжено 30",
+            "Урон до 32 м · 7,5 · обход брони 25 %",
+            "660 выстр./мин · 650 м/с"
           ],
-          "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}",
-          "displayNbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"
-        },
-        {
-          "id": "m1911",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "M1911",
-          "price": 450,
-          "displayLore": [
-            ".45 ACP · заряжено 7",
-            "Урон до 19 м · 11 · обход брони 20 %",
-            "350 выстр./мин · 360 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:m1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6,HasBulletInBarrel:1b}",
-          "displayNbt": "{GunId:\"tacz:m1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6,HasBulletInBarrel:1b}"
+          "nbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
         },
         {
           "id": "ak47",
@@ -660,20 +648,6 @@
           "displayNbt": "{GunId:\"tacz:ak47\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}"
         },
         {
-          "id": "ak12",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "АК-12",
-          "price": 600,
-          "displayLore": [
-            "5,45×39 · заряжено 30",
-            "Урон до 32 м · 7,5 · обход брони 25 %",
-            "660 выстр./мин · 650 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
-          "displayNbt": "{GunId:\"tacz:ak12\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
-        },
-        {
           "id": "m16a4",
           "type": "item",
           "item": "tacz:modern_kinetic_gun",
@@ -688,34 +662,6 @@
           "displayNbt": "{GunId:\"tacz:m16a4\",GunFireMode:\"BURST\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
         },
         {
-          "id": "m870",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "M870",
-          "price": 750,
-          "displayLore": [
-            "12 калибр · заряжено 5",
-            "За выстрел до 18 м · 36 · обход брони 25 %",
-            "Ручная перезарядка · 300 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:m870\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}",
-          "displayNbt": "{GunId:\"tacz:m870\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}"
-        },
-        {
-          "id": "hk_mp5a5",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "MP5A5",
-          "price": 850,
-          "displayLore": [
-            "9×19 · заряжено 30",
-            "Урон до 18 м · 7 · обход брони 15 %",
-            "Очередь по 3 · 360 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}",
-          "displayNbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}"
-        },
-        {
           "id": "m4a1",
           "type": "item",
           "item": "tacz:modern_kinetic_gun",
@@ -728,6 +674,20 @@
           ],
           "nbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}",
           "displayNbt": "{GunId:\"tacz:m4a1\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_tactical\"}}}}"
+        },
+        {
+          "id": "hk416d",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "HK416D",
+          "price": 1800,
+          "displayLore": [
+            "5,56×45 · заряжено 30",
+            "Урон до 20 м · 7 · обход брони 20 %",
+            "943 выстр./мин · 620 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:hk416d\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:hk416d\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
         },
         {
           "id": "g36k",
@@ -758,18 +718,60 @@
           "displayNbt": "{GunId:\"tacz:aug\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
         },
         {
-          "id": "m1014",
+          "id": "scar_h",
           "type": "item",
           "item": "tacz:modern_kinetic_gun",
-          "displayName": "M1014",
-          "price": 1400,
+          "displayName": "SCAR-H",
+          "price": 3000,
           "displayLore": [
-            "12 калибр · заряжено 6",
-            "За выстрел до 14 м · 40 · обход брони 25 %",
-            "200 выстр./мин · 300 м/с"
+            ".308 · заряжено 20",
+            "Урон до 35 м · 14 · обход брони 50 %",
+            "570 выстр./мин · 666 м/с"
           ],
-          "nbt": "{GunId:\"tacz:m1014\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b}",
-          "displayNbt": "{GunId:\"tacz:m1014\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b}"
+          "nbt": "{GunId:\"tacz:scar_h\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentLASER:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_side_cover\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_grip_cover\"}}}}",
+          "displayNbt": "{GunId:\"tacz:scar_h\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentLASER:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_side_cover\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_grip_cover\"}}}}"
+        },
+        {
+          "id": "glock_17",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "Glock 17",
+          "price": 400,
+          "displayLore": [
+            "9×19 · заряжено 17",
+            "Урон до 18 м · 7 · обход брони 0 %",
+            "400 выстр./мин · 300 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "m1911",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M1911",
+          "price": 450,
+          "displayLore": [
+            ".45 ACP · заряжено 7",
+            "Урон до 19 м · 11 · обход брони 20 %",
+            "350 выстр./мин · 360 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "hk_mp5a5",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "MP5A5",
+          "price": 850,
+          "displayLore": [
+            "9×19 · заряжено 30",
+            "Урон до 18 м · 7 · обход брони 15 %",
+            "Очередь по 3 · 360 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}",
+          "displayNbt": "{GunId:\"tacz:hk_mp5a5\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_unfolded\"}}}}"
         },
         {
           "id": "ump45",
@@ -786,34 +788,6 @@
           "displayNbt": "{GunId:\"tacz:ump45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:24,HasBulletInBarrel:1b}"
         },
         {
-          "id": "sks_tactical",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "СКС",
-          "price": 1750,
-          "displayLore": [
-            "7,62×39 · заряжено 10",
-            "Урон до 55 м · 12 · обход брони 25 %",
-            "510 выстр./мин · 680 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:sks_tactical\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}",
-          "displayNbt": "{GunId:\"tacz:sks_tactical\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}"
-        },
-        {
-          "id": "hk416d",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "HK416D",
-          "price": 1800,
-          "displayLore": [
-            "5,56×45 · заряжено 30",
-            "Урон до 20 м · 7 · обход брони 20 %",
-            "943 выстр./мин · 620 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:hk416d\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}",
-          "displayNbt": "{GunId:\"tacz:hk416d\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:29,HasBulletInBarrel:1b}"
-        },
-        {
           "id": "vector45",
           "type": "item",
           "item": "tacz:modern_kinetic_gun",
@@ -826,20 +800,6 @@
           ],
           "nbt": "{GunId:\"tacz:vector45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_light\"}}}}",
           "displayNbt": "{GunId:\"tacz:vector45\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_light\"}}}}"
-        },
-        {
-          "id": "aa12",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "AA-12",
-          "price": 1950,
-          "displayLore": [
-            "12 калибр · заряжено 8",
-            "За выстрел до 15 м · 30 · обход брони 0 %",
-            "350 выстр./мин · 260 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:aa12\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8,HasBulletInBarrel:0b}",
-          "displayNbt": "{GunId:\"tacz:aa12\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8,HasBulletInBarrel:0b}"
         },
         {
           "id": "p90",
@@ -856,6 +816,48 @@
           "displayNbt": "{GunId:\"tacz:p90\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:49,HasBulletInBarrel:1b}"
         },
         {
+          "id": "m870",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M870",
+          "price": 750,
+          "displayLore": [
+            "12 калибр · заряжено 5",
+            "За выстрел до 18 м · 36 · обход брони 25 %",
+            "Ручная перезарядка · 300 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m870\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m870\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "m1014",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "M1014",
+          "price": 1400,
+          "displayLore": [
+            "12 калибр · заряжено 6",
+            "За выстрел до 14 м · 40 · обход брони 25 %",
+            "200 выстр./мин · 300 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:m1014\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m1014\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5,HasBulletInBarrel:1b}"
+        },
+        {
+          "id": "aa12",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "AA-12",
+          "price": 1950,
+          "displayLore": [
+            "12 калибр · заряжено 8",
+            "За выстрел до 15 м · 30 · обход брони 0 %",
+            "350 выстр./мин · 260 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:aa12\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8,HasBulletInBarrel:0b}",
+          "displayNbt": "{GunId:\"tacz:aa12\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8,HasBulletInBarrel:0b}"
+        },
+        {
           "id": "rpk",
           "type": "item",
           "item": "tacz:modern_kinetic_gun",
@@ -870,18 +872,46 @@
           "displayNbt": "{GunId:\"tacz:rpk\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:39,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}"
         },
         {
-          "id": "m700",
+          "id": "m249",
           "type": "item",
           "item": "tacz:modern_kinetic_gun",
-          "displayName": "M700",
-          "price": 2600,
+          "displayName": "M249",
+          "price": 3000,
           "displayLore": [
-            ".30-06 · заряжено 5",
-            "Урон до 48 м · 24 · обход брони 50 %",
-            "Ручная перезарядка · 760 м/с"
+            "5,56×45 · заряжено 75",
+            "Урон до 35 м · 7 · обход брони 30 %",
+            "750 выстр./мин · 700 м/с"
           ],
-          "nbt": "{GunId:\"tacz:m700\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}",
-          "displayNbt": "{GunId:\"tacz:m700\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}"
+          "nbt": "{GunId:\"tacz:m249\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}",
+          "displayNbt": "{GunId:\"tacz:m249\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}"
+        },
+        {
+          "id": "pkm",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "ПКМ",
+          "price": 4100,
+          "displayLore": [
+            "7,62×54R · заряжено 75",
+            "Урон до 45 м · 13 · обход брони 45 %",
+            "650 выстр./мин · 600 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:pkm\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}",
+          "displayNbt": "{GunId:\"tacz:pkm\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}"
+        },
+        {
+          "id": "sks_tactical",
+          "type": "item",
+          "item": "tacz:modern_kinetic_gun",
+          "displayName": "СКС",
+          "price": 1750,
+          "displayLore": [
+            "7,62×39 · заряжено 10",
+            "Урон до 55 м · 12 · обход брони 25 %",
+            "510 выстр./мин · 680 м/с"
+          ],
+          "nbt": "{GunId:\"tacz:sks_tactical\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}",
+          "displayNbt": "{GunId:\"tacz:sks_tactical\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSTOCK:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_stock_heavy\"}}}}"
         },
         {
           "id": "mk14",
@@ -896,34 +926,6 @@
           ],
           "nbt": "{GunId:\"tacz:mk14\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b}",
           "displayNbt": "{GunId:\"tacz:mk14\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b}"
-        },
-        {
-          "id": "scar_h",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "SCAR-H",
-          "price": 3000,
-          "displayLore": [
-            ".308 · заряжено 20",
-            "Урон до 35 м · 14 · обход брони 50 %",
-            "570 выстр./мин · 666 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:scar_h\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentLASER:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_side_cover\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_grip_cover\"}}}}",
-          "displayNbt": "{GunId:\"tacz:scar_h\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:19,HasBulletInBarrel:1b,AttachmentLASER:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_side_cover\"}}},AttachmentGRIP:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:oem_grip_cover\"}}}}"
-        },
-        {
-          "id": "m249",
-          "type": "item",
-          "item": "tacz:modern_kinetic_gun",
-          "displayName": "M249",
-          "price": 3000,
-          "displayLore": [
-            "5,56×45 · заряжено 75",
-            "Урон до 35 м · 7 · обход брони 30 %",
-            "750 выстр./мин · 700 м/с"
-          ],
-          "nbt": "{GunId:\"tacz:m249\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}",
-          "displayNbt": "{GunId:\"tacz:m249\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}"
         },
         {
           "id": "svd",
@@ -941,18 +943,18 @@
           "displayNbt": "{GunId:\"tacz:svd\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:9,HasBulletInBarrel:1b,AttachmentSCOPE:{id:\"tacz:attachment\",count:1,components:{\"minecraft:custom_data\":{AttachmentId:\"tacz:scope_pso_1\"}}}}"
         },
         {
-          "id": "pkm",
+          "id": "m700",
           "type": "item",
           "item": "tacz:modern_kinetic_gun",
-          "displayName": "ПКМ",
-          "price": 4100,
+          "displayName": "M700",
+          "price": 2600,
           "displayLore": [
-            "7,62×54R · заряжено 75",
-            "Урон до 45 м · 13 · обход брони 45 %",
-            "650 выстр./мин · 600 м/с"
+            ".30-06 · заряжено 5",
+            "Урон до 48 м · 24 · обход брони 50 %",
+            "Ручная перезарядка · 760 м/с"
           ],
-          "nbt": "{GunId:\"tacz:pkm\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}",
-          "displayNbt": "{GunId:\"tacz:pkm\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:75,HasBulletInBarrel:0b}"
+          "nbt": "{GunId:\"tacz:m700\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}",
+          "displayNbt": "{GunId:\"tacz:m700\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:4,HasBulletInBarrel:1b}"
         },
         {
           "id": "ai_awp",
@@ -1155,85 +1157,6 @@
       "iconNbt": "{AttachmentId:\"tacz:scope_acog_ta31\"}",
       "products": [
         {
-          "id": "muzzle_brake_cthulhu",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Пламегаситель Cthulhu",
-          "price": 200,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · AUG · HK416D",
-            "SCAR-H · MP5A5 · UMP45 · P90",
-            "Vector · СКС · Mk 14 · СВД",
-            "M700 · РПК · M249 · ПКМ"
-          ],
-          "nbt": "{AttachmentId:\"tacz:muzzle_brake_cthulhu\"}"
-        },
-        {
-          "id": "sight_acro_pistol",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Пистолетный ACRO P-1",
-          "price": 250,
-          "displayLore": [
-            "Glock 17"
-          ],
-          "nbt": "{AttachmentId:\"tacz:sight_acro_pistol\"}"
-        },
-        {
-          "id": "muzzle_choke_sg",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Чок 12 калибра",
-          "price": 250,
-          "displayLore": [
-            "M870 · M1014 · AA-12"
-          ],
-          "nbt": "{AttachmentId:\"tacz:muzzle_choke_sg\"}"
-        },
-        {
-          "id": "grip_rk6",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Рукоять РК-6",
-          "price": 250,
-          "displayLore": [
-            "АК-74М · АК-12 · M16A4 · M4A1",
-            "G36K · HK416D · SCAR-H · MP5A5",
-            "UMP45 · Vector · AA-12 · СКС",
-            "Mk 14 · M249"
-          ],
-          "nbt": "{AttachmentId:\"tacz:grip_rk6\"}"
-        },
-        {
-          "id": "stock_ak12",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Приклад АК-12",
-          "price": 250,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · HK416D · SCAR-H",
-            "MP5A5 · Vector · СКС · Mk 14",
-            "РПК"
-          ],
-          "nbt": "{AttachmentId:\"tacz:stock_ak12\"}"
-        },
-        {
-          "id": "stock_m4ss",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Приклад M4SS",
-          "price": 250,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · HK416D · SCAR-H",
-            "MP5A5 · Vector · СКС · Mk 14",
-            "РПК"
-          ],
-          "nbt": "{AttachmentId:\"tacz:stock_m4ss\"}"
-        },
-        {
           "id": "sight_1p87",
           "type": "item",
           "item": "tacz:attachment",
@@ -1266,6 +1189,122 @@
           "nbt": "{AttachmentId:\"tacz:sight_t2\"}"
         },
         {
+          "id": "sight_552",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Голографический 552",
+          "price": 350,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · M1014 · AA-12 · СКС",
+            "Mk 14 · СВД · M700 · AWP",
+            "M107 · РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:sight_552\"}"
+        },
+        {
+          "id": "sight_acro_pistol",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Пистолетный ACRO P-1",
+          "price": 250,
+          "displayLore": [
+            "Glock 17"
+          ],
+          "nbt": "{AttachmentId:\"tacz:sight_acro_pistol\"}"
+        },
+        {
+          "id": "scope_acog_ta31",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "ACOG TA31",
+          "price": 650,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · AA-12 · СКС · Mk 14",
+            "СВД · M700 · AWP · M107",
+            "РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:scope_acog_ta31\"}"
+        },
+        {
+          "id": "scope_elcan_4x",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Elcan 4×",
+          "price": 800,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · AA-12 · СКС · Mk 14",
+            "СВД · M700 · AWP · M107",
+            "РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:scope_elcan_4x\"}"
+        },
+        {
+          "id": "scope_vudu",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Vudu 1–6×",
+          "price": 1000,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · AA-12 · СКС · Mk 14",
+            "СВД · M700 · AWP · M107",
+            "РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:scope_vudu\"}"
+        },
+        {
+          "id": "scope_standard_8x",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Scout 4–10×",
+          "price": 1000,
+          "displayLore": [
+            "M16A4 · SCAR-H · P90 · СКС",
+            "Mk 14 · СВД · M700 · AWP",
+            "M107 · РПК"
+          ],
+          "nbt": "{AttachmentId:\"tacz:scope_standard_8x\"}"
+        },
+        {
+          "id": "laser_peq15",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Лазер PEQ-15",
+          "price": 300,
+          "displayLore": [
+            "АК-74М · АК-12 · M16A4 · M4A1",
+            "G36K · AUG · HK416D · SCAR-H",
+            "СКС · Mk 14 · M249"
+          ],
+          "nbt": "{AttachmentId:\"tacz:laser_peq15\"}"
+        },
+        {
+          "id": "muzzle_brake_cthulhu",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Пламегаситель Cthulhu",
+          "price": 200,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · СКС · Mk 14 · СВД",
+            "M700 · РПК · M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_brake_cthulhu\"}"
+        },
+        {
           "id": "muzzle_compensator_trident",
           "type": "item",
           "item": "tacz:attachment",
@@ -1281,17 +1320,54 @@
           "nbt": "{AttachmentId:\"tacz:muzzle_compensator_trident\"}"
         },
         {
-          "id": "laser_peq15",
+          "id": "muzzle_silencer_mirage",
           "type": "item",
           "item": "tacz:attachment",
-          "displayName": "Лазер PEQ-15",
-          "price": 300,
+          "displayName": "Глушитель Mirage",
+          "price": 750,
           "displayLore": [
-            "АК-74М · АК-12 · M16A4 · M4A1",
-            "G36K · AUG · HK416D · SCAR-H",
-            "СКС · Mk 14 · M249"
+            "Glock 17 · M1911 · MP5A5 · UMP45",
+            "P90 · Vector"
           ],
-          "nbt": "{AttachmentId:\"tacz:laser_peq15\"}"
+          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_mirage\"}"
+        },
+        {
+          "id": "muzzle_silencer_phantom_s1",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Глушитель Phantom S1",
+          "price": 800,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · MP5A5 · UMP45 · P90",
+            "Vector · СКС · Mk 14 · СВД",
+            "M700 · AWP · РПК · M249",
+            "ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_phantom_s1\"}"
+        },
+        {
+          "id": "muzzle_choke_sg",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Чок 12 калибра",
+          "price": 250,
+          "displayLore": [
+            "M870 · M1014 · AA-12"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_choke_sg\"}"
+        },
+        {
+          "id": "muzzle_silencer_sg",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Глушитель 12 калибра",
+          "price": 600,
+          "displayLore": [
+            "M870 · M1014 · AA-12"
+          ],
+          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_sg\"}"
         },
         {
           "id": "extended_mag_1",
@@ -1308,20 +1384,74 @@
           "nbt": "{AttachmentId:\"tacz:extended_mag_1\"}"
         },
         {
-          "id": "sight_552",
+          "id": "extended_mag_2",
           "type": "item",
           "item": "tacz:attachment",
-          "displayName": "Голографический 552",
-          "price": 350,
+          "displayName": "Магазин II",
+          "price": 600,
           "displayLore": [
             "АК-74М · АК-47 · АК-12 · M16A4",
             "M4A1 · G36K · AUG · HK416D",
-            "SCAR-H · MP5A5 · UMP45 · P90",
-            "Vector · M1014 · AA-12 · СКС",
-            "Mk 14 · СВД · M700 · AWP",
-            "M107 · РПК · M249 · ПКМ"
+            "SCAR-H · СКС · Mk 14 · РПК",
+            "M249 · ПКМ"
           ],
-          "nbt": "{AttachmentId:\"tacz:sight_552\"}"
+          "nbt": "{AttachmentId:\"tacz:extended_mag_2\"}"
+        },
+        {
+          "id": "extended_mag_3",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Магазин III",
+          "price": 900,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · AUG · HK416D",
+            "SCAR-H · СКС · Mk 14 · РПК",
+            "M249 · ПКМ"
+          ],
+          "nbt": "{AttachmentId:\"tacz:extended_mag_3\"}"
+        },
+        {
+          "id": "stock_ak12",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Приклад АК-12",
+          "price": 250,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · HK416D · SCAR-H",
+            "MP5A5 · Vector · СКС · Mk 14",
+            "РПК"
+          ],
+          "nbt": "{AttachmentId:\"tacz:stock_ak12\"}"
+        },
+        {
+          "id": "stock_m4ss",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Приклад M4SS",
+          "price": 250,
+          "displayLore": [
+            "АК-74М · АК-47 · АК-12 · M16A4",
+            "M4A1 · G36K · HK416D · SCAR-H",
+            "MP5A5 · Vector · СКС · Mk 14",
+            "РПК"
+          ],
+          "nbt": "{AttachmentId:\"tacz:stock_m4ss\"}"
+        },
+        {
+          "id": "grip_rk6",
+          "type": "item",
+          "item": "tacz:attachment",
+          "displayName": "Рукоять РК-6",
+          "price": 250,
+          "displayLore": [
+            "АК-74М · АК-12 · M16A4 · M4A1",
+            "G36K · HK416D · SCAR-H · MP5A5",
+            "UMP45 · Vector · AA-12 · СКС",
+            "Mk 14 · M249"
+          ],
+          "nbt": "{AttachmentId:\"tacz:grip_rk6\"}"
         },
         {
           "id": "grip_vertical_ranger",
@@ -1361,47 +1491,6 @@
           "nbt": "{AttachmentId:\"tacz:shotgun_extended_mag_2\"}"
         },
         {
-          "id": "muzzle_silencer_sg",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Глушитель 12 калибра",
-          "price": 600,
-          "displayLore": [
-            "M870 · M1014 · AA-12"
-          ],
-          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_sg\"}"
-        },
-        {
-          "id": "extended_mag_2",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Магазин II",
-          "price": 600,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · AUG · HK416D",
-            "SCAR-H · СКС · Mk 14 · РПК",
-            "M249 · ПКМ"
-          ],
-          "nbt": "{AttachmentId:\"tacz:extended_mag_2\"}"
-        },
-        {
-          "id": "scope_acog_ta31",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "ACOG TA31",
-          "price": 650,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · AUG · HK416D",
-            "SCAR-H · MP5A5 · UMP45 · P90",
-            "Vector · AA-12 · СКС · Mk 14",
-            "СВД · M700 · AWP · M107",
-            "РПК · M249 · ПКМ"
-          ],
-          "nbt": "{AttachmentId:\"tacz:scope_acog_ta31\"}"
-        },
-        {
           "id": "sniper_extended_mag_2",
           "type": "item",
           "item": "tacz:attachment",
@@ -1411,93 +1500,6 @@
             "M700 · AWP · M107"
           ],
           "nbt": "{AttachmentId:\"tacz:sniper_extended_mag_2\"}"
-        },
-        {
-          "id": "muzzle_silencer_mirage",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Глушитель Mirage",
-          "price": 750,
-          "displayLore": [
-            "Glock 17 · M1911 · MP5A5 · UMP45",
-            "P90 · Vector"
-          ],
-          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_mirage\"}"
-        },
-        {
-          "id": "scope_elcan_4x",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Elcan 4×",
-          "price": 800,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · AUG · HK416D",
-            "SCAR-H · MP5A5 · UMP45 · P90",
-            "Vector · AA-12 · СКС · Mk 14",
-            "СВД · M700 · AWP · M107",
-            "РПК · M249 · ПКМ"
-          ],
-          "nbt": "{AttachmentId:\"tacz:scope_elcan_4x\"}"
-        },
-        {
-          "id": "muzzle_silencer_phantom_s1",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Глушитель Phantom S1",
-          "price": 800,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · AUG · HK416D",
-            "SCAR-H · MP5A5 · UMP45 · P90",
-            "Vector · СКС · Mk 14 · СВД",
-            "M700 · AWP · РПК · M249",
-            "ПКМ"
-          ],
-          "nbt": "{AttachmentId:\"tacz:muzzle_silencer_phantom_s1\"}"
-        },
-        {
-          "id": "extended_mag_3",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Магазин III",
-          "price": 900,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · AUG · HK416D",
-            "SCAR-H · СКС · Mk 14 · РПК",
-            "M249 · ПКМ"
-          ],
-          "nbt": "{AttachmentId:\"tacz:extended_mag_3\"}"
-        },
-        {
-          "id": "scope_vudu",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Vudu 1–6×",
-          "price": 1000,
-          "displayLore": [
-            "АК-74М · АК-47 · АК-12 · M16A4",
-            "M4A1 · G36K · AUG · HK416D",
-            "SCAR-H · MP5A5 · UMP45 · P90",
-            "Vector · AA-12 · СКС · Mk 14",
-            "СВД · M700 · AWP · M107",
-            "РПК · M249 · ПКМ"
-          ],
-          "nbt": "{AttachmentId:\"tacz:scope_vudu\"}"
-        },
-        {
-          "id": "scope_standard_8x",
-          "type": "item",
-          "item": "tacz:attachment",
-          "displayName": "Scout 4–10×",
-          "price": 1000,
-          "displayLore": [
-            "M16A4 · SCAR-H · P90 · СКС",
-            "Mk 14 · СВД · M700 · AWP",
-            "M107 · РПК"
-          ],
-          "nbt": "{AttachmentId:\"tacz:scope_standard_8x\"}"
         }
       ]
     },
@@ -1506,60 +1508,6 @@
       "name": "Экипировка",
       "icon": "warbornrenewed:6b47-emr",
       "products": [
-        {
-          "id": "panama-green",
-          "type": "item",
-          "item": "warbornrenewed:panama-green",
-          "displayName": "Панама · олива",
-          "price": 50,
-          "displayLore": [
-            "Маскировка · без защиты"
-          ]
-        },
-        {
-          "id": "panama-white",
-          "type": "item",
-          "item": "warbornrenewed:panama-white",
-          "displayName": "Панама · белая",
-          "price": 150,
-          "displayLore": [
-            "Маскировка · без защиты"
-          ]
-        },
-        {
-          "id": "parachute",
-          "type": "item",
-          "item": "superbwarfare:parachute",
-          "displayName": "Парашют",
-          "price": 200
-        },
-        {
-          "id": "armor_plate",
-          "type": "item",
-          "item": "superbwarfare:armor_plate",
-          "displayName": "Бронепластина SBW",
-          "price": 250
-        },
-        {
-          "id": "ghillie-helmet-winter",
-          "type": "item",
-          "item": "warbornrenewed:ghillie-helmet-winter",
-          "displayName": "Маскировка · снег · голова",
-          "price": 400,
-          "displayLore": [
-            "Маскировка · без защиты"
-          ]
-        },
-        {
-          "id": "ghillie-legs-winter",
-          "type": "item",
-          "item": "warbornrenewed:ghillie-legs-winter",
-          "displayName": "Маскировка · снег · ноги",
-          "price": 400,
-          "displayLore": [
-            "Маскировка · без защиты"
-          ]
-        },
         {
           "id": "6b47-emr",
           "type": "item",
@@ -1571,20 +1519,20 @@
           ]
         },
         {
-          "id": "6b47-winteremr",
+          "id": "6b47-desert",
           "type": "item",
-          "item": "warbornrenewed:6b47-winteremr",
-          "displayName": "Шлем 6Б47 · зимний ЕМР",
+          "item": "warbornrenewed:6b47-desert",
+          "displayName": "Шлем 6Б47 · пустынный",
           "price": 600,
           "displayLore": [
             "Броня 2 · твёрдость 0,5"
           ]
         },
         {
-          "id": "6b47-desert",
+          "id": "6b47-winteremr",
           "type": "item",
-          "item": "warbornrenewed:6b47-desert",
-          "displayName": "Шлем 6Б47 · пустынный",
+          "item": "warbornrenewed:6b47-winteremr",
+          "displayName": "Шлем 6Б47 · зимний ЕМР",
           "price": 600,
           "displayLore": [
             "Броня 2 · твёрдость 0,5"
@@ -1631,36 +1579,6 @@
           ]
         },
         {
-          "id": "pastgt-black",
-          "type": "item",
-          "item": "warbornrenewed:pastgt-black",
-          "displayName": "PASGT · чёрный",
-          "price": 600,
-          "displayLore": [
-            "Броня 2 · твёрдость 0,5"
-          ]
-        },
-        {
-          "id": "pastgt-white",
-          "type": "item",
-          "item": "warbornrenewed:pastgt-white",
-          "displayName": "PASGT · белый",
-          "price": 600,
-          "displayLore": [
-            "Броня 2 · твёрдость 0,5"
-          ]
-        },
-        {
-          "id": "pastgt-mm14",
-          "type": "item",
-          "item": "warbornrenewed:pastgt-mm14",
-          "displayName": "PASGT · ММ14",
-          "price": 600,
-          "displayLore": [
-            "Броня 2 · твёрдость 0,5"
-          ]
-        },
-        {
           "id": "nato-wood-helmet",
           "type": "item",
           "item": "warbornrenewed:nato-wood-helmet",
@@ -1671,90 +1589,14 @@
           ]
         },
         {
-          "id": "jpc",
+          "id": "press-helmet",
           "type": "item",
-          "item": "warbornrenewed:jpc",
-          "displayName": "Crye JPC",
-          "price": 850,
+          "item": "warbornrenewed:press-helmet",
+          "displayName": "Шлем «Пресса» · синий",
+          "price": 40000,
           "displayLore": [
-            "Броня 6 · твёрдость 2",
-            "Сопротивление отбрасыванию 10 %"
-          ]
-        },
-        {
-          "id": "jpc-desert",
-          "type": "item",
-          "item": "warbornrenewed:jpc-desert",
-          "displayName": "Crye JPC · пустынный",
-          "price": 850,
-          "displayLore": [
-            "Броня 6 · твёрдость 2",
-            "Сопротивление отбрасыванию 10 %"
-          ]
-        },
-        {
-          "id": "ghillie-body-winter",
-          "type": "item",
-          "item": "warbornrenewed:ghillie-body-winter",
-          "displayName": "Маскировка · снег · корпус",
-          "price": 850,
-          "displayLore": [
-            "Маскировка · без защиты"
-          ]
-        },
-        {
-          "id": "iotv-green",
-          "type": "item",
-          "item": "warbornrenewed:iotv-green",
-          "displayName": "IOTV · олива",
-          "price": 1100,
-          "displayLore": [
-            "Броня 7 · твёрдость 2,5",
-            "Сопротивление отбрасыванию 5 %"
-          ]
-        },
-        {
-          "id": "iotv-black",
-          "type": "item",
-          "item": "warbornrenewed:iotv-black",
-          "displayName": "IOTV · чёрный",
-          "price": 1100,
-          "displayLore": [
-            "Броня 7 · твёрдость 2,5",
-            "Сопротивление отбрасыванию 5 %"
-          ]
-        },
-        {
-          "id": "iotv-white",
-          "type": "item",
-          "item": "warbornrenewed:iotv-white",
-          "displayName": "IOTV · белый",
-          "price": 1100,
-          "displayLore": [
-            "Броня 7 · твёрдость 2,5",
-            "Сопротивление отбрасыванию 5 %"
-          ]
-        },
-        {
-          "id": "uwin",
-          "type": "item",
-          "item": "warbornrenewed:uwin",
-          "displayName": "UWIN",
-          "price": 1100,
-          "displayLore": [
-            "Броня 7 · твёрдость 2,5",
-            "Сопротивление отбрасыванию 5 %"
-          ]
-        },
-        {
-          "id": "nato-wood-chestplate",
-          "type": "item",
-          "item": "warbornrenewed:nato-wood-chestplate",
-          "displayName": "Жилет NATO · лесной",
-          "price": 1100,
-          "displayLore": [
-            "Броня 7 · твёрдость 2,5",
-            "Сопротивление отбрасыванию 5 %"
+            "Броня 2 · твёрдость 0,5",
+            "Редкий цвет · без бонуса к защите"
           ]
         },
         {
@@ -1777,6 +1619,28 @@
           "displayLore": [
             "Броня 8 · твёрдость 3",
             "Сопротивление отбрасыванию 8 %"
+          ]
+        },
+        {
+          "id": "iotv-white",
+          "type": "item",
+          "item": "warbornrenewed:iotv-white",
+          "displayName": "IOTV · белый",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "warmor-green",
+          "type": "item",
+          "item": "warbornrenewed:warmor-green",
+          "displayName": "Warmor Gen 3 · олива",
+          "price": 1800,
+          "displayLore": [
+            "Броня 9 · твёрдость 4",
+            "Сопротивление отбрасыванию 15 %"
           ]
         },
         {
@@ -1813,25 +1677,14 @@
           ]
         },
         {
-          "id": "warmor-green",
+          "id": "nato-wood-chestplate",
           "type": "item",
-          "item": "warbornrenewed:warmor-green",
-          "displayName": "Warmor Gen 3 · олива",
-          "price": 1800,
+          "item": "warbornrenewed:nato-wood-chestplate",
+          "displayName": "Жилет NATO · лесной",
+          "price": 1100,
           "displayLore": [
-            "Броня 9 · твёрдость 4",
-            "Сопротивление отбрасыванию 15 %"
-          ]
-        },
-        {
-          "id": "press-helmet",
-          "type": "item",
-          "item": "warbornrenewed:press-helmet",
-          "displayName": "Шлем «Пресса» · синий",
-          "price": 40000,
-          "displayLore": [
-            "Броня 2 · твёрдость 0,5",
-            "Редкий цвет · без бонуса к защите"
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
           ]
         },
         {
@@ -1845,6 +1698,98 @@
             "Сопротивление отбрасыванию 5 %",
             "Редкий цвет · без бонуса к защите"
           ]
+        },
+        {
+          "id": "pastgt-black",
+          "type": "item",
+          "item": "warbornrenewed:pastgt-black",
+          "displayName": "PASGT · чёрный",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "pastgt-white",
+          "type": "item",
+          "item": "warbornrenewed:pastgt-white",
+          "displayName": "PASGT · белый",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "pastgt-mm14",
+          "type": "item",
+          "item": "warbornrenewed:pastgt-mm14",
+          "displayName": "PASGT · ММ14",
+          "price": 600,
+          "displayLore": [
+            "Броня 2 · твёрдость 0,5"
+          ]
+        },
+        {
+          "id": "jpc",
+          "type": "item",
+          "item": "warbornrenewed:jpc",
+          "displayName": "Crye JPC",
+          "price": 850,
+          "displayLore": [
+            "Броня 6 · твёрдость 2",
+            "Сопротивление отбрасыванию 10 %"
+          ]
+        },
+        {
+          "id": "jpc-desert",
+          "type": "item",
+          "item": "warbornrenewed:jpc-desert",
+          "displayName": "Crye JPC · пустынный",
+          "price": 850,
+          "displayLore": [
+            "Броня 6 · твёрдость 2",
+            "Сопротивление отбрасыванию 10 %"
+          ]
+        },
+        {
+          "id": "iotv-green",
+          "type": "item",
+          "item": "warbornrenewed:iotv-green",
+          "displayName": "IOTV · олива",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "iotv-black",
+          "type": "item",
+          "item": "warbornrenewed:iotv-black",
+          "displayName": "IOTV · чёрный",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "uwin",
+          "type": "item",
+          "item": "warbornrenewed:uwin",
+          "displayName": "UWIN",
+          "price": 1100,
+          "displayLore": [
+            "Броня 7 · твёрдость 2,5",
+            "Сопротивление отбрасыванию 5 %"
+          ]
+        },
+        {
+          "id": "armor_plate",
+          "type": "item",
+          "item": "superbwarfare:armor_plate",
+          "displayName": "Бронепластина SBW",
+          "price": 250
         }
       ]
     },
@@ -1875,21 +1820,40 @@
           "price": 275
         },
         {
-          "id": "mortar_shell_smoke",
+          "id": "gp25",
           "type": "item",
-          "item": "superbwarfare:mortar_shell_smoke",
-          "displayName": "Дымовая мина",
-          "price": 300,
+          "item": "tacz:attachment",
+          "displayName": "Подствольник ГП-25",
+          "price": 1500,
           "displayLore": [
-            "Миномёт"
-          ]
+            "АК-74М · АК-12",
+            "Заряжен · 1 граната 40 мм"
+          ],
+          "nbt": "{AttachmentId:\"tacz_extras:gp25\",\"tacz_extras:underbarrel_loaded\":1b}"
         },
         {
-          "id": "blu_43_mine",
+          "id": "m203",
           "type": "item",
-          "item": "superbwarfare:blu_43_mine",
-          "displayName": "Мина BLU-43",
-          "price": 350
+          "item": "tacz:attachment",
+          "displayName": "Подствольник M203",
+          "price": 1500,
+          "displayLore": [
+            "M4A1 · M16A4 · Mk18 · URG-I",
+            "Заряжен · 1 граната 40 мм"
+          ],
+          "nbt": "{AttachmentId:\"tacz_extras:m203\",\"tacz_extras:underbarrel_loaded\":1b}"
+        },
+        {
+          "id": "m_79",
+          "type": "item",
+          "item": "superbwarfare:m_79",
+          "displayName": "Гранатомёт M79",
+          "price": 2450,
+          "displayLore": [
+            "Заряжено · Граната 40 мм × 1"
+          ],
+          "nbt": "{GunData:{Ammo:1}}",
+          "displayNbt": "{GunData:{Ammo:1}}"
         },
         {
           "id": "grenade_40mm",
@@ -1898,15 +1862,91 @@
           "displayName": "Граната 40 мм",
           "price": 375,
           "displayLore": [
-            "Гранатомёт M79"
+            "M79 · ГП-25 · M203"
           ]
         },
         {
-          "id": "defuser",
+          "id": "igla_9k38",
           "type": "item",
-          "item": "superbwarfare:defuser",
-          "displayName": "Набор для разминирования",
-          "price": 400
+          "item": "superbwarfare:igla_9k38",
+          "displayName": "ПЗРК «Игла»",
+          "price": 4400,
+          "displayLore": [
+            "Заряжено · Зенитная ракета × 1"
+          ],
+          "nbt": "{GunData:{Ammo:1}}",
+          "displayNbt": "{GunData:{Ammo:1}}"
+        },
+        {
+          "id": "medium_anti_air_missile",
+          "type": "item",
+          "item": "superbwarfare:medium_anti_air_missile",
+          "displayName": "Зенитная ракета",
+          "price": 1850,
+          "displayLore": [
+            "ПЗРК «Игла» · LAV-AD · Ми-28"
+          ]
+        },
+        {
+          "id": "rpg",
+          "type": "item",
+          "item": "superbwarfare:rpg",
+          "displayName": "РПГ-7",
+          "price": 2800,
+          "displayLore": [
+            "Заряжено · ПГ-7ВМ × 1"
+          ],
+          "nbt": "{GunData:{Ammo:1,SelectedAmmoType:1}}",
+          "displayNbt": "{GunData:{Ammo:1,SelectedAmmoType:1}}"
+        },
+        {
+          "id": "rpg_rocket_standard",
+          "type": "item",
+          "item": "superbwarfare:rpg_rocket_standard",
+          "displayName": "ПГ-7ВМ",
+          "price": 800,
+          "displayLore": [
+            "РПГ-7 · FPV · КВН"
+          ]
+        },
+        {
+          "id": "rpg_rocket_tbg",
+          "type": "item",
+          "item": "superbwarfare:rpg_rocket_tbg",
+          "displayName": "Ясин 105 · ТБГ",
+          "price": 950,
+          "displayLore": [
+            "РПГ-7 · FPV · КВН"
+          ]
+        },
+        {
+          "id": "javelin",
+          "type": "item",
+          "item": "superbwarfare:javelin",
+          "displayName": "ПТРК Javelin",
+          "price": 6400,
+          "displayLore": [
+            "Заряжено · Ракета Javelin × 1"
+          ],
+          "nbt": "{GunData:{Ammo:1}}",
+          "displayNbt": "{GunData:{Ammo:1}}"
+        },
+        {
+          "id": "javelin_missile",
+          "type": "item",
+          "item": "superbwarfare:javelin_missile",
+          "displayName": "Ракета Javelin",
+          "price": 3000,
+          "displayLore": [
+            "ПТРК Javelin"
+          ]
+        },
+        {
+          "id": "blu_43_mine",
+          "type": "item",
+          "item": "superbwarfare:blu_43_mine",
+          "displayName": "Мина BLU-43",
+          "price": 200
         },
         {
           "id": "claymore_mine",
@@ -1914,16 +1954,6 @@
           "item": "superbwarfare:claymore_mine",
           "displayName": "M18A1 «Клеймор»",
           "price": 500
-        },
-        {
-          "id": "mortar_shell",
-          "type": "item",
-          "item": "superbwarfare:mortar_shell",
-          "displayName": "Миномётная мина",
-          "price": 500,
-          "displayLore": [
-            "Миномёт · обычная"
-          ]
         },
         {
           "id": "tm_62",
@@ -1943,78 +1973,11 @@
           ]
         },
         {
-          "id": "rpg_rocket_standard",
+          "id": "defuser",
           "type": "item",
-          "item": "superbwarfare:rpg_rocket_standard",
-          "displayName": "ПГ-7ВМ",
-          "price": 800,
-          "displayLore": [
-            "РПГ-7"
-          ]
-        },
-        {
-          "id": "mortar_shell_wp",
-          "type": "item",
-          "item": "superbwarfare:mortar_shell_wp",
-          "displayName": "Мина с белым фосфором",
-          "price": 900,
-          "displayLore": [
-            "Миномёт · WP"
-          ]
-        },
-        {
-          "id": "rpg_rocket_tbg",
-          "type": "item",
-          "item": "superbwarfare:rpg_rocket_tbg",
-          "displayName": "Ясин 105 · ТБГ",
-          "price": 950,
-          "displayLore": [
-            "РПГ-7 · Yasin 105 TBG"
-          ]
-        },
-        {
-          "id": "medium_anti_air_missile",
-          "type": "item",
-          "item": "superbwarfare:medium_anti_air_missile",
-          "displayName": "Зенитная ракета",
-          "price": 1850,
-          "displayLore": [
-            "ПЗРК «Игла» · LAV-AD · Ми-28"
-          ]
-        },
-        {
-          "id": "m_79",
-          "type": "item",
-          "item": "superbwarfare:m_79",
-          "displayName": "Гранатомёт M79",
-          "price": 2450,
-          "displayLore": [
-            "Заряжено · Граната 40 мм × 1"
-          ],
-          "nbt": "{GunData:{Ammo:1}}",
-          "displayNbt": "{GunData:{Ammo:1}}"
-        },
-        {
-          "id": "rpg",
-          "type": "item",
-          "item": "superbwarfare:rpg",
-          "displayName": "РПГ-7",
-          "price": 2800,
-          "displayLore": [
-            "Заряжено · ПГ-7ВМ × 1"
-          ],
-          "nbt": "{GunData:{Ammo:1,SelectedAmmoType:1}}",
-          "displayNbt": "{GunData:{Ammo:1,SelectedAmmoType:1}}"
-        },
-        {
-          "id": "javelin_missile",
-          "type": "item",
-          "item": "superbwarfare:javelin_missile",
-          "displayName": "Ракета Javelin",
-          "price": 3000,
-          "displayLore": [
-            "ПТРК Javelin"
-          ]
+          "item": "superbwarfare:defuser",
+          "displayName": "Набор для разминирования",
+          "price": 400
         },
         {
           "id": "mortar_deployer",
@@ -2027,28 +1990,34 @@
           ]
         },
         {
-          "id": "igla_9k38",
+          "id": "mortar_shell",
           "type": "item",
-          "item": "superbwarfare:igla_9k38",
-          "displayName": "ПЗРК «Игла»",
-          "price": 4400,
+          "item": "superbwarfare:mortar_shell",
+          "displayName": "Миномётная мина",
+          "price": 500,
           "displayLore": [
-            "Заряжено · Зенитная ракета × 1"
-          ],
-          "nbt": "{GunData:{Ammo:1}}",
-          "displayNbt": "{GunData:{Ammo:1}}"
+            "Миномёт · обычная"
+          ]
         },
         {
-          "id": "javelin",
+          "id": "mortar_shell_smoke",
           "type": "item",
-          "item": "superbwarfare:javelin",
-          "displayName": "ПТРК Javelin",
-          "price": 6400,
+          "item": "superbwarfare:mortar_shell_smoke",
+          "displayName": "Дымовая мина",
+          "price": 300,
           "displayLore": [
-            "Заряжено · Ракета Javelin × 1"
-          ],
-          "nbt": "{GunData:{Ammo:1}}",
-          "displayNbt": "{GunData:{Ammo:1}}"
+            "Миномёт"
+          ]
+        },
+        {
+          "id": "mortar_shell_wp",
+          "type": "item",
+          "item": "superbwarfare:mortar_shell_wp",
+          "displayName": "Мина с белым фосфором",
+          "price": 900,
+          "displayLore": [
+            "Миномёт · WP"
+          ]
         },
         {
           "id": "firing_parameters",
@@ -2132,16 +2101,11 @@
           "showDisplayCount": true
         },
         {
-          "id": "small_battery_pack",
+          "id": "parachute",
           "type": "item",
-          "item": "superbwarfare:small_battery_pack",
-          "displayName": "Малый аккумулятор",
-          "price": 300,
-          "displayLore": [
-            "500 000 FE · подходит для РЭБ"
-          ],
-          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":500000}}",
-          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":500000}}"
+          "item": "superbwarfare:parachute",
+          "displayName": "Парашют",
+          "price": 200
         },
         {
           "id": "barbed_wire",
@@ -2153,28 +2117,24 @@
           "showDisplayCount": true
         },
         {
-          "id": "medium_battery_pack",
+          "id": "panama-green",
           "type": "item",
-          "item": "superbwarfare:medium_battery_pack",
-          "displayName": "Средний аккумулятор",
-          "price": 750,
+          "item": "warbornrenewed:panama-green",
+          "displayName": "Панама · олива",
+          "price": 50,
           "displayLore": [
-            "5 000 000 FE · подходит для РЭБ"
-          ],
-          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":5000000}}",
-          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":5000000}}"
+            "Маскировка · без защиты"
+          ]
         },
         {
-          "id": "large_battery_pack",
+          "id": "panama-white",
           "type": "item",
-          "item": "superbwarfare:large_battery_pack",
-          "displayName": "Большой аккумулятор",
-          "price": 2000,
+          "item": "warbornrenewed:panama-white",
+          "displayName": "Панама · белая",
+          "price": 150,
           "displayLore": [
-            "20 000 000 FE · подходит для РЭБ"
-          ],
-          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":20000000}}",
-          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":20000000}}"
+            "Маскировка · без защиты"
+          ]
         },
         {
           "id": "golden_apple",
@@ -2184,6 +2144,36 @@
           "price": 2500,
           "displayLore": [
             "Обычное · без зачарования"
+          ]
+        },
+        {
+          "id": "ghillie-helmet-winter",
+          "type": "item",
+          "item": "warbornrenewed:ghillie-helmet-winter",
+          "displayName": "Маскировка · снег · голова",
+          "price": 400,
+          "displayLore": [
+            "Маскировка · без защиты"
+          ]
+        },
+        {
+          "id": "ghillie-body-winter",
+          "type": "item",
+          "item": "warbornrenewed:ghillie-body-winter",
+          "displayName": "Маскировка · снег · корпус",
+          "price": 850,
+          "displayLore": [
+            "Маскировка · без защиты"
+          ]
+        },
+        {
+          "id": "ghillie-legs-winter",
+          "type": "item",
+          "item": "warbornrenewed:ghillie-legs-winter",
+          "displayName": "Маскировка · снег · ноги",
+          "price": 400,
+          "displayLore": [
+            "Маскировка · без защиты"
           ]
         }
       ]
@@ -2215,28 +2205,6 @@
           ]
         },
         {
-          "id": "sky_fpv_drone",
-          "type": "item",
-          "item": "skyfront:fpv_drone",
-          "displayName": "FPV",
-          "price": 3000,
-          "displayLore": [
-            "Ударный дрон",
-            "Монитор продаётся отдельно"
-          ]
-        },
-        {
-          "id": "sky_thermal_drone",
-          "type": "item",
-          "item": "skyfront:thermal_drone",
-          "displayName": "Mavic 3T",
-          "price": 3600,
-          "displayLore": [
-            "Разведка · тепловизор",
-            "Монитор продаётся отдельно"
-          ]
-        },
-        {
           "id": "reb",
           "type": "item",
           "item": "skyfront:reb",
@@ -2250,6 +2218,18 @@
           "displayNbt": "{SvoShopComponents:{\"skyfront:reb_battery\":[{item:{id:\"superbwarfare:small_battery_pack\",count:1,components:{\"superbwarfare:energy\":500000}},slot:0}]}}"
         },
         {
+          "id": "sky_fpv_drone",
+          "type": "item",
+          "item": "skyfront:fpv_drone",
+          "displayName": "FPV",
+          "price": 3000,
+          "displayLore": [
+            "Ударный дрон",
+            "Монитор продаётся отдельно",
+            "ПГ-7ВМ или Ясин 105 ТБГ"
+          ]
+        },
+        {
           "id": "sky_kvn_drone_250",
           "type": "item",
           "item": "skyfront:kvn_drone_250",
@@ -2257,7 +2237,8 @@
           "price": 5000,
           "displayLore": [
             "Оптоволокно",
-            "Монитор продаётся отдельно"
+            "Монитор продаётся отдельно",
+            "ПГ-7ВМ или Ясин 105 ТБГ"
           ]
         },
         {
@@ -2268,6 +2249,18 @@
           "price": 7000,
           "displayLore": [
             "Оптоволокно",
+            "Монитор продаётся отдельно",
+            "ПГ-7ВМ или Ясин 105 ТБГ"
+          ]
+        },
+        {
+          "id": "sky_thermal_drone",
+          "type": "item",
+          "item": "skyfront:thermal_drone",
+          "displayName": "Mavic 3T",
+          "price": 3600,
+          "displayLore": [
+            "Разведка · тепловизор",
             "Монитор продаётся отдельно"
           ]
         },
@@ -2292,6 +2285,70 @@
             "Нужны рельсы и терминал на базе",
             "Монитор дрона не требуется"
           ]
+        },
+        {
+          "id": "small_battery_pack",
+          "type": "item",
+          "item": "superbwarfare:small_battery_pack",
+          "displayName": "Малый аккумулятор",
+          "price": 300,
+          "displayLore": [
+            "500 000 FE · подходит для РЭБ"
+          ],
+          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":500000}}",
+          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":500000}}"
+        },
+        {
+          "id": "medium_battery_pack",
+          "type": "item",
+          "item": "superbwarfare:medium_battery_pack",
+          "displayName": "Средний аккумулятор",
+          "price": 750,
+          "displayLore": [
+            "5 000 000 FE · подходит для РЭБ"
+          ],
+          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":5000000}}",
+          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":5000000}}"
+        },
+        {
+          "id": "large_battery_pack",
+          "type": "item",
+          "item": "superbwarfare:large_battery_pack",
+          "displayName": "Большой аккумулятор",
+          "price": 2000,
+          "displayLore": [
+            "20 000 000 FE · подходит для РЭБ"
+          ],
+          "nbt": "{SvoShopComponents:{\"superbwarfare:energy\":20000000}}",
+          "displayNbt": "{SvoShopComponents:{\"superbwarfare:energy\":20000000}}"
+        },
+        {
+          "id": "drone_rpg_rocket_standard",
+          "type": "kit",
+          "displayItem": "superbwarfare:rpg_rocket_standard",
+          "displayName": "ПГ-7ВМ",
+          "price": 800,
+          "displayLore": [
+            "РПГ-7 · FPV · КВН"
+          ],
+          "showItemTooltip": true,
+          "items": [
+            {"slot": "inventory.3", "item": "superbwarfare:rpg_rocket_standard"}
+          ]
+        },
+        {
+          "id": "drone_rpg_rocket_tbg",
+          "type": "kit",
+          "displayItem": "superbwarfare:rpg_rocket_tbg",
+          "displayName": "Ясин 105 · ТБГ",
+          "price": 950,
+          "displayLore": [
+            "РПГ-7 · FPV · КВН"
+          ],
+          "showItemTooltip": true,
+          "items": [
+            {"slot": "inventory.3", "item": "superbwarfare:rpg_rocket_tbg"}
+          ]
         }
       ]
     },
@@ -2302,6 +2359,66 @@
       "iconNbt": "{SvoShopComponents:{\"minecraft:block_entity_data\":{EntityType:\"superbwarfare:t_90a\",id:\"superbwarfare:container\"}}}",
       "placement": "right",
       "products": [
+        {
+          "id": "atv_4x4_blue",
+          "type": "entity",
+          "entityType": "aerosani:atv_4x4",
+          "filters": [
+            "team:blue"
+          ],
+          "spawnCategories": [
+            "ground_blue"
+          ],
+          "displayItem": "aerosani:atv_4x4",
+          "displayName": "Армейский квадроцикл 4×4",
+          "displayLore": [
+            "Лёгкая · 2 места · заряд 100%",
+            "Открытые места водителя и пассажира",
+            "Свободная стоянка базы"
+          ],
+          "price": 1500,
+          "grantNbt": "{Energy:1200000}"
+        },
+        {
+          "id": "atv_4x4_red",
+          "type": "entity",
+          "entityType": "aerosani:atv_4x4",
+          "filters": [
+            "team:red"
+          ],
+          "spawnCategories": [
+            "ground_red"
+          ],
+          "displayItem": "aerosani:atv_4x4",
+          "displayName": "Армейский квадроцикл 4×4",
+          "displayLore": [
+            "Лёгкая · 2 места · заряд 100%",
+            "Открытые места водителя и пассажира",
+            "Свободная стоянка базы"
+          ],
+          "price": 1500,
+          "grantNbt": "{Energy:1200000}"
+        },
+        {
+          "id": "atv_4x4_green",
+          "type": "entity",
+          "entityType": "aerosani:atv_4x4",
+          "filters": [
+            "team:green"
+          ],
+          "spawnCategories": [
+            "ground_green"
+          ],
+          "displayItem": "aerosani:atv_4x4",
+          "displayName": "Армейский квадроцикл 4×4",
+          "displayLore": [
+            "Лёгкая · 2 места · заряд 100%",
+            "Открытые места водителя и пассажира",
+            "Свободная стоянка базы"
+          ],
+          "price": 1500,
+          "grantNbt": "{Energy:1200000}"
+        },
         {
           "id": "sodayo_pick_up_blue",
           "type": "entity",

@@ -47,7 +47,7 @@ import java.util.*
 @Plugin(
     id = "svo-velocity-plugin",
     name = "svo-velocity-plugin",
-    version = "1.3.0-test.3"
+    version = "1.3.0-test.4"
 )
 class SvoVelocityPlugin @Inject constructor(
     val server: ProxyServer,
@@ -79,6 +79,7 @@ class SvoVelocityPlugin @Inject constructor(
 
     }
 
+    internal val pictures = ru.lavafrai.svogame.velocity.match.PictureChannel(pluginScope) { lobbyServer }
     val matches = ru.lavafrai.svogame.velocity.match.MatchCoordinator(this)
     val commands = SvoVelocityCommands(this)
 
@@ -89,7 +90,7 @@ class SvoVelocityPlugin @Inject constructor(
     @Subscribe
     fun onProxyInitialization(event: ProxyInitializeEvent) {
         val config = configHolder.config
-        logger.info("Initializing SvoVelocityPlugin version 1.3.0-test.3")
+        logger.info("Initializing SvoVelocityPlugin version 1.3.0-test.4")
         lobbyServer = findServerByName(config.lobbyServerName)
         gameServer = findServerByName(config.gameServerName)
 
@@ -106,6 +107,8 @@ class SvoVelocityPlugin @Inject constructor(
         }
 
         commands.register()
+        pictures.register(this)
+        ru.lavafrai.svogame.velocity.match.LobbyChannel(matches).register()
         matches.start()
     }
 

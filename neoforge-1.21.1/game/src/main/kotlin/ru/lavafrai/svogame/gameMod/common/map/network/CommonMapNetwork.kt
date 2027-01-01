@@ -28,8 +28,14 @@ object CommonMapNetwork {
         SvoGameNetwork.registerClientbound(
             type = MapMarkersS2CPacket::class.java,
             encode = { message, buffer -> message.encode(buffer) },
-            decode = MapMarkersS2CPacket::decode,
+            decode = { MapMarkersS2CPacket.decode(it) },
             handleClient = { packet -> markersHandler?.invoke(packet) },
+        )
+        SvoGameNetwork.registerOptionalClientbound(
+            type = MapMarkersV2S2CPacket::class.java,
+            encode = { message, buffer -> message.snapshot.encode(buffer, extended = true) },
+            decode = { MapMarkersV2S2CPacket(MapMarkersS2CPacket.decode(it, extended = true)) },
+            handleClient = { packet -> markersHandler?.invoke(packet.snapshot) },
         )
         SvoGameNetwork.registerClientbound(
             type = MapLimitsPacket::class.java,
@@ -124,7 +130,9 @@ object CommonMapNetwork {
     }
 
     fun sendMarkers(player: ServerPlayer, packet: MapMarkersS2CPacket) {
-        SvoGameNetwork.sendToPlayer(player, packet)
+        if (!SvoGameNetwork.sendOptionalToPlayer(player, MapMarkersV2S2CPacket(packet))) {
+            SvoGameNetwork.sendToPlayer(player, packet.forLegacyClient())
+        }
     }
 
     fun sendLimits(player: ServerPlayer, packet: MapLimitsPacket) {

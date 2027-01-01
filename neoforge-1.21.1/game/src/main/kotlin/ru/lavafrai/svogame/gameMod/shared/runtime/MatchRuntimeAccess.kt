@@ -5,11 +5,13 @@ import net.minecraft.world.scores.ScoreHolder
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import ru.lavafrai.svogame.shared.redis.VoiceSquads
 
 /** Narrow runtime view exposed to static Minecraft bridge entry points. */
 interface MatchRuntimeView {
     val state: GameServerState
     val teams: TeamManager
+    val voiceSquads: VoiceSquads? get() = null
 
     fun isStateInitialized(): Boolean
     fun isCtfActive(): Boolean

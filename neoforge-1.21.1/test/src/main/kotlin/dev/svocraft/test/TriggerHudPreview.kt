@@ -67,7 +67,7 @@ object TriggerHudPreview {
         val w = gui.guiWidth()
         val h = gui.guiHeight()
         val x = w / 2 - 254
-        val y = h / 2 - 118
+        val y = h / 2 - 128
         val muted = 0xffb3c2c8.toInt()
         val white = 0xfff1f5f6.toInt()
         fun label(s: String, dx: Int, dy: Int, tint: Int = white) =
@@ -75,7 +75,7 @@ object TriggerHudPreview {
         gui.pose().pushPose()
         gui.pose().translate(0f,0f,150f)
         gui.fill(0,0,w,h,0xce081016.toInt())
-        gui.fill(x,y,x+508,y+236,0xff121c24.toInt())
+        gui.fill(x,y,x+508,y+256,0xff121c24.toInt())
         gui.fill(x,y,x+508,y+2,0xffffdb59.toInt())
         label("TRIGGER",18,16,0xffffdb59.toInt())
         label("Подсветка своей команды",84,16)
@@ -84,20 +84,17 @@ object TriggerHudPreview {
         gui.fill(x+18,y+37,x+490,y+38,0xff3d4c55.toInt())
         label("01",18,79,muted)
         label("Рамка",18,92)
-        label("02",18,157,muted)
-        label("Карточка",18,170)
+        label("02",18,177,muted)
+        label("Карточка",18,190)
         for ((i,zone) in TriggerZone.entries.withIndex()) {
-            val left = x + 98 + 142 * i
-            val title = listOf("Вне зоны","Горячая зона","Триггер")[i]
-            val color = listOf(muted,0xff92dfff.toInt(),0xffffdb59.toInt())[i]
-            gui.drawString(font,title,left+53-font.width(title)/2,y+49,color,false)
+            val left = x + 85 + 139 * i
             val state = example.copy(zone = zone)
             for ((j,highlight) in listOf(Highlight.FRAME,Highlight.CARD).withIndex()) {
                 TriggerPanel(gui,font,state,"134 890 Ƶ",highlight)
-                    .paint(TriggerHudSettings.Layout.COLUMNS,left,y+67+78*j)
+                    .paint(TriggerHudSettings.Layout.COLUMNS,left,y+47+96*j)
             }
         }
-        label("Флажок — цель матча    /    Число под счётом — бойцы в триггере",18,214,muted)
+        label("Флажок — цель матча    /    Число под счётом — бойцы в триггере",18,236,muted)
         gui.pose().popPose()
     }
 

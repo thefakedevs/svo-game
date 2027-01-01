@@ -1,7 +1,13 @@
 {
-  "name": "Войскаград · Trigger · 2 стороны",
+  "name": "Васькоград · Trigger · 2 стороны",
   "map": "voiskagrad_2",
   "mode": "trigger",
   "teams": 2,
+  "image": "voiskagrad_2_trigger.jpg",
+  "hover": {
+    "file": "vaskograd.mjpeg",
+    "durationMs": 1400,
+    "reverse": false
+  },
   "rules": {}
 }

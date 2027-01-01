@@ -27,6 +27,10 @@ import ru.lavafrai.svogame.gameMod.shared.data.TeamManager
 import ru.lavafrai.svogame.gameMod.svoex.client.SvoexGeoBlockRenderer
 import ru.lavafrai.svogame.gameMod.svoex.client.SvoexSpectatorHud
 import ru.lavafrai.svogame.gameMod.common.client.map.CommonMapClient
+import ru.lavafrai.svogame.gameMod.common.client.compass.CompassHud
+import ru.lavafrai.svogame.gameMod.common.map.network.CompassPacket
+import ru.lavafrai.svogame.gameMod.common.client.lobby.PresetArtClient
+import ru.lavafrai.svogame.gameMod.common.network.PicturePacket
 import ru.lavafrai.svogame.gameMod.common.client.map.CommonMapClientState
 import ru.lavafrai.svogame.gameMod.common.client.map.MapTablet
 import ru.lavafrai.svogame.gameMod.common.client.map.CommonMapScreen
@@ -59,12 +63,21 @@ object ClientSetup {
     }
 
     @SubscribeEvent
-    fun registerKeys(event: RegisterKeyMappingsEvent) = event.register(CommonMapClient.key)
+    fun registerKeys(event: RegisterKeyMappingsEvent) {
+        event.register(CommonMapClient.key)
+        event.register(CompassHud.key)
+    }
 
     @SubscribeEvent
     fun onClientSetup(event: FMLClientSetupEvent) {
         event.enqueueWork {
             NeoForge.EVENT_BUS.register(CommonMapClient)
+            NeoForge.EVENT_BUS.register(CompassHud)
+            CompassPacket.client = CompassHud::update
+            if (PicturePacket.ownedByGame) {
+                NeoForge.EVENT_BUS.register(PresetArtClient)
+                PicturePacket.onClient = PresetArtClient::receive
+            }
             NeoForge.EVENT_BUS.register(MapTablet)
             MapHotkeyPacket.closeScreen = CommonMapClient::close
             MapHotkeyDeniedPacket.deniedScreen = CommonMapClient::denied
@@ -81,6 +94,8 @@ object ClientSetup {
                     // Velocity can keep the connection. Clear only the outgoing world, synchronously,
                     // before Minecraft installs its replacement. A same-level respawn only clones the player.
                     if (it.level === Minecraft.getInstance().level) {
+                        PresetArtClient.clear()
+                        CompassHud.reset()
                         CommonMapClient.endSession()
                         CommonMapClientState.reset()
                     }
@@ -90,11 +105,14 @@ object ClientSetup {
                 }
             }
             NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.Clone::class.java) {
+                CompassHud.reset()
                 CtfBoundaryHud.reset()
                 MapTablet.endSession()
             }
             NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingIn::class.java) { CtfBoundaryHud.reset() }
             NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut::class.java) {
+                CompassHud.reset()
+                PresetArtClient.clear()
                 ModerationState.clientEnabled = false
                 CtfBoundaryHud.reset()
                 TriggerHud.reset()

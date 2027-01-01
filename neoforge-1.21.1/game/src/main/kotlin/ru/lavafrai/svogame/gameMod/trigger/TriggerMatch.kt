@@ -13,7 +13,6 @@ import net.minecraft.world.BossEvent
 import net.minecraft.world.scores.ScoreHolder
 import net.neoforged.neoforge.common.NeoForge
 import ru.lavafrai.svogame.gameMod.common.map.CommonMapServerState
-import ru.lavafrai.svogame.gameMod.common.network.SvoGameNetwork
 import ru.lavafrai.svogame.gameMod.shared.api.MapZone
 import ru.lavafrai.svogame.gameMod.shared.data.GameServerState
 import ru.lavafrai.svogame.gameMod.shared.data.MatchState
@@ -181,7 +180,9 @@ class TriggerMatch private constructor(
             }
         }
         val result = round.scoreTick(counts)
-        if (round.ticks % round.rules.hudIntervalTicks == 0 || result != null) broadcastHud(hud())
+        // Even a long custom HUD interval must not let the clock stall or the panel time out.
+        if (round.ticks % round.rules.hudIntervalTicks == 0 || round.ticks % SECOND == 0 || result != null)
+            broadcastHud(hud())
         if (round.ticks % SECOND == 0) {
             updateTimer()
             if (round.rules.warningSeconds > 0 && round.remaining == round.rules.warningSeconds * SECOND) broadcast("До окончания боя ${round.rules.warningSeconds} с")
@@ -205,13 +206,14 @@ class TriggerMatch private constructor(
     fun cancelled() = round.result("cancelled")
 
     private fun hud() = TriggerHudPacket(game.gameId, round.ticks, round.rules.scoreLimit,
-        round.scores.map { (id, score) -> TriggerHudPacket.Row(id, counts.getValue(id), score) })
+        round.scores.map { (id, score) -> TriggerHudPacket.Row(id, counts.getValue(id), score) },
+        shift = if (preparing) null else round.position.shift(map))
 
     private fun sendHud(packet: TriggerHudPacket, player: ServerPlayer) {
         val own = if (packet.rows.isEmpty() || player.isSpectator) null else teams.roster.sideOf(player.uuid)
         val zone = if (own == null || !player.isAlive) TriggerZone.OUTSIDE
             else round.presence[player.stringUUID]?.zone ?: TriggerZone.OUTSIDE
-        SvoGameNetwork.sendToPlayer(player, packet.copy(own = own, zone = zone))
+        packet.copy(own = own, zone = zone).send(player)
     }
 
     private fun broadcastHud(packet: TriggerHudPacket) =
@@ -220,6 +222,7 @@ class TriggerMatch private constructor(
     private fun announceStart() {
         broadcast("Бой начался. Цель — ${round.rules.scoreLimit} очков.")
         updateTimer()
+        broadcastHud(hud())
     }
 
     private fun broadcast(text: String) = server.playerList.broadcastSystemMessage(Component.literal(text), false)

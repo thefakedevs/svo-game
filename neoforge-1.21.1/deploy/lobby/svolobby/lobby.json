@@ -1,0 +1,7 @@
+{
+  "world": "svo_lobby",
+  "pollTicks": 20,
+  "interactRange": 4.6,
+  "placementRange": 16,
+  "renderDistance": 80
+}

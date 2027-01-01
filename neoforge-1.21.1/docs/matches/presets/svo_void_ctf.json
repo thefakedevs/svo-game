@@ -1,7 +1,13 @@
 {
-  "name": "Улюпинск · CTF",
+  "name": "Урюпинск · CTF",
   "map": "svo_void",
   "mode": "ctf",
   "teams": 2,
+  "image": "svo_void_ctf.jpg",
+  "hover": {
+    "file": "yard.mjpeg",
+    "durationMs": 1400,
+    "reverse": false
+  },
   "rules": {}
 }

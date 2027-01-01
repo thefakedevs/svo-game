@@ -117,13 +117,20 @@ private fun timedMotion() {
     val random = Random(23)
     var p = TriggerPosition.atStart(map)
     repeat(40) {
+        check(p.shift(map) == TriggerShift(false, 300))
         val start = p.copy()
         repeat(pauseTicks) { tick ->
             p.move(map, random)
             check(p.x == start.x && p.z == start.z && p.waitTicks == pauseTicks - 1 - tick)
             if (tick == 30) p = Json.decodeFromString(Json.encodeToString(p))
+            val shift = checkNotNull(p.shift(map))
+            val left = pauseTicks - tick - 1
+            check(shift.warning == (left in 1..30 * SECOND))
+            if (left > 0) check(!shift.moving && shift.seconds == ceil(left / 20.0).toInt())
+            else check(shift == TriggerShift(true, 120))
         }
         p.move(map, random)
+        check(p.shift(map) == TriggerShift(true, 120))
         val dx = p.x - start.x
         val dz = p.z - start.z
         check(hypot(dx, dz) > 0.0)
@@ -133,11 +140,20 @@ private fun timedMotion() {
             check(abs(p.x) <= 80 && abs(p.z) <= 80)
             check(abs(p.x - start.x - dx * tick) < 1e-8 && abs(p.z - start.z - dz * tick) < 1e-8)
             check(p.waitTicks == if (tick < travelTicks) 0 else pauseTicks)
+            val shift = checkNotNull(p.shift(map))
+            check(!shift.warning)
+            if (tick < travelTicks) check(shift.moving && shift.seconds == ceil((travelTicks - tick) / 20.0).toInt())
+            else check(shift == TriggerShift(false, 300))
         }
     }
     val old = Json.decodeFromString<TriggerPosition>("""{"x":4.0,"z":0.0,"targetX":16.0}""")
+    check(old.shift(map) == TriggerShift(true, 120))
+    check(old.shift(map.copy(travelSeconds = 0, speed = 5.0)) == TriggerShift(true, 3))
+    check(old.shift(map.copy(pauseSeconds = 0)) == null)
+    check(TriggerPosition.atStart(map.copy(pauseSeconds = 30)).shift(map)?.warning == true)
     repeat(travelTicks / 2) { old.move(map, random) }
     check(abs(old.x - 10.0) < 1e-8)
+    check(old.shift(map) == TriggerShift(true, 60))
     repeat(travelTicks / 2) { old.move(map, random) }
     check(old.x == 16.0 && old.waitTicks == pauseTicks)
     println("PASS 40 legs, 300s rest including the centre, 120s per destination, restored in transit")

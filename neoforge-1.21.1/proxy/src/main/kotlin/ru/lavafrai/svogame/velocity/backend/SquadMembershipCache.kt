@@ -6,10 +6,35 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.slf4j.Logger
+import ru.lavafrai.svogame.shared.models.PlayerId
+import ru.lavafrai.svogame.velocity.matchmaking.Matchmaker
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.seconds
+
+/** A reader sees one complete backend response, including explicit non-members. */
+internal data class SquadDirectory(
+    val rows: List<SquadByUsersResponse> = emptyList(),
+    val byUser: Map<UUID, String> = emptyMap(),
+    val observed: Set<UUID> = emptySet(),
+) {
+    /** Replace only queried connections. A late JOIN can finish its lookup while a batch is in flight. */
+    fun updated(users: Set<UUID>, response: List<SquadByUsersResponse>): SquadDirectory {
+        val fresh = Matchmaker.membership(users.map(::PlayerId), response).mapKeys { it.key.uuid }
+        val remaining = observed - users
+        val retained = byUser.filterKeys { it in remaining }
+        val groups = (response + if (retained.isEmpty()) emptyList() else rows)
+            .groupBy { it.squad.id }
+        val merged = groups.mapNotNull { (id, entries) ->
+            val members = entries.flatMap { it.matchedUsers }.distinctBy { it.id }.filter {
+                val uuid = UUID.fromString(it.id)
+                (fresh[uuid] ?: retained[uuid]) == id
+            }
+            if (members.isEmpty()) null else entries.first().copy(matchedUsers = members)
+        }
+        return SquadDirectory(merged, retained + fresh, remaining + users)
+    }
+}
 
 class SquadMembershipCache(
     private val server: ProxyServer,
@@ -18,12 +43,11 @@ class SquadMembershipCache(
     private val logger: Logger,
     private val holder: ru.lavafrai.svogame.velocity.util.VelocityConfigHolder,
 ) {
-    @Volatile var rows: List<SquadByUsersResponse> = emptyList()
+    @Volatile internal var directory = SquadDirectory()
         private set
+    val rows get() = directory.rows
     @Volatile var lastError: String? = null
         private set
-    private val squadByUser = ConcurrentHashMap<UUID, String>()
-    @Volatile private var observed = emptySet<UUID>()
     private val refreshInProgress = AtomicBoolean(false)
     private var refreshJob: Job? = null
     private var pendingRefresh: Job? = null
@@ -48,26 +72,32 @@ class SquadMembershipCache(
         }
     }
 
-    fun remove(uuid: UUID) {
-        squadByUser.remove(uuid)
-        observed = observed - uuid
+    @Synchronized fun remove(uuid: UUID) {
+        directory = directory.copy(byUser = directory.byUser - uuid, observed = directory.observed - uuid)
     }
 
     fun areInSameSquad(first: UUID, second: UUID): Boolean {
+        val squadByUser = directory.byUser
         val firstSquad = squadByUser[first] ?: return false
         val secondSquad = squadByUser[second] ?: return false
         return firstSquad == secondSquad
     }
 
-    fun getSquadId(uuid: UUID): String? = squadByUser[uuid]
+    fun getSquadId(uuid: UUID): String? = directory.byUser[uuid]
 
     /** The first JOIN can beat the debounced refresh. Only command workers call this method. */
     fun forAssignment(uuid: UUID): String? {
-        if (uuid in observed) return getSquadId(uuid)
+        val current = directory
+        if (uuid in current.observed) return current.byUser[uuid]
         return try {
-            squadBackendClient.getSquadsByUsers(listOf(uuid)).filter { squad ->
-                squad.matchedUsers.any { it.id.equals(uuid.toString(), true) }
-            }.singleOrNull()?.squad?.id
+            val player = server.getPlayer(uuid).orElse(null) ?: return null
+            val response = squadBackendClient.getSquadsByUsers(listOf(uuid))
+            synchronized(this) {
+                if (uuid !in directory.observed && server.getPlayer(uuid).orElse(null) === player) {
+                    directory = directory.updated(setOf(uuid), response)
+                }
+                directory.byUser[uuid]
+            }
         } catch (e: Exception) {
             lastError = e.javaClass.simpleName
             logger.warn("Squad lookup failed for {} ({})", uuid, lastError)
@@ -82,21 +112,17 @@ class SquadMembershipCache(
             val onlinePlayers = server.allPlayers.toList()
             val onlineUuids = onlinePlayers.map { it.uniqueId }.toSet()
             if (onlineUuids.isEmpty()) {
-                observed = emptySet()
-                rows = emptyList()
-                squadByUser.clear()
+                synchronized(this) { directory = SquadDirectory() }
                 return
             }
 
             val responses = squadBackendClient.getSquadsByUsers(onlineUuids.toList())
-            val refreshed = ru.lavafrai.svogame.velocity.matchmaking.Matchmaker.membership(
-                onlineUuids.map { ru.lavafrai.svogame.shared.models.PlayerId(it) }, responses,
-            ).mapKeys { it.key.uuid }
-            rows = responses
+            synchronized(this) {
+                val connected = onlinePlayers.filter { server.getPlayer(it.uniqueId).orElse(null) === it }
+                    .mapTo(mutableSetOf()) { it.uniqueId }
+                directory = directory.updated(connected, responses)
+            }
             lastError = null
-            squadByUser.keys.removeIf { it !in onlineUuids || it !in refreshed }
-            refreshed.forEach { (uuid, squadId) -> squadByUser[uuid] = squadId }
-            observed = onlineUuids
         } catch (e: SquadBackendException) {
             lastError = e.javaClass.simpleName
             logger.warn("Failed to refresh squad membership cache: {}", e.message)

@@ -6,6 +6,7 @@ import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeAccess
 import ru.lavafrai.svogame.gameMod.shared.runtime.MatchRuntimeView
 import ru.lavafrai.svogame.shared.models.SvoTeam
 import ru.lavafrai.svogame.shared.models.game.status.OngoingGame
+import java.util.UUID
 
 /**
  * Public API for external interaction with the SvO Game Mod.
@@ -33,6 +34,10 @@ object SvoGameApi {
     fun getActiveGame(): OngoingGame? {
         return runtime?.getOngoingGameOrNull()
     }
+
+    /** Server-side only. Null until the first snapshot. An empty map explicitly clears all squad channels. */
+    fun getVoiceSquads(matchId: UUID): Map<UUID, String>? =
+        runtime?.voiceSquads?.takeIf { it.matchId == matchId }?.members
 
     /**
      * Gets the team of a specific player.

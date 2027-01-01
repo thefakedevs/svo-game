@@ -18,6 +18,7 @@ class EventServerCommandRouter(
         val wipe: (EventServerCommand.WipeRequest) -> Unit,
         val prepareGame: (EventServerCommand.PrepareGame) -> Unit,
         val addPlayer: (EventServerCommand.AddPlayer) -> Unit,
+        val voiceSquads: (EventServerCommand.UpdateVoiceSquads) -> Unit,
         val cancelTrigger: (EventServerCommand.CancelTrigger) -> Unit,
         val editStop: (EventServerCommand.EditStop) -> Unit,
     )
@@ -29,6 +30,7 @@ class EventServerCommandRouter(
                     is EventServerCommand.WipeRequest -> handlers.wipe(event)
                     is EventServerCommand.PrepareGame -> handlers.prepareGame(event)
                     is EventServerCommand.AddPlayer -> handlers.addPlayer(event)
+                    is EventServerCommand.UpdateVoiceSquads -> handlers.voiceSquads(event)
                     is EventServerCommand.CancelTrigger -> handlers.cancelTrigger(event)
                     is EventServerCommand.EditStop -> handlers.editStop(event)
                 }

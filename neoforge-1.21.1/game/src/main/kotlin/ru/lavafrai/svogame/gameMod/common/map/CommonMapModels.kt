@@ -43,6 +43,8 @@ enum class CommonMapMarkerType(
     PLAYER_MARKER("My marker"),
     TEAMMATE("Teammate"),
     VEHICLE("Vehicle"),
+    BASE("Base"),
+    WOUNDED("Wounded ally"),
 }
 
 enum class MapUnitSide { FRIENDLY, BLUE, RED, GREEN, OTHER }

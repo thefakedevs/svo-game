@@ -111,7 +111,8 @@ object CommonMapClientState {
             val lifetime = if (old != null && dto.lifetime != null &&
                 old.expiresAtMillis < dto.lifetime.expiresAtMillis) old else dto.lifetime
             val marker = dto.toMarker(lifetime)
-            if (!showTeammates && (marker.type == CommonMapMarkerType.TEAMMATE || marker.type == CommonMapMarkerType.VEHICLE)) continue
+            if (!showTeammates && (marker.type == CommonMapMarkerType.TEAMMATE ||
+                    marker.type == CommonMapMarkerType.VEHICLE || marker.type == CommonMapMarkerType.WOUNDED)) continue
             if (marker.type == CommonMapMarkerType.PLAYER_MARKER &&
                 (!allowMarkers || (!syncTeamMarkers && !isOwnMarker(marker)))) continue
             markers[key] = marker
@@ -146,9 +147,12 @@ object CommonMapClientState {
             marker.ownerUuid != null && marker.ownerUuid == Minecraft.getInstance().player?.uuid
 
     private fun MapMarkerDto.toMarker(timing: MapPinLifetime?): CommonMapMarker {
-        val label = if (type == CommonMapMarkerType.VEHICLE) {
-            Component.translatableWithFallback(name, name.substringAfterLast('.').replace('_', ' ').uppercase()).string
-        } else name
+        val label = when (type) {
+            CommonMapMarkerType.VEHICLE ->
+                Component.translatableWithFallback(name, name.substringAfterLast('.').replace('_', ' ').uppercase()).string
+            CommonMapMarkerType.BASE -> Component.translatable(name).string
+            else -> name
+        }
         return CommonMapMarker(id, type, x, z, label, active, ownerUuid, timing, side, crew)
     }
 }

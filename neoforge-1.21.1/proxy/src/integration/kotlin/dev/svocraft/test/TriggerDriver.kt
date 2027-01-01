@@ -15,9 +15,12 @@ import ru.lavafrai.svogame.shared.models.*
 import ru.lavafrai.svogame.shared.models.match.*
 import ru.lavafrai.svogame.shared.models.responses.GameFinishedResponse
 import ru.lavafrai.svogame.shared.redis.RedisPaths
+import ru.lavafrai.svogame.shared.redis.VoiceSquads
 import ru.lavafrai.svogame.velocity.SvoVelocityPlugin
 import java.lang.reflect.Proxy
 import java.net.InetSocketAddress
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -413,6 +416,47 @@ fun main(args: Array<String>) {
         check(match.matchBootSpec?.roster == roster && match.gameId.toString() == sealed.matchId)
         check(match.matchBootSpec!!.ruleOverrides().getValue("scoreLimit").jsonPrimitive.int == 400)
         await("roster transfer") { game.playersConnected.size == 9 }
+        if (args.getOrNull(3) == "voice") runBlocking {
+            val fixture = Path.of("voice-site.txt")
+            val updates = kotlinx.coroutines.channels.Channel<VoiceSquads>(kotlinx.coroutines.channels.Channel.CONFLATED)
+            val feed = launch(Dispatchers.IO) {
+                try {
+                    readRedisSubscription(redisUrl, listOf(RedisPaths.VOICE_SQUADS), onReady = {}) { _, payload ->
+                        updates.trySend(Json.decodeFromString<VoiceSquads>(payload))
+                    }
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    throw e
+                }
+            }
+            suspend fun expect(map: Map<UUID, String>) = withTimeout(12_000L) {
+                do {
+                    val next = updates.receive()
+                    check(next.matchId == match.gameId)
+                } while (next.members != map)
+            }
+            try {
+                val a = id(301).toString()
+                val b = id(303).toString()
+                val original = mapOf(id(1) to a, id(2) to a, id(3) to b, id(4) to b)
+                expect(original)
+                Files.writeString(fixture, "down")
+                await("temporary squad service failure") { plugin.squads.lastError != null }
+                check(plugin.squads.getSquadId(id(2)) == a)
+                expect(original)
+                Files.writeString(fixture, "move")
+                expect(original + (id(2) to b))
+                Files.writeString(fixture, "empty")
+                expect(emptyMap())
+                Files.writeString(fixture, "normal")
+                expect(original)
+                check(active()?.matchBootSpec == match.matchBootSpec)
+                println("FLOW PASS voice directory survives outage, updates, clears and restores without changing teams")
+            } finally {
+                feed.cancelAndJoin()
+                Files.deleteIfExists(fixture)
+            }
+        }
         check(plugin.selectPlayerInitialServer(online.first()) === game)
         check(plugin.selectPlayerInitialServer(late) === lobby)
         online.add(late)

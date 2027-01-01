@@ -62,7 +62,7 @@ data class MapMarkerDto(
     val side: MapUnitSide = MapUnitSide.FRIENDLY,
     val crew: List<String> = emptyList(),
 ) {
-    fun encode(buffer: FriendlyByteBuf, now: Long = Util.getMillis()) {
+    fun encode(buffer: FriendlyByteBuf, now: Long = Util.getMillis(), extended: Boolean = false) {
         buffer.writeEnum(type)
         buffer.writeUUID(id)
         buffer.writeUtf(name)
@@ -72,7 +72,7 @@ data class MapMarkerDto(
         buffer.writeBoolean(active)
         buffer.writeBoolean(ownerUuid != null)
         ownerUuid?.let(buffer::writeUUID)
-        if (type == CommonMapMarkerType.TEAMMATE || type == CommonMapMarkerType.VEHICLE) buffer.writeEnum(side)
+        if (extended || type == CommonMapMarkerType.TEAMMATE || type == CommonMapMarkerType.VEHICLE) buffer.writeEnum(side)
         if (type == CommonMapMarkerType.VEHICLE) {
             require(crew.size <= MAX_CREW)
             buffer.writeVarInt(crew.size)
@@ -85,7 +85,7 @@ data class MapMarkerDto(
     }
 
     companion object {
-        fun decode(buffer: FriendlyByteBuf, now: Long = Util.getMillis()): MapMarkerDto {
+        fun decode(buffer: FriendlyByteBuf, now: Long = Util.getMillis(), extended: Boolean = false): MapMarkerDto {
             val type = buffer.readEnum(CommonMapMarkerType::class.java)
             val id = buffer.readUUID()
             val name = buffer.readUtf()
@@ -94,7 +94,7 @@ data class MapMarkerDto(
             val z = buffer.readDouble()
             val active = buffer.readBoolean()
             val ownerUuid = if (buffer.readBoolean()) buffer.readUUID() else null
-            val side = if (type == CommonMapMarkerType.TEAMMATE || type == CommonMapMarkerType.VEHICLE)
+            val side = if (extended || type == CommonMapMarkerType.TEAMMATE || type == CommonMapMarkerType.VEHICLE)
                 buffer.readEnum(MapUnitSide::class.java) else MapUnitSide.FRIENDLY
             val crew = if (type == CommonMapMarkerType.VEHICLE) {
                 val count = buffer.readVarInt()
@@ -124,11 +124,11 @@ data class MapMarkersS2CPacket(
     val zone: MapZone? = null,
     val observing: Boolean = false,
 ) {
-    fun encode(buffer: FriendlyByteBuf) {
+    fun encode(buffer: FriendlyByteBuf, extended: Boolean = false) {
         require(markers.size <= MAX_MARKERS)
         buffer.writeVarInt(markers.size)
         val now = Util.getMillis()
-        markers.forEach { it.encode(buffer, now) }
+        markers.forEach { it.encode(buffer, now, extended) }
         buffer.writeBoolean(showTeammates)
         buffer.writeBoolean(allowMarkers)
         buffer.writeBoolean(syncTeamMarkers)
@@ -141,18 +141,29 @@ data class MapMarkersS2CPacket(
         const val MAX_MARKERS = 4096
         fun empty(): MapMarkersS2CPacket = MapMarkersS2CPacket(emptyList())
 
-        fun decode(buffer: FriendlyByteBuf): MapMarkersS2CPacket {
+        fun decode(buffer: FriendlyByteBuf, extended: Boolean = false): MapMarkersS2CPacket {
             val size = buffer.readVarInt()
             require(size in 0..MAX_MARKERS)
             val now = Util.getMillis()
-            val markers = List(size) { MapMarkerDto.decode(buffer, now) }
+            val markers = List(size) { MapMarkerDto.decode(buffer, now, extended) }
             return MapMarkersS2CPacket(
                 markers, buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
                 if (buffer.readBoolean()) readZone(buffer) else null, buffer.readBoolean()
             )
         }
     }
+
+    fun forLegacyClient(): MapMarkersS2CPacket = copy(markers = markers.mapNotNull {
+        when (it.type) {
+            CommonMapMarkerType.BASE -> null
+            CommonMapMarkerType.WOUNDED -> it.copy(type = CommonMapMarkerType.TEAMMATE)
+            else -> it
+        }
+    })
 }
+
+/** Optional channel. The original packet keeps its wire format for existing clients. */
+internal data class MapMarkersV2S2CPacket(val snapshot: MapMarkersS2CPacket)
 
 data class MapImageBeginS2CPacket(
     val mapId: String,

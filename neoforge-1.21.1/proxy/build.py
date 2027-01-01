@@ -107,6 +107,14 @@ if __name__ == '__main__':
         elif ns.test:
             sources.append(root/'proxy/src/test/kotlin')
     with tempfile.TemporaryDirectory(dir=build, prefix='velocity-') as stage:
+        if not (ns.startup or ns.integration):
+            # Identical picture framing on Velocity and NeoForge. No client classes in the plugin.
+            picture_dir = root/'runtime/src/main/java/ru/lavafrai/svogame/shared/pictures'
+            java = list(sorted(picture_dir.glob('*.java')))
+            if ns.test:
+                java.extend(sorted((root/'game/src/main/java/ru/lavafrai/svogame/gameMod/common/client/lobby').glob('*.java')))
+            sp.run(['javac', '-proc:none', '--release', '21', '-encoding', 'UTF-8', '-d', stage, *map(str, java)], check=True)
+            cp = stage + os.pathsep + cp
         flags = ['-cp', compiler, 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler',
                  '-no-stdlib', '-no-reflect', '-jvm-target', '21', '-module-name', 'svo-velocity',
                  '-opt-in=kotlin.time.ExperimentalTime', '-Xplugin='+str(plugin),
@@ -120,6 +128,11 @@ if __name__ == '__main__':
         if ns.integration:
             sp.run(['jar','--create','--file',str(build/'velocity-driver.jar'),'-C',stage,'.'],check=True)
         elif ns.test:
-            sp.run(['java','-cp',stage+os.pathsep+cp,'dev.svocraft.test.TriggerLobbyTestKt'],check=True,cwd=stage)
+            sp.run(['java', '-Djava.awt.headless=true', '-Dsvo.match.examples='+str(root/'docs/matches'),
+                    '-cp', stage+os.pathsep+cp, 'dev.svocraft.test.TriggerLobbyTestKt'], check=True, cwd=stage)
+            if ns.velocity4 and os.environ.get('SVO_PROXY_JAVA'):
+                sp.run([os.environ['SVO_PROXY_JAVA'], '-Djava.awt.headless=true',
+                        '-Dsvo.match.examples='+str(root/'docs/matches'), '-cp', stage+os.pathsep+cp,
+                        'dev.svocraft.test.PictureChannelTestKt'], check=True, cwd=stage)
         else:
             package(Path(stage),libraries,ns.startup)

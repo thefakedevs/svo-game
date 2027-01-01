@@ -38,6 +38,11 @@ object SvoGameNetwork {
         decode: (FriendlyByteBuf) -> T, handleClient: (T) -> Unit,
     ) = bind(type, encode, decode, true) { message, _ -> handleClient(message) }
 
+    fun <T : Any> registerOptionalClientbound(
+        type: Class<T>, encode: (T, FriendlyByteBuf) -> Unit,
+        decode: (FriendlyByteBuf) -> T, handleClient: (T) -> Unit,
+    ) = bind(type, encode, decode, true, optional = true) { message, _ -> handleClient(message) }
+
     fun <T : Any> registerServerbound(
         type: Class<T>, encode: (T, FriendlyByteBuf) -> Unit,
         decode: (FriendlyByteBuf) -> T, handleServer: (T, ServerPlayer) -> Unit,
@@ -47,7 +52,7 @@ object SvoGameNetwork {
 
     private fun <T : Any> bind(
         type: Class<T>, encode: (T, FriendlyByteBuf) -> Unit,
-        decode: (FriendlyByteBuf) -> T, toClient: Boolean,
+        decode: (FriendlyByteBuf) -> T, toClient: Boolean, optional: Boolean = false,
         handle: (T, IPayloadContext) -> Unit,
     ) {
         val key = CustomPacketPayload.Type<Payload<T>>(
@@ -59,13 +64,21 @@ object SvoGameNetwork {
         val table = if (toClient) clientbound else serverbound
         check(table.put(type) { Payload(key, type.cast(it)) } == null)
         registrations += { registrar ->
-            if (toClient) registrar.playToClient(key, codec) { packet, ctx -> handle(packet.value, ctx) }
+            if (toClient) (if (optional) registrar.optional() else registrar)
+                .playToClient(key, codec) { packet, ctx -> handle(packet.value, ctx) }
             else registrar.playToServer(key, codec) { packet, ctx -> handle(packet.value, ctx) }
         }
     }
 
     fun sendToPlayer(player: ServerPlayer, packet: Any) =
         PacketDistributor.sendToPlayer(player, clientbound.getValue(packet.javaClass)(packet))
+
+    fun sendOptionalToPlayer(player: ServerPlayer, packet: Any): Boolean {
+        val payload = clientbound.getValue(packet.javaClass)(packet)
+        if (!player.connection.hasChannel(payload.type())) return false
+        PacketDistributor.sendToPlayer(player, payload)
+        return true
+    }
 
     fun sendToServer(packet: Any) =
         PacketDistributor.sendToServer(serverbound.getValue(packet.javaClass)(packet))
