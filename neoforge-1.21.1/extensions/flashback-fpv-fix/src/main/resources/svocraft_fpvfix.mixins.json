@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.baechka.svocraft.fpvfix",
+  "plugin": "dev.baechka.svocraft.fpvfix.FpvMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MixinItemInHandRendererFpv",
+    "MixinPlayerRendererFpv",
+    "MixinGunTuckHandlerFpv",
+    "MixinSoundEngineFpv",
+    "MixinReplayPlayerInventoryFpv",
+    "MixinReplayServerInventoryFpv",
+    "MixinReplaySpawnSyncFpv",
+    "MixinReplayServerSyncFpv"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
