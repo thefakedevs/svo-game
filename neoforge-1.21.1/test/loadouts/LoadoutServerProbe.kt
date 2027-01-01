@@ -163,7 +163,8 @@ class LoadoutServerProbe {
         val armed = catalog.resolve(p, listOf(LoadoutLine("motor_rifle"))).stacks.first().item.copy()
         inv.setItem(4, armed)
         val custom = captured()
-        check(custom.offer.price == 1800 && custom.lines.single().mounts.size == 3) { custom.offer }
+        check(custom.offer.price == 3050 && custom.lines.single().mounts.size == 3) { custom.offer }
+        check(custom.lines.single().mounts["AttachmentGRIP"] == "gp25")
         check(mountsOf(custom.stacks.single().item) == mountsOf(armed))
         check(catalog.resolve(p, listOf(LoadoutLine("ak12", 4, 2))).offer.status == LoadoutStatus.MISSING)
         check(catalog.resolve(p, listOf(LoadoutLine("ak12", 4, 1, mapOf("AttachmentSCOPE" to "ak74m")))).offer.status == LoadoutStatus.MISSING)
@@ -178,7 +179,12 @@ class LoadoutServerProbe {
             check(!snapshot.skipped && restored.offer.price == kit.price && restored.stacks.size == catalogOrder.stacks.size) {
                 kit.id + " " + restored.offer + " lines=" + snapshot
             }
-            check(restored.offer.weapon.isNotEmpty())
+            if (kit.id.startsWith("drone_rpg_")) {
+                check(restored.offer.weapon.isEmpty())
+                check(snapshot.lines.single().id == kit.id.removePrefix("drone_"))
+            } else {
+                check(restored.offer.weapon.isNotEmpty())
+            }
         }
         println("LOADOUT PASS attachments, invalid entries and full kit prices " + kits.size)
     }
