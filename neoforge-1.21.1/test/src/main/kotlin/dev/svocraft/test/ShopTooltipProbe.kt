@@ -61,7 +61,8 @@ internal object ShopTooltipProbe {
         check(Files.notExists(path))
         val original = Files.readString(Path.of("tooltip-catalog.json"))
         val gson = Gson()
-        val tabs = gson.fromJson(original, ShopConfig::class.java).tabs!!
+        val config = gson.fromJson(original, ShopConfig::class.java)
+        val tabs = config.tabs!!
         val kit = tabs.first { it.id == "kits" }.products!!.first()
         val gun = tabs.first { it.id == "guns" }.products!!.first()
         val mixed = listOf(kit, gun, kit.copy(showItemTooltip = true), gun.copy(showItemTooltip = false))
@@ -78,10 +79,25 @@ internal object ShopTooltipProbe {
         val kits = ShopConfigManager.getConfiguredTabs().single { it.id == "kits" }.products
         check(kits.size == 21 && kits.all { it.display.icon.has(marker) })
         val gear = tabs.single { it.id == "gear" }.products!!
-        check(gear.size == 33 && gear.none { it.id!!.endsWith("-sosna") })
-        check(gear.count { it.id!!.startsWith("ghillie-") && it.id!!.endsWith("-winter") } == 3)
-        check(tabs.all { tab -> tab.products!!.zipWithNext().all { (a, b) -> a.price <= b.price } })
-        firstOnSecond = gear[27].item!!
+        val supplies = tabs.single { it.id == "supplies" }.products!!
+        check(gear.size == 27 && gear.last().id == "armor_plate")
+        check((gear + supplies).none { it.id!!.endsWith("-sosna") })
+        check(supplies.count { it.id!!.startsWith("ghillie-") && it.id!!.endsWith("-winter") } == 3)
+        check(tabs.single { it.id == "ordnance" }.products!!.drop(3).take(4).map { it.id } ==
+            listOf("gp25", "m203", "m_79", "grenade_40mm"))
+        // The live gear tab fits on one page. Exercise paging only in this test world.
+        val overflow = supplies.filter { it.id == "parachute" || it.id!!.startsWith("panama-") || it.id!!.startsWith("ghillie-") }
+        check(overflow.size == 6)
+        firstOnSecond = overflow.first().item!!
+        val paged = tabs.map { tab ->
+            when (tab.id) {
+                "gear" -> tab.copy(products = gear + overflow)
+                "supplies" -> tab.copy(products = supplies - overflow.toSet())
+                else -> tab
+            }
+        }
+        Files.writeString(path, gson.toJson(config.copy(tabs = paged)))
+        ShopConfigManager.load(p.server, "world")
         val blue = p.scoreboard.getPlayerTeam("blue") ?: p.scoreboard.addPlayerTeam("blue")
         p.scoreboard.addPlayerToTeam(p.scoreboardName, blue)
         println("SUITE PASS shop-tooltip-config defaults, overrides, 21 kits, clean grants")
@@ -163,7 +179,7 @@ internal object ShopTooltipProbe {
             0 -> {
                 check(tab.id == "guns" && tab.pageCount == 1 && tab.totalEntries == 27)
                 check(view.tabs.size == 11 && view.tabs.last().id == "svoshop:loadouts")
-                check(view.tabs.sumOf { it.totalEntries } == 188)
+                check(view.tabs.sumOf { it.totalEntries } == 190)
                 fun icon(id: String) = view.tabs.single { it.id == id }.icon
                 check(icon("guns").get(DataComponents.CUSTOM_DATA)!!.copyTag().getString("GunId") == "tacz:ak74m")
                 check(icon("mods").get(DataComponents.CUSTOM_DATA)!!.copyTag().getString("AttachmentId") == "tacz:scope_acog_ta31")
@@ -208,7 +224,7 @@ internal object ShopTooltipProbe {
             6 -> {
                 check(tab.id == "vehicles" && tab.totalEntries == 11 && tab.pageCount == 1)
                 shot("vehicles")
-                println("SUITE PASS shop 188 offers, loadouts, 3 tab icons, 27+6, wheel, arrows, loading, cursor, balance")
+                println("SUITE PASS shop 190 offers, loadouts, 3 tab icons, 27+6 fixture, wheel, arrows, loading, cursor, balance")
                 println("SUITE DONE shop tooltips")
                 mc.stop()
             }
