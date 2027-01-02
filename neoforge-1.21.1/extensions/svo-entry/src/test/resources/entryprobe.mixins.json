@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "ru.lavafrai.svocraft.entryprobe.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ConnectProbe"],
+  "client": ["ConnectProbe", "PanoramaClockProbe", "PanoramaWindowProbe"],
   "injectors": { "defaultRequire": 1 }
 }

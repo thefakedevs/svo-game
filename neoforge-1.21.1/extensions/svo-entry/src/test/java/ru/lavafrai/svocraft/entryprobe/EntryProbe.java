@@ -66,7 +66,8 @@ public final class EntryProbe {
     }
 
     public EntryProbe() {
-        NeoForge.EVENT_BUS.register(this);
+        if (PanoramaProbe.enabled()) NeoForge.EVENT_BUS.register(new PanoramaProbe());
+        else NeoForge.EVENT_BUS.register(this);
     }
 
     private static void check(boolean value, String test) {
@@ -77,6 +78,10 @@ public final class EntryProbe {
     public static void observe(Screen parent, Minecraft mc, ServerAddress address, ServerData data) {
         check(HOST.equals(address.getHost()) && address.getPort() == 25565 && HOST.equals(data.ip),
                 "domain + default port for SRV");
+        if (PanoramaProbe.enabled()) {
+            PanoramaProbe.open(parent, mc);
+            return;
+        }
         attempts++;
         resume = parent;
         mc.setScreen(new DisconnectedScreen(parent, Component.translatable("connect.failed"),

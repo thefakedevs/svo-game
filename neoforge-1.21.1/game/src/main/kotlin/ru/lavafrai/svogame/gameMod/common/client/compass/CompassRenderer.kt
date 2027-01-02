@@ -17,7 +17,8 @@ internal class CompassRenderer(private val gui: GuiGraphics, private val font: F
     @Suppress("DEPRECATION") // Batch the small GUI fills, as on the tactical map.
     fun draw(course: Double, bossBottom: Int, bossRight: Int, icons: List<Icon>) {
         val y = maxOf(18, bossBottom + 1)
-        if (y + 40 > gui.guiHeight() / 2 - 5) return
+        val height = if (icons.any { it.kind == CompassKind.FLAG }) 43 else 40
+        if (y + height > gui.guiHeight() / 2 - 5) return
         val digits = bearings[CompassLayout.degrees(course)]
         val digitWidth = font.width("0")
         // The numeric readout stays outside the moving tape, even across 359 -> 000.
@@ -64,14 +65,14 @@ internal class CompassRenderer(private val gui: GuiGraphics, private val font: F
         for (icon in icons) {
             val x = centre + icon.offset
             val tint = when (icon.kind) {
-                CompassKind.FLAG -> GOLD
+                CompassKind.FLAG -> MapSymbols.yellow
                 CompassKind.EVACUATION -> GREEN
                 CompassKind.PERSONAL -> MapSymbols.fade(MapSymbols.light, icon.alpha)
                 CompassKind.WOUNDED -> WHITE
             }
-            if (icon.clipped) arrow(x, y + 5, icon.offset.sign, tint, icon.alpha)
+            if (icon.clipped) arrow(x, y + if (icon.kind == CompassKind.FLAG) 7 else 5, icon.offset.sign, tint, icon.alpha)
             when (icon.kind) {
-                CompassKind.FLAG -> symbol(x, y, pennant, MapSymbols.ink, MapSymbols.yellow)
+                CompassKind.FLAG -> MapSymbols.flag(gui, x, y + 7)
                 CompassKind.PERSONAL -> symbol(x, y, drop, MapSymbols.fade(MapSymbols.ink, icon.alpha), tint)
                 CompassKind.WOUNDED -> {
                     gui.blitSprite(heartSlot, x - 4, y + 1, 9, 9)
@@ -88,7 +89,8 @@ internal class CompassRenderer(private val gui: GuiGraphics, private val font: F
             val half = font.width(label) / 2 + 2
             val range = x - half..x + half
             if (labels.none { it.overlaps(range) }) {
-                gui.drawString(font, label, x - font.width(label) / 2, y + 12, tint, true)
+                val labelY = if (icon.kind == CompassKind.FLAG) y + 15 else y + 12
+                gui.drawString(font, label, x - font.width(label) / 2, labelY, tint, true)
                 labels.add(range)
             }
         }
@@ -103,7 +105,8 @@ internal class CompassRenderer(private val gui: GuiGraphics, private val font: F
             if (abs(pos) + half > CompassLayout.EDGE + 6 || (icon.clipped && side * icon.offset > 0)) continue
             val range = pos - half..pos + half
             if (occupied.any { it.overlaps(range) }) continue
-            gui.drawString(font, text, centre + pos - font.width(text) / 2, y + 1, WHITE, true)
+            val labelY = if (icon.kind == CompassKind.FLAG) y + 3 else y + 1
+            gui.drawString(font, text, centre + pos - font.width(text) / 2, labelY, WHITE, true)
             occupied.add(range)
             return
         }
@@ -140,23 +143,9 @@ internal class CompassRenderer(private val gui: GuiGraphics, private val font: F
         private const val WHITE = -1
         private val RED = 0xffff5555.toInt()
         private val SHADE = 0xff3f3f3f.toInt()
-        private val GOLD = 0xffffff55.toInt()
         private val GREEN = 0xff79de91.toInt()
         private val heartSlot = ResourceLocation.withDefaultNamespace("hud/heart/container")
         private val halfHeart = ResourceLocation.withDefaultNamespace("hud/heart/half")
-        private val pennant = arrayOf(
-            "####.......",
-            "#+++###....",
-            "#++++++###.",
-            "#+++++++++#",
-            "#++++++###.",
-            "#+++###....",
-            "#+##.......",
-            "#+#........",
-            "#+#........",
-            "#+#........",
-            "###........",
-        )
         private val drop = arrayOf(
             "..#####..",
             ".#+++++#.",
