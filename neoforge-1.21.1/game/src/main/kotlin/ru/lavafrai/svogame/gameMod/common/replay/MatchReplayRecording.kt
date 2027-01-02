@@ -34,6 +34,7 @@ internal class MatchReplayRecording(
         maxCaptures = archiveSettings.maxCaptures,
         resultRetention = java.time.Duration.ofSeconds(archiveSettings.resultRetentionSeconds),
     )
+    private val downloads = ReplayServer(archiveSettings, logger)
     private val archiveWorker = ReportArchiveWorker(archiveSettings, logger)
 
     fun start(game: OngoingGame) {
@@ -90,6 +91,12 @@ internal class MatchReplayRecording(
         archiveWorker.onRecordingStop(recording.name, recorder != null)
         if (recorder == null) return
         runCatching {
+            runCatching {
+                recording.api.output(recorder).thenAccept { output ->
+                    runCatching { downloads.publish(recording.name, requireNotNull(output)) }
+                        .onFailure { logger.warn("Cannot index replay " + recording.name, it) }
+                }
+            }.onFailure { logger.warn("Cannot subscribe to replay output", it) }
             recording.api.save(recorder).whenComplete { size, error ->
                 when {
                     error != null -> {
@@ -146,6 +153,7 @@ internal class MatchReplayRecording(
     }
 
     fun shutdown() {
+        downloads.close()
         archiveWorker.close()
     }
 
