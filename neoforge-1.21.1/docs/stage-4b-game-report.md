@@ -100,7 +100,15 @@ Final proof намеренно сохранён в:
   "uploadAttempts": 3,
   "captureRetentionSeconds": 600,
   "resultRetentionSeconds": 3600,
-  "maxCaptures": 256
+  "maxCaptures": 256,
+  "recordingsDir": "recordings/chunks",
+  "recoveryEnabled": true,
+  "replay": {
+    "port": 25864,
+    "token": "",
+    "keystore": "",
+    "keystorePassword": ""
+  }
 }
 ```
 

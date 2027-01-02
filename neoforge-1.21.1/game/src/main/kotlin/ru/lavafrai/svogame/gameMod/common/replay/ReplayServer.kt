@@ -24,18 +24,19 @@ internal class ReplayServer(settings: ReportArchiveSettings, private val logger:
     private val recordings = Path.of(settings.recordingsDir).toAbsolutePath().normalize()
     private val exports = Path.of(settings.workDir).toAbsolutePath().normalize()
     private val index = exports.resolve("matches")
-    private val secret = System.getenv("REPLAY_TOKEN")?.takeIf { it.length >= 32 }
+    private val replay = settings.replay
+    private val secret = replay.token.takeIf { it.length >= 32 }
     private val slots = Semaphore(6)
     private val executor = Executors.newVirtualThreadPerTaskExecutor()
     private val server = secret?.let {
         runCatching {
-            val port = System.getenv("REPLAY_PORT")?.toInt() ?: 25864
-            val store = System.getenv("REPLAY_KEYSTORE")
-            val listener = if (store.isNullOrBlank()) {
+            val port = replay.port
+            val store = replay.keystore.ifBlank { null }
+            val listener = if (store == null) {
                 // For a local reverse proxy or encrypted tunnel only.
                 HttpServer.create(InetSocketAddress("127.0.0.1", port), 32)
             } else {
-                val password = System.getenv("REPLAY_KEYSTORE_PASSWORD").toCharArray()
+                val password = replay.keystorePassword.toCharArray()
                 val keys = KeyStore.getInstance("PKCS12")
                 Files.newInputStream(Path.of(store)).use { keys.load(it, password) }
                 val factory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())

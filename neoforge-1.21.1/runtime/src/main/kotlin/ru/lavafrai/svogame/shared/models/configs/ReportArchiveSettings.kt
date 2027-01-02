@@ -18,6 +18,7 @@ data class ReportArchiveSettings(
     val maxCaptures: Int = 256,
     val recordingsDir: String = "recordings/chunks",
     val recoveryEnabled: Boolean = true,
+    val replay: ReplayDeliverySettings = ReplayDeliverySettings(),
 ) {
     fun validated(): ReportArchiveSettings {
         require(workDir.isNotBlank()) { "reportArchive.workDir must not be blank" }
@@ -34,6 +35,24 @@ data class ReportArchiveSettings(
         if (enabled) {
             require(backendBaseUrl.isNotBlank()) { "reportArchive.backendBaseUrl is required when enabled" }
             require(backendToken.isNotBlank()) { "reportArchive.backendToken is required when enabled" }
+        }
+        replay.validated()
+        return this
+    }
+}
+
+/** Replay download listener settings. An empty token disables the listener. */
+@Serializable
+data class ReplayDeliverySettings(
+    val port: Int = 25864,
+    val token: String = "",
+    val keystore: String = "",
+    val keystorePassword: String = "",
+) {
+    fun validated(): ReplayDeliverySettings {
+        require(port in 1..65535) { "reportArchive.replay.port must be between 1 and 65535" }
+        require(token.isEmpty() || token.length >= 32) {
+            "reportArchive.replay.token must be at least 32 characters or empty"
         }
         return this
     }
