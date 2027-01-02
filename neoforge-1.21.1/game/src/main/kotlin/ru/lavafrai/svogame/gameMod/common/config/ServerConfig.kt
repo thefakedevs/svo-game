@@ -32,6 +32,8 @@ data class ServerConfig(
     val trigger: TriggerRules = TriggerRules(),
     val extraction: ExtractionSettings = ExtractionSettings(),
     val mapMarkers: MapMarkerSettings = MapMarkerSettings(),
+    val reportArchive: ru.lavafrai.svogame.shared.models.configs.ReportArchiveSettings =
+        ru.lavafrai.svogame.shared.models.configs.ReportArchiveSettings(),
 )
 
 @Serializable
@@ -98,6 +100,7 @@ fun loadConfig(): ServerConfig? {
                     recovery = it.redisRecovery).validated()
                 it.trigger.validate()
                 it.ctf.schema()
+                it.reportArchive.validated()
             }
         } else {
             val json = Json { prettyPrint = true; encodeDefaults = true }

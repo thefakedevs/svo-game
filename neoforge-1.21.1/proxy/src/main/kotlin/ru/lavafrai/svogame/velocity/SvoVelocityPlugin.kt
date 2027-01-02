@@ -9,6 +9,7 @@ import com.velocitypowered.api.proxy.Player
 import com.velocitypowered.api.proxy.ProxyServer
 import com.velocitypowered.api.proxy.server.RegisteredServer
 import kotlinx.coroutines.*
+import kotlinx.serialization.json.Json
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -29,6 +30,15 @@ import ru.lavafrai.svogame.shared.models.match.MatchResult
 import ru.lavafrai.svogame.shared.models.match.participants
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
+import ru.lavafrai.svogame.velocity.report.LittleMiceReportCheckRequester
+import ru.lavafrai.svogame.velocity.report.startPunishmentWorker
+import ru.lavafrai.svogame.velocity.report.ReportCommand
+import ru.lavafrai.svogame.velocity.report.ReportFollowUpService
+import ru.lavafrai.svogame.velocity.report.ReportHttpClient
+import ru.lavafrai.svogame.velocity.report.ReportService
+import ru.lavafrai.svogame.velocity.report.RedisReportRecordingClient
+import ru.lavafrai.svogame.velocity.report.VelocityReportPlayerDirectory
+import ru.lavafrai.svogame.velocity.report.createLuckPermsRoleChecker
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import ru.lavafrai.svogame.velocity.returning.ReturnToLobbyService
@@ -47,7 +57,7 @@ import java.util.*
 @Plugin(
     id = "svo-velocity-plugin",
     name = "svo-velocity-plugin",
-    version = "1.3.0-test.4"
+    version = "1.3.0-test.6"
 )
 class SvoVelocityPlugin @Inject constructor(
     val server: ProxyServer,
@@ -82,6 +92,34 @@ class SvoVelocityPlugin @Inject constructor(
     internal val pictures = ru.lavafrai.svogame.velocity.match.PictureChannel(pluginScope) { lobbyServer }
     val matches = ru.lavafrai.svogame.velocity.match.MatchCoordinator(this)
     val commands = SvoVelocityCommands(this)
+    val reportHttpClient = ReportHttpClient(configHolder)
+    val reportRecordingClient = RedisReportRecordingClient(
+        jedisHolder,
+        configHolder,
+        pluginScope,
+        logger,
+        Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = true },
+    )
+    val reportFollowUp = ReportFollowUpService(
+        scope = pluginScope,
+        requester = LittleMiceReportCheckRequester(server),
+        updates = reportHttpClient,
+        logger = logger,
+        replayMarker = reportRecordingClient,
+        recordTicks = reportHttpClient,
+        archiveStatuses = reportHttpClient,
+        archiveStarter = reportRecordingClient,
+    )
+    val reportService = ReportService(
+        matchView = { matches.view },
+        players = VelocityReportPlayerDirectory(server),
+        roles = createLuckPermsRoleChecker(),
+        delivery = reportHttpClient,
+        recordingPosition = reportRecordingClient,
+        acceptanceListeners = listOf(reportFollowUp),
+        listenerErrorHandler = { logger.warn("Report follow-up scheduling failed", it) },
+    )
+    val reports = ReportCommand(this, reportService)
 
     lateinit var lobbyServer: RegisteredServer
     lateinit var gameServer: RegisteredServer
@@ -90,7 +128,7 @@ class SvoVelocityPlugin @Inject constructor(
     @Subscribe
     fun onProxyInitialization(event: ProxyInitializeEvent) {
         val config = configHolder.config
-        logger.info("Initializing SvoVelocityPlugin version 1.3.0-test.4")
+        logger.info("Initializing SvoVelocityPlugin version 1.3.0-test.6")
         lobbyServer = findServerByName(config.lobbyServerName)
         gameServer = findServerByName(config.gameServerName)
 
@@ -107,6 +145,12 @@ class SvoVelocityPlugin @Inject constructor(
         }
 
         commands.register()
+        reports.register()
+        if (server.pluginManager.isLoaded("libertybans")) {
+            pluginScope.startPunishmentWorker(reportHttpClient, logger)
+        } else {
+            logger.warn("LibertyBans missing, report punishment worker disabled")
+        }
         pictures.register(this)
         ru.lavafrai.svogame.velocity.match.LobbyChannel(matches).register()
         matches.start()

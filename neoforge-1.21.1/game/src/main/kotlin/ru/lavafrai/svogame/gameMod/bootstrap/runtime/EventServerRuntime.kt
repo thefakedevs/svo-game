@@ -114,7 +114,7 @@ class EventServerRuntime(
     val notification by inject<ServerNotificationGateway>()
 
     private val boundary by lazy { MatchBoundary(server, config, logger, returnToSpawn = ::teleportPlayerToSpawn) }
-    private val matchReplay = MatchReplayRecording(server, logger)
+    private val matchReplay = MatchReplayRecording(server, logger, config.reportArchive)
     private var trigger: TriggerMatch? = null
     private var preparedSpec: ru.lavafrai.svogame.shared.models.match.MatchBootSpec? = null
     val currentTrigger: TriggerMatch? get() = trigger
@@ -186,6 +186,21 @@ class EventServerRuntime(
                     }
                 },
                 editStop = { onEditStop(it.request) },
+                captureReportRecording = { command ->
+                    network.respondReportRecordingCapture(matchReplay.captureReport(command.request))
+                },
+                lookupReportRecording = { command ->
+                    network.respondReportRecordingCapture(matchReplay.lookupReport(command.request))
+                },
+                markReportRecording = { command ->
+                    network.respondReportRecordingMark(matchReplay.markReport(command.request))
+                },
+                abandonReportRecording = { command ->
+                    network.respondReportRecordingMark(matchReplay.abandonReport(command.request))
+                },
+                exportReportRecording = { command ->
+                    network.respondReportRecordingExport(matchReplay.exportReport(command.request))
+                },
                 cancelTrigger = { command ->
                     val request = command.request
                     val result = runCatching { controlMatch(request) }
@@ -664,6 +679,7 @@ class EventServerRuntime(
     fun onServerStopping(event: ServerStoppingEvent) {
         if (event.server !== server) return
         matchReplay.stop()
+        matchReplay.shutdown()
         trigger?.let {
             saveTrigger(it, flush = true)
             it.close()
