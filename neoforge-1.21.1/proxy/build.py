@@ -17,6 +17,26 @@ lm_api = root.parents[1] / 'LM/stage0-artifacts/0.5-api/LittleMiceControllerApi-
 neoplay_api = root.parents[1] / 'Neoplay/stage-4a-artifacts/neoplay-0.0.7-1.21.1-neoforge-svo.5-all.jar'
 
 
+if not lm_api.is_file():
+    lm_api = root.parents[1] / 'LM/LittleMiceController/api-client/build/libs/LittleMiceControllerApi-1.0.0.jar'
+if not neoplay_api.is_file():
+    neoplay_api = root.parents[1] / 'Neoplay/build/libs' / neoplay_api.name
+
+
+def liberty_api():
+    # Compile only. Loading a second copy of the API breaks the Omnibus registry.
+    import hashlib
+    import urllib.request
+    path = deps / 'LibertyBans_Release-1.2.0-M1.jar'
+    url = 'https://github.com/A248/LibertyBans/releases/download/1.2.0-M1/' + path.name
+    data = path.read_bytes() if path.exists() else urllib.request.urlopen(url, timeout=60).read()
+    if hashlib.sha256(data).hexdigest() != '0ffc1ebea7ef753a10a04a9f462c52c8815a43ae0eac716f474fe9655b389951':
+        raise ValueError('Unexpected LibertyBans API checksum')
+    if not path.exists():
+        path.write_bytes(data)
+    return path
+
+
 def require_file(path):
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -98,7 +118,10 @@ if __name__ == '__main__':
                       help="Run the opt-in Stage 6 B6 archive transport driver")
     args.add_argument('--velocity4', action='store_true',
                       help='Build against Velocity 4 and MiniPlaceholders 3 in build/deps/velocity4')
+    args.add_argument('--test-punishments', action='store_true', help='Run the Velocity moderation contract tests')
     ns = args.parse_args()
+    if ns.test_punishments:
+        ns.test = True
     stage6_archive = ns.stage6_archive
     if ns.velocity4:
         build = build / 'velocity4'
@@ -120,7 +143,7 @@ if __name__ == '__main__':
         provided = [require_file(deps/'compiler/annotations-13.0.jar'), require_file(api/'velocity.jar'),
                     require_file(api/f'plugins/MiniPlaceholders-Velocity-{mini}.jar'),
                     require_file(cached('net.luckperms', 'api', '5.5')),
-                    require_file(lm_api)]
+                    require_file(lm_api), liberty_api()]
         cp = os.pathsep.join(map(str, provided + libraries))
         if ns.integration:
             cp = str(require_file(out)) + os.pathsep + cp
@@ -159,6 +182,8 @@ if __name__ == '__main__':
                     'dev.svocraft.test.Stage6ReportArchiveDriverKt'], check=True, cwd=stage)
         elif ns.integration:
             sp.run(['jar','--create','--file',str(build/'velocity-driver.jar'),'-C',stage,'.'],check=True)
+        elif ns.test_punishments:
+            sp.run(['java', '-cp', cp, 'dev.svocraft.test.PunishmentTestKt'], check=True, cwd=stage)
         elif ns.test:
             test_cp = stage+os.pathsep+cp
             sp.run(['java', '-Djava.awt.headless=true', '-Dsvo.match.examples='+str(root/'docs/matches'),

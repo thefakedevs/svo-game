@@ -1,11 +1,12 @@
 {
   "id": "svo-velocity-plugin",
   "name": "svo-velocity-plugin",
-  "version": "1.3.0-test.4-report-4b-fix",
+  "version": "1.3.0-test.6",
   "main": "ru.lavafrai.svogame.velocity.SvoVelocityPlugin",
   "authors": ["SvoCraft"],
   "dependencies": [
     {"id":"miniplaceholders","optional":true},
+    {"id":"libertybans","optional":true},
     {"id":"luckperms","optional":true},
     {"id":"littlemicecontroller","optional":true}
   ]

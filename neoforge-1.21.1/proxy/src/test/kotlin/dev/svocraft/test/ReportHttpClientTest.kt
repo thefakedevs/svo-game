@@ -15,6 +15,7 @@ import ru.lavafrai.svogame.velocity.report.ReportCheckRole
 import ru.lavafrai.svogame.velocity.report.ReportCheckStatus
 import ru.lavafrai.svogame.velocity.report.ReportDeliveryError
 import ru.lavafrai.svogame.velocity.report.ReportDeliveryResult
+import ru.lavafrai.svogame.velocity.report.PunishmentReceipt
 import ru.lavafrai.svogame.velocity.report.ReportHttpClient
 import ru.lavafrai.svogame.velocity.report.ReportIdGenerator
 import ru.lavafrai.svogame.velocity.report.ReportOutcome
@@ -148,6 +149,7 @@ internal fun httpClient(server: LocalReportServer) = ReportHttpClient(
 )
 
 internal fun testReportHttpClient() {
+    punishmentTransport()
     exactJsonAndReceipt()
     nullTickAndMissingConfiguration()
     wireLimits()
@@ -156,6 +158,39 @@ internal fun testReportHttpClient() {
     deliveryUpdateContract()
     concurrentServiceUsesOneSavedReport()
     println("PASS report HTTP JSON, auth, retries, lost response, invalid replies and concurrent limits")
+}
+
+private fun punishmentTransport() = runBlocking {
+    val id = UUID.randomUUID()
+    val player = UUID.randomUUID()
+    val job = """{"id":"$id","reportId":"$id","playerUuid":"$player","action":"warn","duration":"1d","reason":"Проверка"}"""
+    var executions = 0
+    LocalReportServer { request, attempt ->
+        check(request.authorization == "Bearer synthetic-token")
+        when (attempt) {
+            1, 4 -> {
+                check(request.method == "POST" && request.path == "/api/reports/punishments/claim")
+                if (attempt == 1) StubReportReply(200, job) else StubReportReply(204)
+            }
+            else -> {
+                check(request.method == "PUT" && request.path == "/api/reports/punishments/$id/result")
+                val result = Json.parseToJsonElement(request.body).jsonObject
+                check(result["status"]?.jsonPrimitive?.content == "APPLIED")
+                check(result["punishmentId"]?.jsonPrimitive?.content == "123")
+                if (attempt == 2) StubReportReply(503) else StubReportReply(200, "{}")
+            }
+        }
+    }.use { server ->
+        val client = httpClient(server)
+        check(client.processPunishment {
+            check(it.playerUuid == player.toString() && it.reason == "Проверка" && it.action == "warn")
+            executions++
+            PunishmentReceipt("APPLIED", "123")
+        })
+        check(!client.processPunishment { error("Empty queue") })
+        check(executions == 1 && server.requests.size == 4 && server.errors.isEmpty())
+    }
+    println("PASS punishment claim, empty queue, receipt retry without repeated punishment")
 }
 
 private fun exactJsonAndReceipt() {

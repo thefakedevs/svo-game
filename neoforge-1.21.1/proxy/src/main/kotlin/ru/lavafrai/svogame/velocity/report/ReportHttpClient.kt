@@ -218,6 +218,28 @@ class ReportHttpClient(
         }
     }
 
+    // Claim exactly once. A lost claim response must never replay a punishment.
+    internal suspend fun processPunishment(enact: suspend (PunishmentJob) -> PunishmentReceipt): Boolean {
+        val config = configHolder.config
+        if (config.backendBaseUrl.isBlank() || config.backendToken.isBlank()) return false
+        val base = (config.backendBaseUrl.trimEnd('/') + "/api/reports/punishments").toHttpUrl()
+        require(base.isHttps || base.host == "127.0.0.1" || base.host == "::1")
+        fun request(suffix: String) = Request.Builder().url("$base/$suffix")
+            .header("Authorization", "Bearer " + config.backendToken)
+        val claim = request("claim").post("{}".toRequestBody(JSON_MEDIA_TYPE)).build()
+        val reply = execute(claim, baseClient)
+        if (reply.status == 204) return false
+        check(reply.status == 200) { "Punishment claim HTTP " + reply.status }
+        val job = json.decodeFromString<PunishmentJob>(reply.body)
+        val id = UUID.fromString(job.id)
+        val receipt = enact(job)
+        val result = request("$id/result").put(json.encodeToString(receipt).toRequestBody(JSON_MEDIA_TYPE)).build()
+        // Retries submit only the result, never the action itself.
+        val ack = sendWithRetry(result, config)
+        check(ack?.status == 200) { "Could not acknowledge punishment $id" }
+        return true
+    }
+
     private suspend fun sendWithRetry(request: Request, config: SvoVelocityConfig): HttpReply? {
         val client = baseClient.newBuilder()
             .connectTimeout(config.timeouts.backendConnectSeconds.toLong(), TimeUnit.SECONDS)

@@ -24,6 +24,7 @@ private fun boot(roster: MatchRoster) = triggerDraft(roster).boot(UUID.randomUUI
 fun main() {
     testReportService()
     testReportHttpClient()
+    testPunishmentApi()
     testReportLateTick()
     testReportFollowUp()
     testReportRecordingIntegration()

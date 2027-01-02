@@ -31,6 +31,7 @@ import ru.lavafrai.svogame.shared.models.match.participants
 import ru.lavafrai.svogame.velocity.command.SvoVelocityCommands
 import ru.lavafrai.svogame.velocity.connector.GameServerConnector
 import ru.lavafrai.svogame.velocity.report.LittleMiceReportCheckRequester
+import ru.lavafrai.svogame.velocity.report.startPunishmentWorker
 import ru.lavafrai.svogame.velocity.report.ReportCommand
 import ru.lavafrai.svogame.velocity.report.ReportFollowUpService
 import ru.lavafrai.svogame.velocity.report.ReportHttpClient
@@ -56,7 +57,7 @@ import java.util.*
 @Plugin(
     id = "svo-velocity-plugin",
     name = "svo-velocity-plugin",
-    version = "1.3.0-test.4-report-4b-fix"
+    version = "1.3.0-test.6"
 )
 class SvoVelocityPlugin @Inject constructor(
     val server: ProxyServer,
@@ -127,7 +128,7 @@ class SvoVelocityPlugin @Inject constructor(
     @Subscribe
     fun onProxyInitialization(event: ProxyInitializeEvent) {
         val config = configHolder.config
-        logger.info("Initializing SvoVelocityPlugin version 1.3.0-test.4-report-4b-fix")
+        logger.info("Initializing SvoVelocityPlugin version 1.3.0-test.6")
         lobbyServer = findServerByName(config.lobbyServerName)
         gameServer = findServerByName(config.gameServerName)
 
@@ -145,6 +146,11 @@ class SvoVelocityPlugin @Inject constructor(
 
         commands.register()
         reports.register()
+        if (server.pluginManager.isLoaded("libertybans")) {
+            pluginScope.startPunishmentWorker(reportHttpClient, logger)
+        } else {
+            logger.warn("LibertyBans missing, report punishment worker disabled")
+        }
         pictures.register(this)
         ru.lavafrai.svogame.velocity.match.LobbyChannel(matches).register()
         matches.start()
